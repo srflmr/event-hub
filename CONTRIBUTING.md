@@ -41,7 +41,7 @@ git push -u origin feature/nama-fitur
 
 5. Buka repo di GitHub, klik **Compare & pull request**, pastikan arahnya `main` ← `feature/nama-fitur`, lalu buat PR.
 6. Periksa daftar perubahan di tab **Files changed**. Jika sudah benar, klik **Merge pull request** dengan pilihan **Create a merge commit**.
-7. Hapus branch di GitHub (tombol **Delete branch**), lalu bersihkan di komputer:
+7. Jangan hapus branch di GitHub. Branch disimpan sebagai riwayat pekerjaan. Cukup bersihkan branch di komputer:
    ```bash
    git switch main
    git pull
