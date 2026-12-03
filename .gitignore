@@ -1,0 +1,132 @@
+# ---------------------------------------------------------------------------
+# Laravel (from the laravel/laravel 13.x skeleton)
+# ---------------------------------------------------------------------------
+*.log
+.env
+.env.backup
+.env.production
+.phpactor.json
+.phpunit.result.cache
+/.phpunit.cache
+/auth.json
+/node_modules
+/public/build
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
+_ide_helper.php
+_ide_helper_models.php
+.phpstorm.meta.php
+Homestead.json
+Homestead.yaml
+
+# Any other local environment file. Only .env.example is committed.
+.env.*
+!.env.example
+
+# ---------------------------------------------------------------------------
+# Docker (MySQL runs from compose.yaml; local overrides stay on your machine)
+# ---------------------------------------------------------------------------
+compose.override.yaml
+compose.override.yml
+docker-compose.override.yaml
+docker-compose.override.yml
+/docker/mysql/data/
+
+# ---------------------------------------------------------------------------
+# IDEs and editors
+# ---------------------------------------------------------------------------
+# JetBrains (PhpStorm, IntelliJ, Fleet)
+/.idea
+/.fleet
+# Visual Studio Code and its forks, including the Local History extension
+/.vscode
+/.history
+*.code-workspace
+# Visual Studio
+/.vs
+# Zed
+/.zed
+# Nova
+/.nova
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+# NetBeans
+/nbproject
+# Eclipse PDT
+/.buildpath
+/.project
+/.settings
+# Vim, Neovim, Emacs
+*.swp
+*.swo
+*~
+\#*\#
+.\#*
+
+# ---------------------------------------------------------------------------
+# AI coding assistants: local settings, history and caches.
+# Shared project rules live in AGENTS.md and CLAUDE.md, which ARE committed.
+# ---------------------------------------------------------------------------
+# Claude Code
+/.claude/
+CLAUDE.local.md
+# OpenAI Codex
+/.codex
+# Cursor
+/.cursor/
+# GitHub Copilot (local chat and agent state)
+/.copilot/
+# Gemini CLI
+/.gemini/
+GEMINI.md
+# Windsurf / Codeium
+/.windsurf/
+/.codeium/
+# Aider
+.aider*
+# Continue
+/.continue/
+# Cline, Roo Code, Kilo Code
+/.cline/
+/.clinerules
+/.roo/
+/.roomodes
+/.kilocode/
+# Kiro
+/.kiro/
+# JetBrains Junie and AI Assistant
+/.junie/
+/.aiassistant/
+# Amazon Q Developer
+/.amazonq/
+# OpenCode
+/.opencode/
+# Trae
+/.trae/
+# Augment
+/.augment/
+# Tabnine
+/.tabnine/
+# Qodo
+/.qodo/
+# SpecStory (saved AI chat history)
+/.specstory/
+# MCP server configs may hold API keys
+.mcp.json
+/.mcp/
+
+# ---------------------------------------------------------------------------
+# Operating systems
+# ---------------------------------------------------------------------------
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+.directory

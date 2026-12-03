@@ -1,0 +1,76 @@
+# Event Hub
+
+Event Hub is a web app for managing campus events at Dummy University, a fictional campus. Students, staff and the public find events and register online. Campus units publish and run their events, record attendance and read reviews. Student affairs staff manage the whole platform.
+
+## Features
+
+Core features:
+
+- Accounts for three roles: admin, organizer and participant. Participant type (student, staff or public) follows the verified email domain.
+- Email verification, CAPTCHA on sign-up, and password reset.
+- Event management with poster upload, categories, audience settings, cancellation and deletion rules.
+- Public event list with search, filters, sorting and pagination.
+- Event registration with a quota and a schedule clash check.
+- Attendance codes, review and summary per event.
+- In-app and email notifications.
+- REST API secured with Laravel Sanctum tokens.
+
+Development features, built after the core features: account deactivation, detailed audience (faculty, study program, intake year), waitlist, late attendance form, walk-in attendance, CSV export of registered participants, and automatic reminders.
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Framework | Laravel 13 (`laravel/framework` 13.44.1 or newer) |
+| Language | PHP 8.5 |
+| Database | MySQL 9.7 LTS (Docker or native) |
+| Frontend | Blade, CSS, JavaScript, Bootstrap 5.3.9, Bootstrap Icons 1.13.2 |
+| API authentication | Laravel Sanctum |
+| Testing | Pest |
+
+## Getting started
+
+```bash
+composer install
+cp .env.example .env && php artisan key:generate
+# set DB_PASSWORD (and DB_ROOT_PASSWORD for Docker) in .env
+docker compose up -d          # or a native MySQL, see SETUP.md
+php artisan migrate
+php artisan serve
+```
+
+Full instructions for Docker and native MySQL on Linux, WSL, Windows and macOS are in **[SETUP.md](SETUP.md)**.
+
+## Testing
+
+```bash
+php artisan test
+```
+
+Tests run against a separate `event_hub_testing` database, so development data is never touched.
+
+## Contributing
+
+Branches, commit messages and pull requests are described in **[CONTRIBUTING.md](CONTRIBUTING.md)**.
+
+## AI assistance
+
+The team uses AI assistants during this project. Claude, Anthropic's AI assistant, was used through the Claude app and Claude Code. Members may also use other assistants. AI was used for:
+
+- **Brainstorming:** options for features, data design, page layout and security controls, with their trade-offs.
+- **Research:** reading Laravel, Bootstrap and MySQL documentation, plus security guidance such as OWASP, to check decisions against sources.
+- **Planning:** the requirements document, the database diagram, the page wireframes and the initial repository setup.
+- **Implementation:** drafting code, views, tests and documentation.
+- **Testing and review:** running tests and reviewing changes before a pull request.
+- **Git operations:** creating branches, commits and pull requests after the member approved the change.
+
+The team members make the decisions, review every change, test the app in the browser and merge their own pull requests. Passwords, API keys and other secrets are never shared with an AI assistant. Every assistant follows the rules in [AGENTS.md](AGENTS.md), which Claude Code loads through [CLAUDE.md](CLAUDE.md).
+
+## Project context
+
+Event Hub is a group project for the Web Development course in the Informatics program at Universitas Ciputra. Team members:
+
+- Isrofil Amar
+- Julio Daniel Slat
+- Hezekiah Austin Sunanto
+- Mark Tyrell Christopher William
