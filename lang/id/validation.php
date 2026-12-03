@@ -197,6 +197,16 @@ return [
     |
     */
 
-    'attributes' => [],
+    'attributes' => [
+        'name' => 'nama',
+        'email' => 'email',
+        'password' => 'kata sandi',
+        'nim' => 'NIM',
+        'study_program_id' => 'program studi',
+        'batch_year' => 'angkatan',
+        'unit' => 'unit',
+        'institution' => 'instansi',
+        'captcha' => 'CAPTCHA',
+    ],
 
 ];

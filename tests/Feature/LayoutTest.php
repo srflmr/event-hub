@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Support\Facades\Validator;
 
 it('renders the home page with the layout', function () {
@@ -10,10 +11,26 @@ it('renders the home page with the layout', function () {
         ->assertSee('Beranda');
 });
 
-it('hides the login link while no login route exists', function () {
+it('shows the login and register links to guests', function () {
     $this->get(route('home'))
         ->assertOk()
-        ->assertDontSee('Masuk');
+        ->assertSee('Masuk')
+        ->assertSee('Daftar')
+        ->assertSee(route('login'))
+        ->assertSee(route('register'))
+        ->assertDontSee('Keluar');
+});
+
+it('shows the logout button to logged-in users', function () {
+    $user = User::factory()->create(['name' => 'Budi Santoso']);
+
+    $this->actingAs($user)
+        ->get(route('home'))
+        ->assertOk()
+        ->assertSee('Budi Santoso')
+        ->assertSee('Keluar')
+        ->assertSee(route('logout'))
+        ->assertDontSee(route('register'));
 });
 
 it('shows the success flash message', function () {
