@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -55,6 +56,22 @@ class AppServiceProvider extends ServiceProvider
                 ->action('Verifikasi email', $url)
                 ->line('Tautan ini berlaku selama '.config('auth.verification.expire', 60).' menit.')
                 ->line('Jika Anda tidak membuat akun Event Hub, abaikan email ini.');
+        });
+
+        // Indonesian password reset email. It contains no user-supplied data.
+        ResetPassword::toMailUsing(function (object $notifiable, string $token) {
+            $url = url(route('password.reset', [
+                'token' => $token,
+                'email' => $notifiable->getEmailForPasswordReset(),
+            ], false));
+
+            return (new MailMessage)
+                ->subject('Atur ulang kata sandi Event Hub')
+                ->greeting('Halo!')
+                ->line('Kami menerima permintaan untuk mengatur ulang kata sandi akun Event Hub Anda.')
+                ->action('Atur ulang kata sandi', $url)
+                ->line('Tautan ini berlaku selama '.config('auth.passwords.users.expire').' menit.')
+                ->line('Jika Anda tidak meminta atur ulang kata sandi, abaikan email ini.');
         });
 
         Password::defaults(function () {
