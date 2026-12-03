@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -34,6 +36,17 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('register', function (Request $request) {
             return Limit::perMinute(3)->by($request->ip());
+        });
+
+        // Email verifikasi berbahasa Indonesia. Sengaja tidak memuat nama atau data lain dari pengguna.
+        VerifyEmail::toMailUsing(function (object $notifiable, string $url) {
+            return (new MailMessage)
+                ->subject('Verifikasi alamat email Event Hub')
+                ->greeting('Halo!')
+                ->line('Klik tombol di bawah untuk memverifikasi alamat email Anda di Event Hub.')
+                ->action('Verifikasi email', $url)
+                ->line('Tautan ini berlaku selama '.config('auth.verification.expire', 60).' menit.')
+                ->line('Jika Anda tidak membuat akun Event Hub, abaikan email ini.');
         });
 
         Password::defaults(function () {
