@@ -1,85 +1,83 @@
 # Contributing
 
-Panduan ini menjelaskan cara bekerja di repo Event Hub, dari persiapan sampai *pull request* (PR) di-*merge*. Setiap anggota mengerjakan area fiturnya sendiri, dan nilai kontribusi dibaca dari riwayat GitHub, jadi ikuti langkah ini dengan teliti.
+This guide explains how to work in the Event Hub repository, from setup to a merged pull request (PR).
 
-## 1. Persiapan (sekali saja)
+## 1. Setup
 
-1. Terima undangan *collaborator* dari email GitHub atau dari <https://github.com/srflmr/event-hub/invitations>.
-2. Samakan identitas Git dengan akun GitHub. Email ini **harus** email yang terdaftar di akun GitHub Anda. Jika berbeda, *commit* tidak tercatat sebagai kontribusi Anda.
+1. Match your Git identity to your GitHub account. The email **must** be one registered to your GitHub account. Otherwise, your commits are not counted as your contributions.
    ```bash
-   git config --global user.name "Nama Lengkap"
-   git config --global user.email "email-akun-github@contoh.com"
-   git config --global user.email   # cek hasilnya
+   git config --global user.name "Full Name"
+   git config --global user.email "your-github-email@example.com"
+   git config --global user.email   # check the result
    ```
-3. Pastikan Git versi 2.42 atau lebih baru (`git --version`). Repo ini memakai format *hash* SHA-256. Cukup *clone* seperti biasa, karena Git otomatis mengikuti format repo. Gunakan Git dari terminal, sebab tool Git bawaan IDE atau GitHub Desktop yang memakai Git versi lama bisa gagal.
-4. *Clone* repo dan jalankan proyek sesuai [SETUP.md](SETUP.md).
+2. Use Git 2.42 or newer (`git --version`). This repository uses the SHA-256 hash format. Clone it as usual, because Git follows the repository's format automatically. Use Git from the terminal, because the built-in Git tools of an IDE or GitHub Desktop may use an older Git and fail.
+3. Clone the repository and run the project as described in [SETUP.md](SETUP.md).
    ```bash
    git clone https://github.com/srflmr/event-hub.git
    cd event-hub
    ```
 
-## 2. Alur kerja setiap fitur
+## 2. Workflow for each feature
 
-`main` diproteksi: tidak bisa di-*push* langsung, tidak bisa di-*force push*, dan tidak bisa dihapus. Semua perubahan masuk lewat PR.
+`main` is protected: it cannot be pushed to directly, force pushed or deleted. Every change goes through a PR.
 
 ```bash
-# 1. Ambil main terbaru
+# 1. Get the latest main
 git switch main
 git pull
 
-# 2. Buat branch baru dari main
-git switch -c feature/nama-fitur      # perbaikan bug: fix/nama-bug
+# 2. Create a new branch from main
+git switch -c feature/feature-name      # bug fix: fix/bug-name
 
-# 3. Kerjakan, lalu commit per perubahan kecil
+# 3. Work, then commit each small change
 git status
 git add <file>
 git commit -m "feat: add event registration form"
 
-# 4. Kirim branch ke GitHub
-git push -u origin feature/nama-fitur
+# 4. Push the branch to GitHub
+git push -u origin feature/feature-name
 ```
 
-5. Buka repo di GitHub, klik **Compare & pull request**, pastikan arahnya `main` ← `feature/nama-fitur`, lalu buat PR.
-6. Periksa daftar perubahan di tab **Files changed**. Jika sudah benar, klik **Merge pull request** dengan pilihan **Create a merge commit**.
-7. Jangan hapus branch di GitHub. Branch disimpan sebagai riwayat pekerjaan. Cukup bersihkan branch di komputer:
+5. Open the repository on GitHub, click **Compare & pull request**, check that the direction is `main` ← `feature/feature-name`, then create the PR.
+6. Review the changes in the **Files changed** tab. If they are correct, click **Merge pull request** with the **Create a merge commit** option.
+7. Do not delete the branch on GitHub. Branches are kept as a record of the work. Clean up only your local branch:
    ```bash
    git switch main
    git pull
-   git branch -d feature/nama-fitur
+   git branch -d feature/feature-name
    ```
 
-Setiap anggota me-*merge* PR miliknya sendiri. Jangan me-*merge* PR anggota lain.
+Each member merges their own PRs. Do not merge another member's PR.
 
-## 3. Nama branch
+## 3. Branch names
 
-| Awalan | Dipakai untuk | Contoh |
+| Prefix | Used for | Example |
 | --- | --- | --- |
-| `feature/` | Fitur baru | `feature/event-registration` |
-| `fix/` | Perbaikan bug | `fix/quota-check` |
+| `feature/` | New features | `feature/event-registration` |
+| `fix/` | Bug fixes | `fix/quota-check` |
 
-Gunakan huruf kecil dan tanda hubung, dalam bahasa Inggris.
+Use lowercase English words separated by hyphens.
 
-## 4. Pesan commit
+## 4. Commit messages
 
-Format: `<type>: <ringkasan>`
+Format: `<type>: <summary>`
 
-| Type | Dipakai untuk |
+| Type | Used for |
 | --- | --- |
-| `feat` | Fitur baru |
-| `fix` | Perbaikan bug |
-| `docs` | Dokumentasi |
-| `test` | Menambah atau mengubah test |
-| `refactor` | Merapikan kode tanpa mengubah perilaku |
-| `chore` | Konfigurasi, dependensi, dan hal teknis lain |
+| `feat` | New features |
+| `fix` | Bug fixes |
+| `docs` | Documentation |
+| `test` | Adding or changing tests |
+| `refactor` | Cleaning up code without changing behavior |
+| `chore` | Configuration, dependencies and other technical tasks |
 
-Aturan:
+Rules:
 
-- Bahasa Inggris, kalimat perintah (*imperative mood*): `add`, bukan `added` atau `adds`.
-- Maksimal 72 karakter, tanpa titik di akhir.
-- Satu *commit* untuk satu perubahan logis.
-- Tanpa baris `Co-Authored-By` atau atribusi lain.
+- English, imperative mood: `add`, not `added` or `adds`.
+- 72 characters or less, no period at the end.
+- One commit per logical change.
 
-Contoh yang baik:
+Good examples:
 
 ```text
 feat: add attendance code form
@@ -88,65 +86,65 @@ test: cover event policy for organizers
 docs: add mailtrap step to setup guide
 ```
 
-Contoh yang perlu dihindari: `update`, `fix bug`, `wip`, `final revisi`.
+Examples to avoid: `update`, `fix bug`, `wip`, `final revisi`.
 
-## 5. Sebelum membuka PR
+## 5. Before opening a PR
 
-1. Ambil perubahan terbaru dari `main` ke branch Anda:
+1. Merge the latest `main` into your branch:
    ```bash
    git switch main && git pull
-   git switch feature/nama-fitur
+   git switch feature/feature-name
    git merge main
    ```
-2. Jalankan pemeriksaan:
+2. Run the checks:
    ```bash
    php artisan test
    composer audit
    ```
-3. Buka halaman yang Anda ubah di *browser* dan pastikan tampil benar.
+3. Open the pages you changed in the browser and check that they display correctly.
 
-## 6. Mengatasi *conflict*
+## 6. Resolving conflicts
 
-*Conflict* muncul jika Anda dan anggota lain mengubah baris yang sama.
+A conflict happens when you and another member change the same lines.
 
-1. Jalankan `git status` untuk melihat berkas yang bermasalah.
-2. Buka berkas itu dan cari tanda `<<<<<<<`, `=======`, `>>>>>>>`.
-3. Pilih atau gabungkan isi yang benar, lalu hapus ketiga tanda tersebut.
-4. Simpan, lalu jalankan:
+1. Run `git status` to see the affected files.
+2. Open each file and find the `<<<<<<<`, `=======` and `>>>>>>>` markers.
+3. Keep or combine the correct content, then remove the three markers.
+4. Save, then run:
    ```bash
    git add <file>
    git commit
    ```
 
-Jika *conflict* menyangkut area anggota lain, tanyakan dulu di grup sebelum memilih isinya.
+If a conflict involves another member's area, ask the team before choosing the content.
 
-## 7. Migration dan ERD
+## 7. Migrations and the ERD
 
-- Migration harus sama persis dengan ERD. PR yang mengubah migration wajib memperbarui ERD di FigJam pada PR yang sama.
-- Migration yang sudah masuk `main` tidak boleh diubah. Buat migration baru untuk perubahan berikutnya.
+- Migrations must match the ERD exactly. A PR that changes a migration must say so in its description, so the ERD can be updated.
+- Once a migration is merged into `main`, do not edit it. Add a new migration for later changes.
 
-## 8. Keamanan
+## 8. Security
 
-- Jangan pernah meng-*commit* `.env`, *password*, kredensial Mailtrap, atau *token* API.
-- `.gitignore` hanya berlaku untuk berkas yang belum pernah di-*commit*. Jika berkas rahasia terlanjur masuk, keluarkan dari repo lalu ganti rahasianya:
+- Never commit `.env`, passwords, Mailtrap credentials or API tokens.
+- `.gitignore` applies only to files that have never been committed. If a secret file was committed, remove it from the repository and rotate the secret:
   ```bash
   git rm --cached <file>
   git commit -m "chore: stop tracking <file>"
   ```
-- Jangan menambah paket Composer tanpa kesepakatan tim.
+- Do not add Composer packages without the team's agreement.
 
-## 9. Memakai AI *assistant*
+## 9. Using AI assistants
 
-- Semua AI *assistant* wajib mengikuti [AGENTS.md](AGENTS.md).
-- Anda bertanggung jawab atas setiap perubahan yang dibuat AI. Baca dan pahami kodenya sebelum *commit*.
-- Jangan menempelkan isi `.env`, *password*, atau *token* ke AI.
-- Folder dan berkas lokal AI sudah diabaikan oleh `.gitignore`, jadi tidak ikut ter-*commit*.
+- Every AI assistant must follow [AGENTS.md](AGENTS.md).
+- You are responsible for every change the AI makes. Read and understand the code before you commit.
+- Do not paste the contents of `.env`, passwords or tokens into an AI.
+- Local AI folders and files are already ignored by `.gitignore`, so they are not committed.
 
-## 10. Masalah umum
+## 10. Common problems
 
-| Masalah | Solusi |
+| Problem | Solution |
 | --- | --- |
-| `rejected ... (fetch first)` saat *push* | Jalankan `git pull` di branch Anda, selesaikan *conflict* bila ada, lalu *push* lagi. |
-| *Push* ke `main` ditolak | Benar, `main` diproteksi. Buat branch baru dan buka PR. |
-| *Commit* tidak muncul di grafik kontribusi | Email `git config user.email` berbeda dengan email akun GitHub. Samakan untuk *commit* berikutnya. |
-| Terlanjur *commit* di `main` lokal | Jalankan `git switch -c feature/nama-fitur` untuk memindahkan pekerjaan ke branch baru, lalu `git switch main` dan `git reset --hard origin/main`. |
+| `rejected ... (fetch first)` when pushing | Run `git pull` on your branch, resolve any conflicts, then push again. |
+| Push to `main` is rejected | This is expected, because `main` is protected. Create a new branch and open a PR. |
+| Commits do not appear in the contribution graph | Your `git config user.email` differs from your GitHub account email. Match them for future commits. |
+| Committed to local `main` by mistake | Run `git switch -c feature/feature-name` to move the work to a new branch, then `git switch main` and `git reset --hard origin/main`. |
