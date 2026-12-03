@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\RegisterRequest;
+use App\Models\Faculty;
+use App\Models\User;
+use Gregwar\Captcha\CaptchaBuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -32,6 +36,34 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()->intended(route('home'));
+    }
+
+    // Menampilkan form pendaftaran peserta beserta gambar CAPTCHA
+    public function showRegister(Request $request): View
+    {
+        $captcha = (new CaptchaBuilder)->build();
+
+        $request->session()->put('register_captcha_phrase', $captcha->getPhrase());
+
+        return view('auth.register', [
+            'captchaImage' => $captcha->inline(),
+            'faculties' => Faculty::with('studyPrograms')->orderBy('name')->get(),
+        ]);
+    }
+
+    // Mendaftarkan peserta baru, jenis peserta ditentukan dari domain email
+    public function register(RegisterRequest $request): RedirectResponse
+    {
+        $user = new User($request->safe()->except('captcha'));
+        $user->role = 'participant';
+        $user->participant_type = $request->participantType();
+        $user->save();
+
+        Auth::login($user);
+
+        $request->session()->regenerate();
+
+        return redirect()->route('home')->with('success', 'Akun berhasil dibuat.');
     }
 
     // Mengeluarkan pengguna dan mengakhiri sesi

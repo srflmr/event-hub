@@ -32,6 +32,10 @@
 
                         <button type="submit" class="btn btn-primary w-100">Masuk</button>
                     </form>
+
+                    <p class="text-center text-body-secondary mt-4 mb-0">
+                        Belum punya akun? <a href="{{ route('register') }}">Daftar</a>
+                    </p>
                 </div>
             </div>
         </div>
