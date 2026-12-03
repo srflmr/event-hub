@@ -48,7 +48,8 @@ features over new packages.
   class used by both the web and API controllers.
 - **Blade:** escape output with `{{ }}`. Use `{!! !!}` only for trusted HTML.
 - **Language:** the user interface is in Indonesian. Code, comments, commit
-  messages and repository documentation are in English.
+  messages and repository documentation are in English. Comments are in
+  standard, concise English and explain why, not what the code already shows.
 - **Time:** the app timezone is `Asia/Jakarta`.
 
 ## Security rules

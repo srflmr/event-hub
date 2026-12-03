@@ -41,7 +41,7 @@ function registerParticipant(): TestResponse
 }
 
 /**
- * Make every notification fail as if the mail server were unreachable.
+ * Make the next notification fail with a mail transport error.
  */
 function failNotificationSending(): void
 {
