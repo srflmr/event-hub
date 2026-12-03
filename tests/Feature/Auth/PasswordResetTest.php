@@ -1,14 +1,13 @@
 <?php
 
 use App\Models\User;
+use App\Notifications\QueuedResetPassword;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
-use Symfony\Component\Mailer\Exception\TransportException;
 
 const RESET_LINK_MESSAGE = 'Jika email terdaftar, tautan atur ulang kata sandi telah dikirim.';
 const OLD_PASSWORD = 'kata-sandi-yang-lama-sekali';
@@ -69,7 +68,7 @@ it('sends a reset link to a registered email', function () {
         ->assertRedirect(route('password.request'))
         ->assertSessionHas('success', RESET_LINK_MESSAGE);
 
-    Notification::assertSentTo($user, ResetPassword::class);
+    Notification::assertSentTo($user, QueuedResetPassword::class);
 });
 
 it('shows the same message for an unknown email', function () {
@@ -82,29 +81,6 @@ it('shows the same message for an unknown email', function () {
         ->assertSessionHasNoErrors();
 
     Notification::assertNothingSent();
-});
-
-it('reports a sending failure and still shows the same message', function () {
-    Exceptions::fake();
-
-    Notification::shouldReceive('send')
-        ->once()
-        ->andThrow(new TransportException('Connection to secret-smtp-host:2525 refused'));
-
-    User::factory()->create(['email' => 'budi@example.com']);
-
-    $this->from(route('password.request'))
-        ->post(route('password.email'), ['email' => 'budi@example.com'])
-        ->assertRedirect(route('password.request'))
-        ->assertSessionHas('success', RESET_LINK_MESSAGE)
-        ->assertSessionMissing('error');
-
-    $this->get(route('password.request'))
-        ->assertSee(RESET_LINK_MESSAGE)
-        ->assertDontSee('secret-smtp-host')
-        ->assertDontSee('TransportException');
-
-    Exceptions::assertReported(TransportException::class);
 });
 
 it('validates the forgot password form', function () {

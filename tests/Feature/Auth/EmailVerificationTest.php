@@ -1,17 +1,14 @@
 <?php
 
 use App\Models\User;
+use App\Notifications\QueuedVerifyEmail;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Testing\TestResponse;
-use Symfony\Component\Mailer\Exception\TransportException;
-
-const VERIFICATION_SEND_FAILED = 'Email verifikasi belum terkirim. Coba kirim ulang beberapa saat lagi.';
 
 /**
  * Build a signed verification link for the given user.
@@ -40,18 +37,6 @@ function registerParticipant(): TestResponse
         ]);
 }
 
-/**
- * Make the next notification fail with a mail transport error.
- */
-function failNotificationSending(): void
-{
-    Exceptions::fake();
-
-    Notification::shouldReceive('send')
-        ->once()
-        ->andThrow(new TransportException('Connection to secret-smtp-host:2525 refused'));
-}
-
 it('sends the verification email after registration', function () {
     Notification::fake();
 
@@ -61,32 +46,11 @@ it('sends the verification email after registration', function () {
 
     $user = User::where('email', 'budi@example.com')->firstOrFail();
 
-    Notification::assertSentTo($user, VerifyEmail::class);
+    Notification::assertSentTo($user, QueuedVerifyEmail::class);
 
     expect($user->hasVerifiedEmail())->toBeFalse();
 
     $this->assertAuthenticatedAs($user);
-});
-
-it('keeps the new account when the verification email cannot be sent', function () {
-    failNotificationSending();
-
-    registerParticipant()
-        ->assertRedirect(route('verification.notice'))
-        ->assertSessionHas('error', VERIFICATION_SEND_FAILED)
-        ->assertSessionMissing('success');
-
-    $user = User::where('email', 'budi@example.com')->firstOrFail();
-
-    $this->assertAuthenticatedAs($user);
-
-    $this->get(route('verification.notice'))
-        ->assertOk()
-        ->assertSee(VERIFICATION_SEND_FAILED)
-        ->assertDontSee('secret-smtp-host')
-        ->assertDontSee('TransportException');
-
-    Exceptions::assertReported(TransportException::class);
 });
 
 it('shows the verification notice to unverified users', function () {
@@ -177,30 +141,7 @@ it('resends the verification email', function () {
         ->assertRedirect(route('verification.notice'))
         ->assertSessionHas('success', 'Tautan verifikasi baru telah dikirim ke email Anda.');
 
-    Notification::assertSentTo($user, VerifyEmail::class);
-});
-
-it('shows a generic error when resending fails', function () {
-    failNotificationSending();
-
-    $user = User::factory()->unverified()->create();
-
-    $this->actingAs($user)
-        ->from(route('verification.notice'))
-        ->post(route('verification.send'))
-        ->assertRedirect(route('verification.notice'))
-        ->assertSessionHas('error', VERIFICATION_SEND_FAILED)
-        ->assertSessionMissing('success');
-
-    $this->get(route('verification.notice'))
-        ->assertOk()
-        ->assertSee(VERIFICATION_SEND_FAILED)
-        ->assertDontSee('secret-smtp-host')
-        ->assertDontSee('TransportException');
-
-    $this->assertAuthenticatedAs($user);
-
-    Exceptions::assertReported(TransportException::class);
+    Notification::assertSentTo($user, QueuedVerifyEmail::class);
 });
 
 it('limits resend requests to six per minute', function () {
@@ -214,7 +155,7 @@ it('limits resend requests to six per minute', function () {
 
     $this->actingAs($user)->post(route('verification.send'))->assertTooManyRequests();
 
-    Notification::assertSentToTimes($user, VerifyEmail::class, 6);
+    Notification::assertSentToTimes($user, QueuedVerifyEmail::class, 6);
 });
 
 it('redirects verified users away from the notice and resend', function () {
