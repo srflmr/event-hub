@@ -3,7 +3,12 @@
 use App\Models\StudyProgram;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
+
+beforeEach(function () {
+    Notification::fake();
+});
 
 /**
  * Build a valid registration payload for a public participant.
@@ -61,8 +66,8 @@ it('registers a student with only the student fields', function () {
         'unit' => 'Biro Akademik',
         'institution' => 'PT Contoh',
     ]))
-        ->assertRedirect(route('home'))
-        ->assertSessionHas('success', 'Akun berhasil dibuat.');
+        ->assertRedirect(route('verification.notice'))
+        ->assertSessionHas('success', 'Akun berhasil dibuat. Cek email Anda untuk verifikasi.');
 
     $user = User::where('email', 'budi@student.dummyuniversity.ac.id')->firstOrFail();
 
@@ -89,7 +94,7 @@ it('registers a staff member with only the staff fields', function () {
         'study_program_id' => $studyProgram->id,
         'batch_year' => 2022,
         'institution' => 'PT Contoh',
-    ]))->assertRedirect(route('home'));
+    ]))->assertRedirect(route('verification.notice'));
 
     $user = User::where('email', 'siti@dummyuniversity.ac.id')->firstOrFail();
 
@@ -110,7 +115,7 @@ it('registers a public participant with only the public fields', function () {
         'institution' => 'PT Contoh',
         'nim' => '2201234567',
         'unit' => 'Biro Akademik',
-    ]))->assertRedirect(route('home'));
+    ]))->assertRedirect(route('verification.notice'));
 
     $user = User::where('email', 'budi@example.com')->firstOrFail();
 
@@ -125,7 +130,7 @@ it('registers a public participant with only the public fields', function () {
 });
 
 it('registers a public participant without an institution', function () {
-    submitRegistration(registrationData())->assertRedirect(route('home'));
+    submitRegistration(registrationData())->assertRedirect(route('verification.notice'));
 
     expect(User::where('email', 'budi@example.com')->value('institution'))->toBeNull();
 });
@@ -134,7 +139,7 @@ it('stores the email in lowercase and takes the type from it', function () {
     submitRegistration(registrationData([
         'email' => '  Siti@DummyUniversity.AC.ID ',
         'unit' => 'Biro Akademik',
-    ]))->assertRedirect(route('home'));
+    ]))->assertRedirect(route('verification.notice'));
 
     $user = User::where('email', 'siti@dummyuniversity.ac.id')->firstOrFail();
 
@@ -142,7 +147,7 @@ it('stores the email in lowercase and takes the type from it', function () {
 });
 
 it('treats look-alike domains as public', function (string $email) {
-    submitRegistration(registrationData(['email' => $email]))->assertRedirect(route('home'));
+    submitRegistration(registrationData(['email' => $email]))->assertRedirect(route('verification.notice'));
 
     expect(User::where('email', $email)->value('participant_type'))->toBe('public');
 })->with([
@@ -154,7 +159,7 @@ it('ignores a submitted role and participant type', function () {
     submitRegistration(registrationData([
         'role' => 'admin',
         'participant_type' => 'staff',
-    ]))->assertRedirect(route('home'));
+    ]))->assertRedirect(route('verification.notice'));
 
     $user = User::where('email', 'budi@example.com')->firstOrFail();
 
@@ -163,7 +168,7 @@ it('ignores a submitted role and participant type', function () {
 });
 
 it('accepts the captcha answer in any letter case', function () {
-    submitRegistration(registrationData(['captcha' => 'ABC12']))->assertRedirect(route('home'));
+    submitRegistration(registrationData(['captcha' => 'ABC12']))->assertRedirect(route('verification.notice'));
 
     expect(User::where('email', 'budi@example.com')->exists())->toBeTrue();
 });
