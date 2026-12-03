@@ -37,6 +37,7 @@ cp .env.example .env && php artisan key:generate
 docker compose up -d          # or a native MySQL, see SETUP.md
 php artisan migrate --seed
 php artisan serve
+php artisan queue:work        # in a second terminal; sends emails
 ```
 
 Full instructions for Docker and native MySQL on Linux, WSL, Windows and macOS are in **[SETUP.md](SETUP.md)**.
