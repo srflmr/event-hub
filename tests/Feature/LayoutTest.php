@@ -35,4 +35,8 @@ it('shows validation messages in indonesian', function () {
     $validator = Validator::make(['nama' => ''], ['nama' => 'required']);
 
     expect($validator->errors()->first('nama'))->toBe('Kolom nama wajib diisi.');
+
+    $validator = Validator::make(['status' => 'x'], ['status' => 'in:a,b']);
+
+    expect($validator->errors()->first('status'))->toBe('Status yang dipilih tidak valid.');
 });
