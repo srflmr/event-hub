@@ -165,6 +165,8 @@ php artisan queue:work     # sends queued email and notifications
 php artisan schedule:work  # runs scheduled tasks such as event reminders
 ```
 
+Emails (verification, password reset and notifications) are sent only while `php artisan queue:work` runs. Open the app at the `APP_URL` address (`http://localhost:8000`), because the links in emails use it. A failed send is recorded in the `failed_jobs` table; retry it with `php artisan queue:retry all`.
+
 ## 6. Run the tests
 
 ```bash

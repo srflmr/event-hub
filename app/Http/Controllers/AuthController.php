@@ -11,12 +11,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class AuthController extends Controller
 {
-    private const SEND_FAILED_MESSAGE = 'Email verifikasi belum terkirim. Coba kirim ulang beberapa saat lagi.';
-
     /**
      * Show the login form.
      */
@@ -79,9 +76,7 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        if (! $this->sendVerificationEmail($user)) {
-            return redirect()->route('verification.notice')->with('error', self::SEND_FAILED_MESSAGE);
-        }
+        $user->sendEmailVerificationNotification();
 
         return redirect()->route('verification.notice')
             ->with('success', 'Akun berhasil dibuat. Cek email Anda untuk verifikasi.');
@@ -118,9 +113,7 @@ class AuthController extends Controller
             return redirect()->route('home');
         }
 
-        if (! $this->sendVerificationEmail($request->user())) {
-            return redirect()->route('verification.notice')->with('error', self::SEND_FAILED_MESSAGE);
-        }
+        $request->user()->sendEmailVerificationNotification();
 
         return back()->with('success', 'Tautan verifikasi baru telah dikirim ke email Anda.');
     }
@@ -136,21 +129,5 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('home')->with('success', 'Anda telah keluar.');
-    }
-
-    /**
-     * Send the verification email. Failures are logged, not shown to the user.
-     */
-    private function sendVerificationEmail(User $user): bool
-    {
-        try {
-            $user->sendEmailVerificationNotification();
-        } catch (TransportExceptionInterface $e) {
-            report($e);
-
-            return false;
-        }
-
-        return true;
     }
 }

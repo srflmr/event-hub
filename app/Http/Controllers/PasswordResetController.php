@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\View\View;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class PasswordResetController extends Controller
 {
@@ -32,11 +31,7 @@ class PasswordResetController extends Controller
         ]);
 
         // The broker status is ignored on purpose, so every outcome looks the same.
-        try {
-            Password::sendResetLink(['email' => Str::lower(trim($validated['email']))]);
-        } catch (TransportExceptionInterface $e) {
-            report($e);
-        }
+        Password::sendResetLink(['email' => Str::lower(trim($validated['email']))]);
 
         return back()->with('success', 'Jika email terdaftar, tautan atur ulang kata sandi telah dikirim.');
     }
