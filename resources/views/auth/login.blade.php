@@ -1,0 +1,39 @@
+@extends('layout.default')
+
+@section('title', 'Masuk - Event Hub')
+
+@section('content')
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h1 class="h4 mb-4">Masuk</h1>
+
+                    <form method="POST" action="{{ route('login') }}">
+                        @csrf
+
+                        <x-form.group>
+                            <x-form.label for="email">Email</x-form.label>
+                            <x-form.input name="email" type="email" autocomplete="email" required autofocus />
+                            <x-form.error name="email" />
+                        </x-form.group>
+
+                        <x-form.group>
+                            <x-form.label for="password">Kata sandi</x-form.label>
+                            <x-form.input name="password" type="password" autocomplete="current-password" required />
+                            <x-form.error name="password" />
+                        </x-form.group>
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="remember" id="remember" value="1"
+                                @checked(old('remember'))>
+                            <label class="form-check-label" for="remember">Ingat saya</label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">Masuk</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+@endsection
