@@ -47,7 +47,7 @@ class AuthController extends Controller
 
         return view('auth.register', [
             'captchaImage' => $captcha->inline(),
-            'faculties' => Faculty::with('studyPrograms')->orderBy('name')->get(),
+            'faculties' => Faculty::with(['studyPrograms' => fn ($query) => $query->orderBy('name')])->orderBy('name')->get(),
         ]);
     }
 
