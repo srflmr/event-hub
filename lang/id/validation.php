@@ -201,6 +201,7 @@ return [
         'name' => 'nama',
         'email' => 'email',
         'password' => 'kata sandi',
+        'current_password' => 'kata sandi saat ini',
         'nim' => 'NIM',
         'study_program_id' => 'program studi',
         'batch_year' => 'angkatan',
