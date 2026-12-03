@@ -17,13 +17,17 @@ class AuthController extends Controller
 {
     private const SEND_FAILED_MESSAGE = 'Email verifikasi belum terkirim. Coba kirim ulang beberapa saat lagi.';
 
-    // Menampilkan form login
+    /**
+     * Show the login form.
+     */
     public function showLogin(): View
     {
         return view('auth.login');
     }
 
-    // Memproses login dengan email dan kata sandi
+    /**
+     * Log the user in with email and password.
+     */
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
@@ -46,7 +50,9 @@ class AuthController extends Controller
         return redirect()->intended(route('home'));
     }
 
-    // Menampilkan form pendaftaran peserta beserta gambar CAPTCHA
+    /**
+     * Show the registration form with a CAPTCHA image.
+     */
     public function showRegister(Request $request): View
     {
         $captcha = (new CaptchaBuilder)->build();
@@ -59,7 +65,9 @@ class AuthController extends Controller
         ]);
     }
 
-    // Mendaftarkan peserta baru, jenis peserta ditentukan dari domain email
+    /**
+     * Register a participant. The email domain sets the participant type.
+     */
     public function register(RegisterRequest $request): RedirectResponse
     {
         $user = new User($request->safe()->except('captcha'));
@@ -79,7 +87,9 @@ class AuthController extends Controller
             ->with('success', 'Akun berhasil dibuat. Cek email Anda untuk verifikasi.');
     }
 
-    // Menampilkan halaman pemberitahuan verifikasi email
+    /**
+     * Show the email verification notice.
+     */
     public function verificationNotice(Request $request): View|RedirectResponse
     {
         if ($request->user()->hasVerifiedEmail()) {
@@ -89,7 +99,9 @@ class AuthController extends Controller
         return view('auth.verify-email');
     }
 
-    // Memverifikasi email dari tautan bertanda tangan yang dikirim lewat email
+    /**
+     * Verify the email address from the signed link.
+     */
     public function verifyEmail(EmailVerificationRequest $request): RedirectResponse
     {
         $request->fulfill();
@@ -97,7 +109,9 @@ class AuthController extends Controller
         return redirect()->route('home')->with('success', 'Email berhasil diverifikasi.');
     }
 
-    // Mengirim ulang tautan verifikasi ke email pengguna
+    /**
+     * Resend the verification link.
+     */
     public function resendVerification(Request $request): RedirectResponse
     {
         if ($request->user()->hasVerifiedEmail()) {
@@ -111,7 +125,9 @@ class AuthController extends Controller
         return back()->with('success', 'Tautan verifikasi baru telah dikirim ke email Anda.');
     }
 
-    // Mengeluarkan pengguna dan mengakhiri sesi
+    /**
+     * Log the user out and end the session.
+     */
     public function logout(Request $request): RedirectResponse
     {
         Auth::logout();
@@ -122,7 +138,9 @@ class AuthController extends Controller
         return redirect()->route('home')->with('success', 'Anda telah keluar.');
     }
 
-    // Mengirim email verifikasi; detail kegagalan dicatat lewat report(), tidak ditampilkan
+    /**
+     * Send the verification email. Failures are logged, not shown to the user.
+     */
     private function sendVerificationEmail(User $user): bool
     {
         try {

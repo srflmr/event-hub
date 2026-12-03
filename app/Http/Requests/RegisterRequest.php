@@ -65,9 +65,8 @@ class RegisterRequest extends FormRequest
      * Get the checks that run after the validation rules.
      *
      * The CAPTCHA phrase is pulled from the session, so it works only once.
-     * A wrong answer throws an exception that holds only the CAPTCHA error,
-     * so other errors (such as a taken email) are not shown without a
-     * solved CAPTCHA.
+     * A wrong answer reports only the CAPTCHA error, so other errors such as
+     * a taken email stay hidden until the CAPTCHA is solved.
      *
      * @return array<int, callable>
      */

@@ -38,7 +38,7 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(3)->by($request->ip());
         });
 
-        // Email verifikasi berbahasa Indonesia. Sengaja tidak memuat nama atau data lain dari pengguna.
+        // Indonesian verification email. It contains no user-supplied data.
         VerifyEmail::toMailUsing(function (object $notifiable, string $url) {
             return (new MailMessage)
                 ->subject('Verifikasi alamat email Event Hub')
