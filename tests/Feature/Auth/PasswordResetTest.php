@@ -69,6 +69,7 @@ it('sends a reset link to a registered email', function () {
         ->assertSessionHas('success', RESET_LINK_MESSAGE);
 
     Notification::assertSentTo($user, QueuedResetPassword::class);
+    Notification::assertNotSentTo($user, ResetPassword::class);
 });
 
 it('shows the same message for an unknown email', function () {
@@ -189,7 +190,7 @@ it('limits reset attempts to five per minute', function () {
 it('builds the reset email in Indonesian without the user name', function () {
     $user = User::factory()->create(['name' => 'Siti Rahmawati', 'email' => 'siti@example.com']);
 
-    $mail = (new ResetPassword('token-abc'))->toMail($user);
+    $mail = (new QueuedResetPassword('token-abc'))->toMail($user);
 
     expect($mail->subject)->toBe('Atur ulang kata sandi Event Hub')
         ->and($mail->greeting)->toBe('Halo!')

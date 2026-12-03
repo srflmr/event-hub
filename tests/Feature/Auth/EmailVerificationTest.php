@@ -47,6 +47,7 @@ it('sends the verification email after registration', function () {
     $user = User::where('email', 'budi@example.com')->firstOrFail();
 
     Notification::assertSentTo($user, QueuedVerifyEmail::class);
+    Notification::assertNotSentTo($user, VerifyEmail::class);
 
     expect($user->hasVerifiedEmail())->toBeFalse();
 
@@ -142,6 +143,7 @@ it('resends the verification email', function () {
         ->assertSessionHas('success', 'Tautan verifikasi baru telah dikirim ke email Anda.');
 
     Notification::assertSentTo($user, QueuedVerifyEmail::class);
+    Notification::assertNotSentTo($user, VerifyEmail::class);
 });
 
 it('limits resend requests to six per minute', function () {
@@ -177,7 +179,7 @@ it('sends guests from the notice page to login', function () {
 it('builds an Indonesian verification email without the user name', function () {
     $user = User::factory()->unverified()->create(['name' => 'Zebulon Unik']);
 
-    $mail = (new VerifyEmail)->toMail($user);
+    $mail = (new QueuedVerifyEmail)->toMail($user);
     $html = (string) $mail->render();
 
     expect($mail->subject)->toBe('Verifikasi alamat email Event Hub')
