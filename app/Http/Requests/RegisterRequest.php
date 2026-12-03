@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
 use Gregwar\Captcha\PhraseBuilder;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -88,17 +89,9 @@ class RegisterRequest extends FormRequest
 
     /**
      * Get the participant type from the email domain.
-     *
-     * Only an exact domain match counts, so subdomains are public.
      */
     public function participantType(): string
     {
-        $domain = Str::afterLast((string) $this->input('email'), '@');
-
-        return match ($domain) {
-            'student.dummyuniversity.ac.id' => 'student',
-            'dummyuniversity.ac.id' => 'staff',
-            default => 'public',
-        };
+        return User::participantTypeFromEmail((string) $this->input('email'));
     }
 }

@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 #[Fillable([
     'name',
@@ -43,6 +44,22 @@ class User extends Authenticatable implements MustVerifyEmail
             'batch_year' => 'integer',
             'deactivated_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Get the participant type from the email domain.
+     *
+     * Only an exact domain match counts, so subdomains are public.
+     */
+    public static function participantTypeFromEmail(string $email): string
+    {
+        $domain = Str::afterLast($email, '@');
+
+        return match ($domain) {
+            'student.dummyuniversity.ac.id' => 'student',
+            'dummyuniversity.ac.id' => 'staff',
+            default => 'public',
+        };
     }
 
     /**
