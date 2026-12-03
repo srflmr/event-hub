@@ -10,8 +10,8 @@ The person running the assistant is responsible for every change it makes.
 - Read `README.md`, `SETUP.md` and `CONTRIBUTING.md` first.
 - Do not install, update or remove Composer packages, and do not run installers
   such as `boost:install`, without the developer's explicit approval.
-- Do not add Node.js, Vite, Tailwind or any build step. CSS and JavaScript are
-  plain files in `public/`, and Bootstrap is loaded from a CDN with SRI hashes.
+- CSS and JavaScript are plain files in `public/`, and Bootstrap is loaded
+  from a CDN with SRI hashes.
 - Work only inside the feature area the developer names. Ask before touching
   files that belong to another member's area.
 - Ask when a requirement is unclear instead of guessing.
@@ -55,9 +55,12 @@ features over new packages.
 ## Security rules
 
 - Every action that changes data uses POST, PUT, PATCH or DELETE with `@csrf`,
-  never GET.
-- Add rate limiting (`throttle`) to login, sign-up, registration, attendance
-  code, review and API routes.
+  never GET. The one exception is the signed email verification link, which
+  Laravel handles with GET.
+- Add rate limiting (`throttle`) to authentication actions, actions that create
+  data on the user's initiative, and actions that send email, such as login,
+  sign-up, password reset, verification resend, event registration, attendance
+  code, reviews, API token creation and the API.
 - Show users a generic error message and log the details with `report($e)`.
 - Uploaded images: `image|mimes:jpg,jpeg,png,webp|max:2048`, stored with
   `store()` so the file name is random. Late-attendance proof goes to the
@@ -69,7 +72,7 @@ features over new packages.
 
 - Table and column names are English, plural snake_case tables.
 - The migrations must match the ERD exactly. A pull request that changes a
-  migration must update the ERD in the same pull request.
+  migration must say so in its description, so the ERD can be updated.
 - Once a migration is merged into `main`, do not edit it. Add a new migration.
 - Every table gets sample data through a factory and a seeder.
 
@@ -77,6 +80,12 @@ features over new packages.
 
 - Write Pest tests for every feature: the success case, failure cases,
   validation errors, and forbidden access (403).
+- Every feature, including finished ones, also gets unit tests in `tests/Unit`
+  for its pure logic: code that runs without HTTP, the database or the Laravel
+  app. Name each file `<Subject>UnitTest.php` and write the tests with `it()`
+  and `expect()`, as in the course module. A feature without pure logic, such
+  as a page that only returns a view, needs no unit test; say so in the pull
+  request.
 - Tests run against the MySQL test database configured in `phpunit.xml`, never
   against the development database.
 - Use `Mail::fake()` and `Notification::fake()` for mail and notifications.
@@ -89,10 +98,7 @@ features over new packages.
   `feat: add event registration service`. Types: `feat`, `fix`, `docs`,
   `test`, `refactor`, `chore`. English, imperative mood, 72 characters or less,
   no period at the end, one logical change per commit.
-- Do not add `Co-Authored-By` or any other attribution trailer to commits or
-  pull requests.
 - Run `php artisan test` and `composer audit` before opening a pull request.
-- Do not create issues, tags, releases or milestones.
 
 ## Terms used in this project
 
