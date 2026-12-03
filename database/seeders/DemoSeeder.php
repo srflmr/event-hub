@@ -1,0 +1,263 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Event;
+use App\Models\Registration;
+use App\Models\Review;
+use App\Models\StudyProgram;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Hash;
+
+class DemoSeeder extends Seeder
+{
+    /**
+     * Shared password of every demo account.
+     */
+    private const PASSWORD = 'EventHubDemo2026!';
+
+    /**
+     * Seed demo accounts, events, registrations and reviews.
+     *
+     * Every event falls on a different day, so no participant has two
+     * registrations whose event times overlap.
+     */
+    public function run(): void
+    {
+        $password = Hash::make(self::PASSWORD);
+        $joinedAt = now()->subDays(90);
+        $account = fn (array $attributes) => [
+            'password' => $password,
+            'email_verified_at' => $joinedAt,
+            'created_at' => $joinedAt,
+            'updated_at' => $joinedAt,
+            ...$attributes,
+        ];
+        $programs = StudyProgram::pluck('id', 'name');
+
+        User::factory()->admin()->create($account([
+            'name' => 'Admin Kemahasiswaan',
+            'email' => 'admin@dummyuniversity.ac.id',
+        ]));
+
+        $hmif = User::factory()->organizer()->create($account([
+            'name' => 'Himpunan Mahasiswa Informatika',
+            'email' => 'hmif@dummyuniversity.ac.id',
+        ]));
+        $bem = User::factory()->organizer()->create($account([
+            'name' => 'Badan Eksekutif Mahasiswa',
+            'email' => 'bem@dummyuniversity.ac.id',
+        ]));
+        $career = User::factory()->organizer()->create($account([
+            'name' => 'Pusat Karier',
+            'email' => 'karier@dummyuniversity.ac.id',
+        ]));
+
+        $budi = User::factory()->student()->create($account([
+            'name' => 'Budi Santoso',
+            'email' => 'budi.santoso@student.dummyuniversity.ac.id',
+            'study_program_id' => $programs['Informatika'],
+        ]));
+        $siti = User::factory()->student()->create($account([
+            'name' => 'Siti Rahma',
+            'email' => 'siti.rahma@student.dummyuniversity.ac.id',
+            'study_program_id' => $programs['Sistem Informasi'],
+        ]));
+        $agus = User::factory()->student()->create($account([
+            'name' => 'Agus Wijaya',
+            'email' => 'agus.wijaya@student.dummyuniversity.ac.id',
+            'study_program_id' => $programs['Manajemen'],
+        ]));
+        $nadia = User::factory()->student()->create($account([
+            'name' => 'Nadia Putri',
+            'email' => 'nadia.putri@student.dummyuniversity.ac.id',
+            'study_program_id' => $programs['Desain Komunikasi Visual'],
+        ]));
+
+        $rina = User::factory()->staff()->create($account([
+            'name' => 'Rina Wulandari',
+            'email' => 'rina.wulandari@dummyuniversity.ac.id',
+            'unit' => 'Fakultas Teknologi dan Desain',
+        ]));
+        $hendra = User::factory()->staff()->create($account([
+            'name' => 'Hendra Gunawan',
+            'email' => 'hendra.gunawan@dummyuniversity.ac.id',
+            'unit' => 'Biro Akademik',
+        ]));
+
+        $andi = User::factory()->publicParticipant()->create($account([
+            'name' => 'Andi Pratama',
+            'email' => 'andi.pratama@example.com',
+            'institution' => 'SMA Negeri 1 Dummy',
+        ]));
+        $maya = User::factory()->publicParticipant()->create($account([
+            'name' => 'Maya Kusuma',
+            'email' => 'maya.kusuma@example.net',
+            'institution' => null,
+        ]));
+
+        User::factory()->publicParticipant()->create($account([
+            'name' => 'Dewi Anggraini',
+            'email' => 'dewi.anggraini@example.com',
+            'institution' => null,
+            'email_verified_at' => null,
+        ]));
+
+        // Upcoming events.
+        $careerSeminar = $this->event($career, 7, 9, 3, [
+            'title' => 'Seminar Karier: Siap Kerja di Era Digital',
+            'description' => 'Seminar tentang keterampilan yang dicari perusahaan dan cara menyiapkan CV serta wawancara kerja.',
+            'category' => 'seminar',
+            'format' => 'hybrid',
+            'location' => 'Auditorium Utama',
+            'online_url' => 'https://meet.example.com/seminar-karier',
+            'quota' => 100,
+            'audience' => 'public',
+        ]);
+        $this->register($careerSeminar, [$budi, $rina, $andi, $maya]);
+
+        $laravelWorkshop = $this->event($hmif, 10, 13, 3, [
+            'title' => 'Workshop Laravel untuk Pemula',
+            'description' => 'Praktik langsung membangun aplikasi web sederhana dengan Laravel.',
+            'category' => 'workshop',
+            'format' => 'offline',
+            'location' => 'Laboratorium Komputer 2',
+            'quota' => 3,
+            'audience' => 'students',
+            'requirements' => 'Membawa laptop dengan PHP dan Composer terpasang.',
+        ]);
+        $this->register($laravelWorkshop, [$budi, $siti, $agus]);
+
+        $photoContest = $this->event($bem, 14, 8, 8, [
+            'title' => 'Lomba Fotografi Kampus',
+            'description' => 'Lomba foto bertema kehidupan kampus untuk mahasiswa dan staf.',
+            'category' => 'competition',
+            'format' => 'offline',
+            'location' => 'Gedung A Lantai 3',
+            'quota' => 50,
+            'audience' => 'campus',
+        ]);
+        $this->register($photoContest, [$siti, $nadia, $hendra]);
+
+        $webinar = $this->event($bem, 5, 19, 2, [
+            'title' => 'Webinar Kewirausahaan Mahasiswa',
+            'description' => 'Diskusi daring tentang memulai usaha sejak kuliah.',
+            'category' => 'seminar',
+            'format' => 'online',
+            'online_url' => 'https://meet.example.com/webinar-kewirausahaan',
+            'quota' => 200,
+            'audience' => 'public',
+            'cancelled_at' => now()->subDay(),
+        ]);
+        $this->register($webinar, [$agus, $andi]);
+
+        // Past events.
+        $securitySeminar = $this->event($hmif, -20, 9, 3, [
+            'title' => 'Seminar Keamanan Siber',
+            'description' => 'Pengenalan ancaman siber yang umum dan cara melindungi akun pribadi.',
+            'category' => 'seminar',
+            'format' => 'offline',
+            'location' => 'Auditorium Utama',
+            'quota' => 80,
+            'audience' => 'public',
+        ]);
+        $this->register($securitySeminar, [$budi, $siti, $rina, $andi, $maya], attended: [$budi, $siti, $rina, $andi], reviewed: [$budi, $rina, $andi]);
+
+        $publicSpeaking = $this->event($bem, -10, 13, 3, [
+            'title' => 'Workshop Public Speaking',
+            'description' => 'Latihan berbicara di depan umum dengan umpan balik langsung dari pelatih.',
+            'category' => 'workshop',
+            'format' => 'hybrid',
+            'location' => 'Aula Fakultas Ekonomi dan Bisnis',
+            'online_url' => 'https://meet.example.com/public-speaking',
+            'quota' => 40,
+            'audience' => 'campus',
+        ]);
+        $this->register($publicSpeaking, [$agus, $nadia, $rina, $hendra], attended: [$agus, $rina, $hendra], reviewed: [$agus, $hendra]);
+
+        $posterContest = $this->event($hmif, -5, 13, 3, [
+            'title' => 'Kompetisi Desain Poster',
+            'description' => 'Kompetisi desain poster bertema teknologi untuk mahasiswa.',
+            'category' => 'competition',
+            'format' => 'offline',
+            'location' => 'Gedung A Lantai 3',
+            'quota' => 30,
+            'audience' => 'students',
+        ]);
+        $this->register($posterContest, [$budi, $siti, $nadia], attended: [$budi, $nadia], reviewed: [$budi]);
+    }
+
+    /**
+     * Create an event on its own day with consistent times.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function event(User $organizer, int $daysFromNow, int $startHour, int $hours, array $attributes): Event
+    {
+        $startsAt = now()->addDays($daysFromNow)->setTime($startHour, 0);
+        $createdAt = $startsAt->copy()->subDays(30)->min(now());
+
+        return Event::factory()->create([
+            'user_id' => $organizer->id,
+            'location' => null,
+            'online_url' => null,
+            'requirements' => null,
+            'starts_at' => $startsAt,
+            'ends_at' => $startsAt->copy()->addHours($hours),
+            'registration_closes_at' => $startsAt->copy()->subDay(),
+            'contact_name' => 'Sekretariat '.$organizer->name,
+            'created_at' => $createdAt,
+            'updated_at' => $attributes['cancelled_at'] ?? $createdAt,
+            ...$attributes,
+        ]);
+    }
+
+    /**
+     * Register participants, mark attendance and add reviews.
+     *
+     * @param  array<int, User>  $participants
+     * @param  array<int, User>  $attended
+     * @param  array<int, User>  $reviewed
+     */
+    private function register(Event $event, array $participants, array $attended = [], array $reviewed = []): void
+    {
+        $attendedIds = collect($attended)->pluck('id');
+        $reviewedIds = collect($reviewed)->pluck('id');
+        $closesAt = collect([$event->registration_closes_at, now(), $event->cancelled_at])->filter()->min();
+
+        foreach ($participants as $participant) {
+            $createdAt = $this->between($event->created_at, $closesAt);
+
+            $registration = Registration::factory()->create([
+                'event_id' => $event->id,
+                'user_id' => $participant->id,
+                'attended_at' => $attendedIds->contains($participant->id)
+                    ? $this->between($event->starts_at, $event->ends_at)
+                    : null,
+                'created_at' => $createdAt,
+                'updated_at' => $createdAt,
+            ]);
+
+            if ($reviewedIds->contains($participant->id)) {
+                $opensAt = $event->ends_at->copy()->addDay();
+                $reviewedAt = $this->between($opensAt, $opensAt->copy()->addDays($event->review_period_days)->min(now()));
+
+                Review::factory()->create([
+                    'registration_id' => $registration->id,
+                    'created_at' => $reviewedAt,
+                    'updated_at' => $reviewedAt,
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Pick a random moment between two times.
+     */
+    private function between(Carbon $from, Carbon $to): Carbon
+    {
+        return Carbon::instance(fake()->dateTimeBetween($from, $to));
+    }
+}

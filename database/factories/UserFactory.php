@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\StudyProgram;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -42,6 +43,84 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
+        ]);
+    }
+
+    /**
+     * Indicate that the user is an admin.
+     */
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'email' => fake()->unique()->userName().'@dummyuniversity.ac.id',
+            'role' => 'admin',
+            'participant_type' => null,
+        ]);
+    }
+
+    /**
+     * Indicate that the user is an organizer (a campus unit account).
+     */
+    public function organizer(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'name' => fake()->randomElement([
+                'Himpunan Mahasiswa Informatika',
+                'Badan Eksekutif Mahasiswa',
+                'Pusat Karier',
+                'Unit Kegiatan Mahasiswa Fotografi',
+                'Biro Kemahasiswaan',
+            ]),
+            'email' => fake()->unique()->userName().'@dummyuniversity.ac.id',
+            'role' => 'organizer',
+            'participant_type' => null,
+            'unit' => null,
+        ]);
+    }
+
+    /**
+     * Indicate that the user is a student participant.
+     */
+    public function student(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'email' => fake()->unique()->userName().'@student.dummyuniversity.ac.id',
+            'role' => 'participant',
+            'participant_type' => 'student',
+            'nim' => fake()->unique()->numerify('##########'),
+            'study_program_id' => StudyProgram::factory(),
+            'batch_year' => fake()->numberBetween(2021, 2025),
+        ]);
+    }
+
+    /**
+     * Indicate that the user is a staff participant.
+     */
+    public function staff(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'email' => fake()->unique()->userName().'@dummyuniversity.ac.id',
+            'role' => 'participant',
+            'participant_type' => 'staff',
+            'unit' => fake()->randomElement([
+                'Fakultas Teknologi dan Desain',
+                'Fakultas Ekonomi dan Bisnis',
+                'Biro Akademik',
+                'Perpustakaan',
+            ]),
+        ]);
+    }
+
+    /**
+     * Indicate that the user is a public participant.
+     */
+    public function publicParticipant(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'email' => fake()->unique()->userName().'@'.fake()->randomElement(['example.com', 'example.net', 'example.org']),
+            'role' => 'participant',
+            'participant_type' => 'public',
+            'institution' => fake()->optional()->company(),
         ]);
     }
 }

@@ -147,7 +147,13 @@ php artisan migrate
 php artisan storage:link
 ```
 
-Once the seeders are added, use `php artisan migrate --seed` to fill every table with sample data.
+Then fill every table with demo data:
+
+```bash
+php artisan migrate --seed
+```
+
+The demo accounts are listed in [README.md](README.md#demo-accounts). To reset the database and seed it again, run `php artisan migrate:fresh --seed`. This deletes all development data.
 
 ## 5. Run the app
 
