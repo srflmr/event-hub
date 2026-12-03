@@ -35,7 +35,7 @@ composer install
 cp .env.example .env && php artisan key:generate
 # set DB_PASSWORD (and DB_ROOT_PASSWORD for Docker) in .env
 docker compose up -d          # or a native MySQL, see SETUP.md
-php artisan migrate
+php artisan migrate --seed
 php artisan serve
 ```
 
