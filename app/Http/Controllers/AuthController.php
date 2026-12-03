@@ -6,13 +6,17 @@ use App\Http\Requests\RegisterRequest;
 use App\Models\Faculty;
 use App\Models\User;
 use Gregwar\Captcha\CaptchaBuilder;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class AuthController extends Controller
 {
+    private const SEND_FAILED_MESSAGE = 'Email verifikasi belum terkirim. Coba kirim ulang beberapa saat lagi.';
+
     // Menampilkan form login
     public function showLogin(): View
     {
@@ -34,6 +38,10 @@ class AuthController extends Controller
         }
 
         $request->session()->regenerate();
+
+        if (! $request->user()->hasVerifiedEmail()) {
+            return redirect()->intended(route('verification.notice'));
+        }
 
         return redirect()->intended(route('home'));
     }
@@ -63,7 +71,44 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->route('home')->with('success', 'Akun berhasil dibuat.');
+        if (! $this->sendVerificationEmail($user)) {
+            return redirect()->route('verification.notice')->with('error', self::SEND_FAILED_MESSAGE);
+        }
+
+        return redirect()->route('verification.notice')
+            ->with('success', 'Akun berhasil dibuat. Cek email Anda untuk verifikasi.');
+    }
+
+    // Menampilkan halaman pemberitahuan verifikasi email
+    public function verificationNotice(Request $request): View|RedirectResponse
+    {
+        if ($request->user()->hasVerifiedEmail()) {
+            return redirect()->route('home');
+        }
+
+        return view('auth.verify-email');
+    }
+
+    // Memverifikasi email dari tautan bertanda tangan yang dikirim lewat email
+    public function verifyEmail(EmailVerificationRequest $request): RedirectResponse
+    {
+        $request->fulfill();
+
+        return redirect()->route('home')->with('success', 'Email berhasil diverifikasi.');
+    }
+
+    // Mengirim ulang tautan verifikasi ke email pengguna
+    public function resendVerification(Request $request): RedirectResponse
+    {
+        if ($request->user()->hasVerifiedEmail()) {
+            return redirect()->route('home');
+        }
+
+        if (! $this->sendVerificationEmail($request->user())) {
+            return redirect()->route('verification.notice')->with('error', self::SEND_FAILED_MESSAGE);
+        }
+
+        return back()->with('success', 'Tautan verifikasi baru telah dikirim ke email Anda.');
     }
 
     // Mengeluarkan pengguna dan mengakhiri sesi
@@ -75,5 +120,19 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('home')->with('success', 'Anda telah keluar.');
+    }
+
+    // Mengirim email verifikasi; detail kegagalan dicatat lewat report(), tidak ditampilkan
+    private function sendVerificationEmail(User $user): bool
+    {
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (TransportExceptionInterface $e) {
+            report($e);
+
+            return false;
+        }
+
+        return true;
     }
 }
