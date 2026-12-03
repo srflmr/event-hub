@@ -18,7 +18,7 @@ This guide takes you from a fresh clone to a running app with passing tests. The
 | --- | --- | --- |
 | PHP | 8.5.x with `pdo_mysql`, `mbstring`, `fileinfo`, `gd` | `php -v` · `php -m` |
 | Composer | 2.11 or newer | `composer --version` |
-| Git | any recent version | `git --version` |
+| Git | 2.42 or newer (this repository uses SHA-256) | `git --version` |
 | MySQL | 9.7 LTS, via Docker **or** native (step 3) | |
 
 Node.js is not needed. PHP 8.6 is not used, because Laravel 13 supports PHP 8.3 to 8.5.

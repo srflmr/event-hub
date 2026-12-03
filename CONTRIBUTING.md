@@ -11,7 +11,8 @@ Panduan ini menjelaskan cara bekerja di repo Event Hub, dari persiapan sampai *p
    git config --global user.email "email-akun-github@contoh.com"
    git config --global user.email   # cek hasilnya
    ```
-3. *Clone* repo dan jalankan proyek sesuai [SETUP.md](SETUP.md).
+3. Pastikan Git versi 2.42 atau lebih baru (`git --version`). Repo ini memakai format *hash* SHA-256. Cukup *clone* seperti biasa, karena Git otomatis mengikuti format repo. Gunakan Git dari terminal, sebab tool Git bawaan IDE atau GitHub Desktop yang memakai Git versi lama bisa gagal.
+4. *Clone* repo dan jalankan proyek sesuai [SETUP.md](SETUP.md).
    ```bash
    git clone https://github.com/srflmr/event-hub.git
    cd event-hub
