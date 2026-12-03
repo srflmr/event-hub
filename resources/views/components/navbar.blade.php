@@ -30,9 +30,11 @@
                 @endguest
                 @auth
                     <li class="nav-item">
-                        <span class="navbar-text">
+                        <a @class(['nav-link', 'active' => request()->routeIs('profile.edit')])
+                            @if (request()->routeIs('profile.edit')) aria-current="page" @endif
+                            href="{{ route('profile.edit') }}">
                             <i class="bi bi-person-circle me-1" aria-hidden="true"></i>{{ auth()->user()->name }}
-                        </span>
+                        </a>
                     </li>
                     @if (Route::has('logout'))
                         <li class="nav-item">
