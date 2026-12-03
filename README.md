@@ -41,6 +41,28 @@ php artisan serve
 
 Full instructions for Docker and native MySQL on Linux, WSL, Windows and macOS are in **[SETUP.md](SETUP.md)**.
 
+## Demo accounts
+
+`php artisan migrate --seed` creates these accounts. They all use the password `EventHubDemo2026!`.
+
+| Email | Role |
+| --- | --- |
+| `admin@dummyuniversity.ac.id` | Admin |
+| `hmif@dummyuniversity.ac.id` | Organizer (Himpunan Mahasiswa Informatika) |
+| `bem@dummyuniversity.ac.id` | Organizer (Badan Eksekutif Mahasiswa) |
+| `karier@dummyuniversity.ac.id` | Organizer (Pusat Karier) |
+| `budi.santoso@student.dummyuniversity.ac.id` | Participant, student |
+| `siti.rahma@student.dummyuniversity.ac.id` | Participant, student |
+| `agus.wijaya@student.dummyuniversity.ac.id` | Participant, student |
+| `nadia.putri@student.dummyuniversity.ac.id` | Participant, student |
+| `rina.wulandari@dummyuniversity.ac.id` | Participant, staff |
+| `hendra.gunawan@dummyuniversity.ac.id` | Participant, staff |
+| `andi.pratama@example.com` | Participant, public |
+| `maya.kusuma@example.net` | Participant, public |
+| `dewi.anggraini@example.com` | Participant, public, email not verified |
+
+These accounts are for local demos only. Never create them on a server that others can reach.
+
 ## Testing
 
 ```bash
