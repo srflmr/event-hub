@@ -1,6 +1,6 @@
 @extends('layout.default')
 
-@section('title', 'Verifikasi Email - Event Hub')
+@section('title', 'Verifikasi email - Event Hub')
 
 @section('content')
     <div class="row justify-content-center">
@@ -15,15 +15,22 @@
                         Klik tautan tersebut untuk mengaktifkan akun Anda.
                     </p>
 
-                    <p class="text-body-secondary">
+                    <p class="text-body-secondary small">
                         Tautan berlaku selama {{ config('auth.verification.expire', 60) }} menit.
                         Jika email tidak masuk, periksa folder spam atau kirim ulang tautan.
+                        Kirim ulang dibatasi 6 kali per menit.
                     </p>
 
                     <form method="POST" action="{{ route('verification.send') }}">
                         @csrf
 
                         <button type="submit" class="btn btn-primary w-100">Kirim ulang tautan</button>
+                    </form>
+
+                    <form method="POST" action="{{ route('logout') }}" class="text-center mt-2">
+                        @csrf
+
+                        <button type="submit" class="btn btn-link">Keluar</button>
                     </form>
                 </div>
             </div>

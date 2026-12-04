@@ -8,6 +8,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -44,6 +45,38 @@ class User extends Authenticatable implements MustVerifyEmail
             'batch_year' => 'integer',
             'deactivated_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Get the account role as shown in the interface.
+     */
+    protected function roleLabel(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): ?string => match ($this->role) {
+                'admin' => 'Admin',
+                'organizer' => 'Penyelenggara',
+                'participant' => 'Peserta',
+                default => null,
+            },
+        );
+    }
+
+    /**
+     * Get the participant type as shown in the interface.
+     *
+     * Organizers and admins have no participant type, so they get null.
+     */
+    protected function participantTypeLabel(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): ?string => $this->role !== 'participant' ? null : match ($this->participant_type) {
+                'student' => 'Mahasiswa',
+                'staff' => 'Dosen/Staf',
+                'public' => 'Umum',
+                default => null,
+            },
+        );
     }
 
     /**

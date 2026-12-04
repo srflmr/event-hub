@@ -38,7 +38,7 @@ it('redirects guests to the login page', function (string $method, string $route
     'change password' => ['put', 'profile.password.update'],
 ]);
 
-it('links the user name in the navbar to the profile page', function () {
+it('links the profile menu item in the navbar to the profile page', function () {
     $user = User::factory()->create(['name' => 'Budi Santoso']);
 
     $this->actingAs($user)
@@ -58,6 +58,8 @@ it('shows only the editable fields of each account type', function (string $stat
         ->assertSee($user->email)
         ->assertSee($label)
         ->assertSee('action="'.route('profile.update').'"', false)
+        ->assertSee('Simpan perubahan')
+        ->assertSee('Simpan kata sandi')
         ->assertDontSee('name="email"', false)
         ->assertDontSee('name="nim"', false)
         ->assertDontSee('name="role"', false)
@@ -72,7 +74,7 @@ it('shows only the editable fields of each account type', function (string $stat
     }
 })->with([
     'student' => ['student', 'Mahasiswa', ['name', 'study_program_id', 'batch_year'], ['unit', 'institution']],
-    'staff' => ['staff', 'Dosen dan staf', ['name', 'unit'], ['study_program_id', 'batch_year', 'institution']],
+    'staff' => ['staff', 'Dosen/Staf', ['name', 'unit'], ['study_program_id', 'batch_year', 'institution']],
     'public' => ['publicParticipant', 'Umum', ['name', 'institution'], ['study_program_id', 'batch_year', 'unit']],
     'admin' => ['admin', 'Admin', ['name'], ['study_program_id', 'batch_year', 'unit', 'institution']],
 ]);
@@ -96,10 +98,12 @@ it('shows organizers their data without a profile form', function () {
         ->assertSee($organizer->name)
         ->assertSee($organizer->email)
         ->assertSee('Penyelenggara')
-        ->assertSee('Nama unit diubah oleh admin.')
+        ->assertSee('Nama unit hanya bisa diubah oleh admin.')
         ->assertDontSee('action="'.route('profile.update').'"', false)
+        ->assertDontSee('Simpan perubahan')
         ->assertDontSee('name="name"', false)
-        ->assertSee('action="'.route('profile.password.update').'"', false);
+        ->assertSee('action="'.route('profile.password.update').'"', false)
+        ->assertSee('Simpan kata sandi');
 });
 
 it('lets each account type update its own fields and ignores the rest', function (string $state, Closure $editable) {
