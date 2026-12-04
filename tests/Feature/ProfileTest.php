@@ -38,7 +38,7 @@ it('redirects guests to the login page', function (string $method, string $route
     'change password' => ['put', 'profile.password.update'],
 ]);
 
-it('links the user name in the navbar to the profile page', function () {
+it('links the profile menu item in the navbar to the profile page', function () {
     $user = User::factory()->create(['name' => 'Budi Santoso']);
 
     $this->actingAs($user)

@@ -8,7 +8,7 @@ it('renders the home page with the layout', function () {
         ->assertOk()
         ->assertViewIs('home')
         ->assertSee('Event Hub')
-        ->assertSee('Beranda');
+        ->assertSee('Bagian Kemahasiswaan');
 });
 
 it('shows the login and register links to guests', function () {
@@ -21,13 +21,16 @@ it('shows the login and register links to guests', function () {
         ->assertDontSee('Keluar');
 });
 
-it('shows the logout button to logged-in users', function () {
+it('shows the account menu to logged-in users', function () {
     $user = User::factory()->create(['name' => 'Budi Santoso']);
 
     $this->actingAs($user)
         ->get(route('home'))
         ->assertOk()
         ->assertSee('Budi Santoso')
+        ->assertSee('Umum')
+        ->assertSee('Profil')
+        ->assertSee(route('profile.edit'))
         ->assertSee('Keluar')
         ->assertSee(route('logout'))
         ->assertDontSee(route('register'));
