@@ -44,7 +44,7 @@ class RegisterRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
-            'captcha' => ['required', 'string'],
+            'captcha' => ['required', 'string', 'max:10'],
         ];
 
         return array_merge($rules, match ($this->participantType()) {

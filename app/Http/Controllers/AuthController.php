@@ -52,7 +52,7 @@ class AuthController extends Controller
      */
     public function showRegister(Request $request): View
     {
-        $captcha = (new CaptchaBuilder)->build();
+        $captcha = (new CaptchaBuilder)->build(160, 50);
 
         $request->session()->put('register_captcha_phrase', $captcha->getPhrase());
 

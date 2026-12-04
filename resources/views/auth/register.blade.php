@@ -109,12 +109,13 @@
                             <h2 class="h6 mb-2">Verifikasi</h2>
                             <div class="row g-2 align-items-sm-end">
                                 <div class="col-sm-auto">
-                                    <img src="{{ $captchaImage }}" alt="Gambar CAPTCHA" width="150" height="40"
+                                    <img src="{{ $captchaImage }}" alt="Gambar CAPTCHA" width="160" height="50"
                                         class="d-block border rounded">
                                 </div>
                                 <div class="col-sm">
                                     <x-form.label for="captcha">Kode CAPTCHA</x-form.label>
-                                    <input type="text" name="captcha" id="captcha" autocomplete="off" required
+                                    <input type="text" name="captcha" id="captcha" required maxlength="10"
+                                        autocomplete="off" autocapitalize="off" spellcheck="false"
                                         placeholder="Ketik kode pada gambar"
                                         @class(['form-control', 'is-invalid' => $errors->has('captcha')])>
                                     <x-form.error name="captcha" />

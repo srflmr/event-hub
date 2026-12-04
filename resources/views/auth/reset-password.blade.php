@@ -14,11 +14,12 @@
                         @csrf
 
                         <input type="hidden" name="token" value="{{ $token }}">
+                        <input type="hidden" name="email" value="{{ $email }}">
 
                         <x-form.group>
-                            <x-form.label for="email">Email</x-form.label>
-                            <x-form.input name="email" type="email" :value="$email" autocomplete="email" required
-                                readonly />
+                            <x-form.label for="email_display">Email</x-form.label>
+                            <input type="email" id="email_display" value="{{ $email }}" disabled
+                                @class(['form-control', 'is-invalid' => $errors->has('email')])>
                             <x-form.error name="email" />
                         </x-form.group>
 
