@@ -23,7 +23,7 @@
                             <x-form.error name="email" />
                         </x-form.group>
 
-                        <button type="submit" class="btn btn-primary w-100">Kirim tautan atur ulang</button>
+                        <button type="submit" class="btn btn-primary w-100">Kirim tautan</button>
                     </form>
 
                     <p class="text-body-secondary small mt-3 mb-0">

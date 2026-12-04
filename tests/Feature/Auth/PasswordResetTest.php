@@ -32,7 +32,7 @@ it('shows the forgot password page to guests', function () {
     $this->get(route('password.request'))
         ->assertOk()
         ->assertViewIs('auth.forgot-password')
-        ->assertSee('Kirim tautan atur ulang');
+        ->assertSee('Kirim tautan');
 });
 
 it('links to the forgot password page from the login page', function () {
