@@ -44,3 +44,25 @@ it('maps the email domain to a participant type', function (string $email, strin
     'staff domain then another domain' => ['budi@dummyuniversity.ac.id.evil.com', 'public'],
     'no at sign' => ['budi', 'public'],
 ]);
+
+it('labels the account role', function (string $role, string $label) {
+    $user = (new User)->forceFill(['role' => $role]);
+
+    expect($user->role_label)->toBe($label);
+})->with([
+    'admin' => ['admin', 'Admin'],
+    'organizer' => ['organizer', 'Penyelenggara'],
+    'participant' => ['participant', 'Peserta'],
+]);
+
+it('labels the participant type', function (string $role, ?string $type, ?string $label) {
+    $user = (new User)->forceFill(['role' => $role, 'participant_type' => $type]);
+
+    expect($user->participant_type_label)->toBe($label);
+})->with([
+    'student' => ['participant', 'student', 'Mahasiswa'],
+    'staff' => ['participant', 'staff', 'Dosen/Staf'],
+    'public' => ['participant', 'public', 'Umum'],
+    'admin' => ['admin', null, null],
+    'organizer' => ['organizer', null, null],
+]);

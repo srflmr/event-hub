@@ -72,7 +72,7 @@ it('shows only the editable fields of each account type', function (string $stat
     }
 })->with([
     'student' => ['student', 'Mahasiswa', ['name', 'study_program_id', 'batch_year'], ['unit', 'institution']],
-    'staff' => ['staff', 'Dosen dan staf', ['name', 'unit'], ['study_program_id', 'batch_year', 'institution']],
+    'staff' => ['staff', 'Dosen/Staf', ['name', 'unit'], ['study_program_id', 'batch_year', 'institution']],
     'public' => ['publicParticipant', 'Umum', ['name', 'institution'], ['study_program_id', 'batch_year', 'unit']],
     'admin' => ['admin', 'Admin', ['name'], ['study_program_id', 'batch_year', 'unit', 'institution']],
 ]);

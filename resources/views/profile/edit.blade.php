@@ -2,16 +2,6 @@
 
 @section('title', 'Profil - Event Hub')
 
-@php
-    $typeLabel = match (true) {
-        $user->role === 'admin' => 'Admin',
-        $user->role === 'organizer' => 'Penyelenggara',
-        $user->participant_type === 'student' => 'Mahasiswa',
-        $user->participant_type === 'staff' => 'Dosen dan staf',
-        default => 'Umum',
-    };
-@endphp
-
 @section('content')
     <div class="row justify-content-center">
         <div class="col-md-10 col-lg-7">
@@ -33,7 +23,7 @@
                             <dd class="col-sm-8">{{ $user->nim }}</dd>
                         @endif
                         <dt class="col-sm-4">Jenis akun</dt>
-                        <dd class="col-sm-8">{{ $typeLabel }}</dd>
+                        <dd class="col-sm-8">{{ $user->participant_type_label ?? $user->role_label }}</dd>
                     </dl>
 
                     @if ($user->role === 'organizer')
