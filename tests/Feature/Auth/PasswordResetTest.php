@@ -32,7 +32,7 @@ it('shows the forgot password page to guests', function () {
     $this->get(route('password.request'))
         ->assertOk()
         ->assertViewIs('auth.forgot-password')
-        ->assertSee('Kirim tautan');
+        ->assertSee('Kirim tautan atur ulang');
 });
 
 it('links to the forgot password page from the login page', function () {
@@ -114,7 +114,7 @@ it('resets the password with a valid token', function () {
 
     $this->post(route('password.update'), resetPasswordForm($user->email, $token))
         ->assertRedirect(route('login'))
-        ->assertSessionHas('success', 'Kata sandi berhasil diatur ulang. Silakan masuk.');
+        ->assertSessionHas('success', 'Kata sandi berhasil disimpan. Silakan masuk.');
 
     $user->refresh();
 

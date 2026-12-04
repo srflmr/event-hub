@@ -1,13 +1,14 @@
 @extends('layout.default')
 
-@section('title', 'Atur Ulang Kata Sandi - Event Hub')
+@section('title', 'Atur kata sandi - Event Hub')
 
 @section('content')
     <div class="row justify-content-center">
         <div class="col-md-8 col-lg-5">
             <div class="card shadow-sm">
                 <div class="card-body p-4">
-                    <h1 class="h4 mb-4">Atur ulang kata sandi</h1>
+                    <h1 class="h4 mb-1">Atur kata sandi</h1>
+                    <p class="text-body-secondary mb-4">Buat kata sandi baru untuk akun Anda.</p>
 
                     <form method="POST" action="{{ route('password.update') }}">
                         @csrf
@@ -16,14 +17,15 @@
 
                         <x-form.group>
                             <x-form.label for="email">Email</x-form.label>
-                            <x-form.input name="email" type="email" :value="$email" autocomplete="email" required />
+                            <x-form.input name="email" type="email" :value="$email" autocomplete="email" required
+                                readonly />
                             <x-form.error name="email" />
                         </x-form.group>
 
                         <x-form.group>
                             <x-form.label for="password">Kata sandi baru</x-form.label>
                             <x-form.input name="password" type="password" autocomplete="new-password" required autofocus
-                                aria-describedby="passwordHelp" />
+                                placeholder="15–64 karakter" aria-describedby="passwordHelp" />
                             <x-form.error name="password" />
                             <div id="passwordHelp" class="form-text">15 sampai 64 karakter.</div>
                         </x-form.group>
@@ -31,11 +33,15 @@
                         <x-form.group>
                             <x-form.label for="password_confirmation">Konfirmasi kata sandi baru</x-form.label>
                             <x-form.input name="password_confirmation" type="password" autocomplete="new-password"
-                                required />
+                                required placeholder="Ulangi kata sandi" />
                         </x-form.group>
 
                         <button type="submit" class="btn btn-primary w-100">Simpan kata sandi</button>
                     </form>
+
+                    <p class="text-body-secondary small mt-3 mb-0">
+                        Kata sandi yang pernah bocor di internet akan ditolak.
+                    </p>
                 </div>
             </div>
         </div>

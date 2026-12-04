@@ -75,7 +75,7 @@ class PasswordResetController extends Controller
         });
 
         if ($status === Password::PASSWORD_RESET) {
-            return redirect()->route('login')->with('success', 'Kata sandi berhasil diatur ulang. Silakan masuk.');
+            return redirect()->route('login')->with('success', 'Kata sandi berhasil disimpan. Silakan masuk.');
         }
 
         // One message for every failure, so the form cannot reveal whether an email exists.

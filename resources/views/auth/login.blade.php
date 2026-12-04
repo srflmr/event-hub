@@ -7,20 +7,23 @@
         <div class="col-md-8 col-lg-5">
             <div class="card shadow-sm">
                 <div class="card-body p-4">
-                    <h1 class="h4 mb-4">Masuk</h1>
+                    <h1 class="h4 mb-1">Masuk</h1>
+                    <p class="text-body-secondary mb-4">Gunakan email dan kata sandi akun Event Hub Anda.</p>
 
                     <form method="POST" action="{{ route('login') }}">
                         @csrf
 
                         <x-form.group>
                             <x-form.label for="email">Email</x-form.label>
-                            <x-form.input name="email" type="email" autocomplete="email" required autofocus />
+                            <x-form.input name="email" type="email" autocomplete="email" required autofocus
+                                placeholder="nama@student.dummyuniversity.ac.id" />
                             <x-form.error name="email" />
                         </x-form.group>
 
                         <x-form.group>
                             <x-form.label for="password">Kata sandi</x-form.label>
-                            <x-form.input name="password" type="password" autocomplete="current-password" required />
+                            <x-form.input name="password" type="password" autocomplete="current-password" required
+                                placeholder="Masukkan kata sandi" />
                             <x-form.error name="password" />
                         </x-form.group>
 
@@ -41,6 +44,10 @@
 
                     <p class="text-center text-body-secondary mt-4 mb-0">
                         Belum punya akun? <a href="{{ route('register') }}">Daftar</a>
+                    </p>
+
+                    <p class="text-center text-body-secondary small mt-3 mb-0">
+                        Terlalu banyak percobaan gagal akan dibatasi sementara.
                     </p>
                 </div>
             </div>
