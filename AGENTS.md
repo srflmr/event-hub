@@ -132,7 +132,7 @@ features over new packages.
 | Batas pendaftaran | `registration_closes_at` |
 | Bentuk kegiatan: Onsite / Online / Hybrid | `format`: `offline` / `online` / `hybrid` |
 | Terbuka untuk: Umum / Warga kampus / Mahasiswa saja | `audience`: `public` / `campus` / `students` |
-| Masa ulasan; Ulasan dibuka / Ulasan ditutup | `review_period_days`; `ends_at` + 24 h / + `review_period_days` |
+| Masa ulasan; Ulasan dibuka / Ulasan ditutup | `review_period_days`; opens at `ends_at` + 24 h, closes at `ends_at` + 24 h + `review_period_days` days |
 | Ikut antrean / Tinggalkan antrean | join / leave the waitlist |
 | Kehadiran susulan; Ajukan kehadiran susulan | late attendance (`attendance_requests`) |
 | Hadir tanpa pendaftaran | walk-in attendance (`walk_in_attendees`) |
