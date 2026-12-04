@@ -58,6 +58,8 @@ it('shows only the editable fields of each account type', function (string $stat
         ->assertSee($user->email)
         ->assertSee($label)
         ->assertSee('action="'.route('profile.update').'"', false)
+        ->assertSee('Simpan perubahan')
+        ->assertSee('Simpan kata sandi')
         ->assertDontSee('name="email"', false)
         ->assertDontSee('name="nim"', false)
         ->assertDontSee('name="role"', false)
@@ -96,10 +98,12 @@ it('shows organizers their data without a profile form', function () {
         ->assertSee($organizer->name)
         ->assertSee($organizer->email)
         ->assertSee('Penyelenggara')
-        ->assertSee('Nama unit diubah oleh admin.')
+        ->assertSee('Nama unit hanya bisa diubah oleh admin.')
         ->assertDontSee('action="'.route('profile.update').'"', false)
+        ->assertDontSee('Simpan perubahan')
         ->assertDontSee('name="name"', false)
-        ->assertSee('action="'.route('profile.password.update').'"', false);
+        ->assertSee('action="'.route('profile.password.update').'"', false)
+        ->assertSee('Simpan kata sandi');
 });
 
 it('lets each account type update its own fields and ignores the rest', function (string $state, Closure $editable) {
