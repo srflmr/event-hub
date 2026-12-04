@@ -43,7 +43,26 @@ features over new packages.
 - **Validation:** a FormRequest for large forms or forms shared by web and API,
   `$request->validate()` for small forms. Use only validated data.
 - **Models:** `#[Fillable([...])]` allowlists. Never use `$guarded = []` with
-  `$request->all()`. Eager load relations with `with()`.
+  `$request->all()`.
+- **Queries:** use Eloquent or the query builder with parameter binding. Never
+  put user input in column names; map sort options to columns with `match`.
+  Use raw expressions only with bindings.
+- **Load:** eager load with `with()` and count with `withCount()`; paginate lists.
+  Cache only reference lists (faculties, study programs) and the navbar unread
+  notification count. `CACHE_STORE=file`; sessions stay on `database`.
+- **Dates:** format dates in one place (model accessor or helper) with Carbon
+  `translatedFormat()`. Detail pages, forms and email: `Rabu, 16 Desember 2026`;
+  cards, tables and notifications: `16 Des 2026`. Date and time are separate;
+  on one line they are joined by a space, never "pukul" or a comma:
+  `Selasa, 15 Desember 2026 23.59 WIB`. Time uses a dot; ranges use an en dash
+  with no spaces: `13.00–16.00 WIB`. Tables show the date and the time on two
+  lines. Wrap dates in `<time datetime="...">`.
+- **Forms:** radios for 2–5 options, a select for longer fixed lists
+  (batch year: current year back 7 years; review period: 1–31 days, default 7).
+  Normalize input in `prepareForValidation()`: trim, lowercase email, uppercase
+  attendance code, contact phone to +62 (Indonesian mobile only). Every
+  `maxlength` in Blade matches the `max` rule. Field names in error messages come
+  from `attributes()` in Indonesian.
 - **Business rules for registration and the waitlist** live in one service
   class used by both the web and API controllers.
 - **Blade:** escape output with `{{ }}`. Use `{!! !!}` only for trusted HTML.
@@ -66,6 +85,12 @@ features over new packages.
   `store()` so the file name is random. Late-attendance proof goes to the
   private disk and is served through a controller with a Policy check.
 - Group `orWhere` conditions inside a closure. Sort only by allowlisted columns.
+- Validate enum and foreign-key values with an allowlist (`Rule::in`, `exists`).
+  Optional fields need `nullable`.
+- Do not strip HTML from input; escape on output. Show multi-line text with
+  `{!! nl2br(e($text)) !!}`.
+- In CSV exports, prefix any cell that starts with `=`, `+`, `-`, `@`, tab or
+  carriage return with a single quote.
 - Never read, print, commit or paste `.env`, passwords, API keys or tokens.
 
 ## Database
@@ -99,6 +124,29 @@ features over new packages.
   `test`, `refactor`, `chore`. English, imperative mood, 72 characters or less,
   no period at the end, one logical change per commit.
 - Run `php artisan test` and `composer audit` before opening a pull request.
+
+## UI labels
+
+| UI label (Indonesian) | Code name |
+| --- | --- |
+| Batas pendaftaran | `registration_closes_at` |
+| Bentuk kegiatan: Onsite / Online / Hybrid | `format`: `offline` / `online` / `hybrid` |
+| Terbuka untuk: Umum / Warga kampus / Mahasiswa saja | `audience`: `public` / `campus` / `students` |
+| Masa ulasan; Ulasan dibuka / Ulasan ditutup | `review_period_days`; `ends_at` + 24 h / + `review_period_days` |
+| Ikut antrean / Tinggalkan antrean | join / leave the waitlist |
+| Kehadiran susulan; Ajukan kehadiran susulan | late attendance (`attendance_requests`) |
+| Hadir tanpa pendaftaran | walk-in attendance (`walk_in_attendees`) |
+| Kirim kode; Buat kode baru | submit / regenerate attendance code |
+| Kegiatan saya | participant registrations page |
+| Kegiatan yang dikelola | organizer dashboard |
+| Buat akun; Buat akun peserta | sign-up |
+| Peran | role |
+| Belum membuat kata sandi | account waiting for its first password |
+| Hapus filter | clear filters |
+| Kembali | leave a form without saving |
+
+Use these labels exactly. Do not use: tutup pendaftaran, absen terlambat,
+sasaran, tatap muka, hadir tanpa daftar, masuk antrean, keluar antrean, Role.
 
 ## Terms used in this project
 
