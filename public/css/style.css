@@ -231,6 +231,31 @@ h4, .h4, h5, .h5, h6, .h6 {
     outline-offset: 2px;
 }
 
+/* Bootstrap 5.3.9 hard-codes blue focus colours, so point them at the token */
+.btn-primary, .btn-outline-primary, .btn-link {
+    --bs-btn-focus-shadow-rgb: 35, 64, 142;
+}
+
+.nav-link:focus-visible {
+    box-shadow: 0 0 0 .25rem var(--bs-focus-ring-color);
+}
+
+.btn-close {
+    --bs-btn-close-focus-shadow: 0 0 0 .25rem var(--bs-focus-ring-color);
+}
+
+.pagination {
+    --bs-pagination-focus-box-shadow: 0 0 0 .25rem var(--bs-focus-ring-color);
+}
+
+/* Bootstrap sets outline: 0 on these; the design asks for a visible outline */
+.btn:focus-visible,
+.nav-link:focus-visible,
+.dropdown-item:focus-visible {
+    outline: 3px solid var(--eh-garis-fokus);
+    outline-offset: 2px;
+}
+
 @media (min-width: 1200px) {
     .container {
         max-width: 95%;
