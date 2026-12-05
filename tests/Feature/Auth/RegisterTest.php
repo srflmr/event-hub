@@ -45,6 +45,7 @@ it('shows the register page with a captcha image to guests', function () {
     $this->get(route('register'))
         ->assertOk()
         ->assertViewIs('auth.register')
+        ->assertSee('Buat akun peserta')
         ->assertSee('data:image/', false)
         ->assertSee('Program Studi Informatika')
         ->assertSee('data-participant-type="student"', false)

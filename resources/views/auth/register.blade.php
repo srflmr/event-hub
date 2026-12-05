@@ -1,12 +1,12 @@
 @extends('layout.default')
 
-@section('title', 'Daftar - Event Hub')
+@section('title', 'Buat akun - Event Hub')
 @section('main_class', 'eh-main-center eh-main-wide')
 
 @section('content')
     <div class="card">
         <div class="card-body">
-            <h1 class="h4 mb-1">Daftar sebagai peserta</h1>
+            <h1 class="h4 mb-1">Buat akun peserta</h1>
             <p class="text-body-secondary mb-4">Daftar untuk mengikuti kegiatan kampus.</p>
 
             <form method="POST" action="{{ route('register') }}">
@@ -114,7 +114,7 @@
                     <x-form.error name="captcha" />
                 </section>
 
-                <button type="submit" class="btn btn-primary w-100">Daftar</button>
+                <button type="submit" class="btn btn-primary w-100">Buat akun</button>
             </form>
 
             <p class="text-center text-body-secondary mt-4 mb-0">
