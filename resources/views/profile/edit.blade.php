@@ -31,7 +31,7 @@
 
                             <x-form.group>
                                 <x-form.label for="name">Nama lengkap</x-form.label>
-                                <x-form.input name="name" :value="$user->name" autocomplete="name" required />
+                                <x-form.input name="name" :value="$user->name" maxlength="100" autocomplete="name" required />
                                 <x-form.error name="name" />
                             </x-form.group>
 
@@ -55,11 +55,11 @@
                                             @class(['form-select', 'is-invalid' => $errors->has('study_program_id')])>
                                             <option value="">Pilih program studi</option>
                                             @foreach ($faculties as $faculty)
-                                                <optgroup label="{{ $faculty->name }}">
-                                                    @foreach ($faculty->studyPrograms as $studyProgram)
-                                                        <option value="{{ $studyProgram->id }}"
-                                                            @selected((string) old('study_program_id', $user->study_program_id) === (string) $studyProgram->id)>
-                                                            {{ $studyProgram->name }}
+                                                <optgroup label="{{ $faculty['name'] }}">
+                                                    @foreach ($faculty['study_programs'] as $studyProgram)
+                                                        <option value="{{ $studyProgram['id'] }}"
+                                                            @selected((string) old('study_program_id', $user->study_program_id) === (string) $studyProgram['id'])>
+                                                            {{ $studyProgram['name'] }}
                                                         </option>
                                                     @endforeach
                                                 </optgroup>
@@ -70,8 +70,13 @@
 
                                     <x-form.group class="col-md-4">
                                         <x-form.label for="batch_year">Angkatan</x-form.label>
-                                        <x-form.input name="batch_year" type="number" :value="$user->batch_year"
-                                            min="2000" :max="now()->year" required />
+                                        <select name="batch_year" id="batch_year" required
+                                            @class(['form-select', 'is-invalid' => $errors->has('batch_year')])>
+                                            <option value="">Pilih angkatan</option>
+                                            @foreach ($user->profileBatchYearOptions(now()->year) as $year)
+                                                <option value="{{ $year }}" @selected((string) old('batch_year', $user->batch_year) === (string) $year)>{{ $year }}</option>
+                                            @endforeach
+                                        </select>
                                         <x-form.error name="batch_year" />
                                     </x-form.group>
                                 </div>
@@ -84,7 +89,7 @@
                             @elseif ($user->role === 'participant')
                                 <x-form.group>
                                     <x-form.label for="institution">Asal instansi (opsional)</x-form.label>
-                                    <x-form.input name="institution" :value="$user->institution" maxlength="255" />
+                                    <x-form.input name="institution" :value="$user->institution" maxlength="150" />
                                     <x-form.error name="institution" />
                                 </x-form.group>
                             @endif

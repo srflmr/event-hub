@@ -120,7 +120,7 @@ it('lets each account type update its own fields and ignores the rest', function
             'role' => 'admin',
             'participant_type' => 'staff',
             'study_program_id' => $fields['study_program_id'] ?? StudyProgram::factory()->create()->id,
-            'batch_year' => $fields['batch_year'] ?? 2020,
+            'batch_year' => $fields['batch_year'] ?? now()->year - 6,
             'unit' => $fields['unit'] ?? 'Unit Lain',
             'institution' => $fields['institution'] ?? 'Instansi Lain',
         ])
@@ -136,12 +136,27 @@ it('lets each account type update its own fields and ignores the rest', function
     'student' => ['student', fn () => [
         'name' => 'Nama Mahasiswa Baru',
         'study_program_id' => StudyProgram::factory()->create()->id,
-        'batch_year' => 2024,
+        'batch_year' => now()->year - 2,
     ]],
     'staff' => ['staff', fn () => ['name' => 'Nama Staf Baru', 'unit' => 'Perpustakaan Pusat']],
     'public' => ['publicParticipant', fn () => ['name' => 'Nama Umum Baru', 'institution' => 'Komunitas Baru']],
     'admin' => ['admin', fn () => ['name' => 'Nama Admin Baru']],
 ]);
+
+it('lets a student keep a batch year that has left the list', function () {
+    $user = User::factory()->student()->create(['batch_year' => now()->year - 10]);
+
+    $this->actingAs($user)
+        ->from(route('profile.edit'))
+        ->put(route('profile.update'), [
+            'name' => $user->name,
+            'study_program_id' => $user->study_program_id,
+            'batch_year' => now()->year - 10,
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($user->refresh()->batch_year)->toBe(now()->year - 10);
+});
 
 it('lets a public participant clear the institution', function () {
     $user = User::factory()->publicParticipant()->create(['institution' => 'Instansi Lama']);
@@ -176,10 +191,12 @@ it('rejects invalid profile data', function (string $state, array $data, string 
     expect($user->refresh()->getAttributes())->toEqual($original);
 })->with([
     'empty name' => ['publicParticipant', ['name' => ''], 'name'],
-    'unknown study program' => ['student', ['name' => 'Budi', 'study_program_id' => 999999, 'batch_year' => 2024], 'study_program_id'],
-    'batch year too early' => ['student', ['name' => 'Budi', 'batch_year' => 1999], 'batch_year'],
+    'unknown study program' => ['student', ['name' => 'Budi', 'study_program_id' => 999999, 'batch_year' => now()->year - 2], 'study_program_id'],
+    'batch year too early' => ['student', fn () => ['name' => 'Budi', 'batch_year' => now()->year - 8], 'batch_year'],
     'batch year in the future' => ['student', fn () => ['name' => 'Budi', 'batch_year' => now()->year + 1], 'batch_year'],
     'missing unit for staff' => ['staff', ['name' => 'Rina', 'unit' => ''], 'unit'],
+    'long name' => ['publicParticipant', ['name' => str_repeat('a', 101)], 'name'],
+    'long institution' => ['publicParticipant', ['name' => 'Budi', 'institution' => str_repeat('a', 151)], 'institution'],
 ]);
 
 it('rejects an invalid password change', function (array $form, string $field) {

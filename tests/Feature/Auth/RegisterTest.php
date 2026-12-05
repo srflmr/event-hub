@@ -45,6 +45,7 @@ it('shows the register page with a captcha image to guests', function () {
     $this->get(route('register'))
         ->assertOk()
         ->assertViewIs('auth.register')
+        ->assertSee('Buat akun peserta')
         ->assertSee('data:image/', false)
         ->assertSee('Program Studi Informatika')
         ->assertSee('data-participant-type="student"', false)
@@ -62,7 +63,7 @@ it('registers a student with only the student fields', function () {
         'email' => 'budi@student.dummyuniversity.ac.id',
         'nim' => '2201234567',
         'study_program_id' => $studyProgram->id,
-        'batch_year' => 2022,
+        'batch_year' => now()->year - 4,
         'unit' => 'Biro Akademik',
         'institution' => 'PT Contoh',
     ]))
@@ -75,7 +76,7 @@ it('registers a student with only the student fields', function () {
         ->and($user->participant_type)->toBe('student')
         ->and($user->nim)->toBe('2201234567')
         ->and($user->study_program_id)->toBe($studyProgram->id)
-        ->and($user->batch_year)->toBe(2022)
+        ->and($user->batch_year)->toBe(now()->year - 4)
         ->and($user->unit)->toBeNull()
         ->and($user->institution)->toBeNull()
         ->and($user->password)->not->toBe('kata-sandi-yang-panjang')
@@ -92,7 +93,7 @@ it('registers a staff member with only the staff fields', function () {
         'unit' => 'Biro Akademik',
         'nim' => '2201234567',
         'study_program_id' => $studyProgram->id,
-        'batch_year' => 2022,
+        'batch_year' => now()->year - 4,
         'institution' => 'PT Contoh',
     ]))->assertRedirect(route('verification.notice'));
 
@@ -223,7 +224,7 @@ it('validates the registration form', function (array $overrides, string $field)
         'email' => 'budi@student.dummyuniversity.ac.id',
         'nim' => '2201234567',
         'study_program_id' => 1,
-        'batch_year' => 2022,
+        'batch_year' => now()->year - 4,
     ];
 
     submitRegistration(registrationData(array_merge($student, $overrides)))
@@ -234,14 +235,31 @@ it('validates the registration form', function (array $overrides, string $field)
     'short password' => [['password' => 'pendek-sekali', 'password_confirmation' => 'pendek-sekali'], 'password'],
     'unconfirmed password' => [['password_confirmation' => 'kata-sandi-yang-berbeda'], 'password'],
     'non-digit nim' => [['nim' => '22A1234567'], 'nim'],
+    'short nim' => [['nim' => '1234567'], 'nim'],
+    'long nim' => [['nim' => str_repeat('1', 21)], 'nim'],
+    'long name' => [['name' => str_repeat('a', 101)], 'name'],
+    'long institution for public' => [['email' => 'umum@example.com', 'institution' => str_repeat('a', 151)], 'institution'],
     'duplicate email' => [['email' => 'taken@example.com'], 'email'],
     'duplicate nim' => [['nim' => '1111111111'], 'nim'],
-    'batch year too early' => [['batch_year' => 1999], 'batch_year'],
+    'batch year too early' => [['batch_year' => now()->year - 8], 'batch_year'],
     'batch year in the future' => [['batch_year' => now()->year + 1], 'batch_year'],
     'missing study program' => [['study_program_id' => ''], 'study_program_id'],
     'unknown study program' => [['study_program_id' => 999], 'study_program_id'],
     'missing unit for staff' => [['email' => 'siti@dummyuniversity.ac.id', 'unit' => ''], 'unit'],
 ]);
+
+it('names the fields in Indonesian in error messages', function () {
+    StudyProgram::factory()->create(['id' => 1]);
+
+    submitRegistration(registrationData([
+        'email' => 'budi@student.dummyuniversity.ac.id',
+        'nim' => '2201234567',
+        'study_program_id' => 1,
+        'batch_year' => '',
+    ]))->assertSessionHasErrors('batch_year');
+
+    expect(session('errors')->first('batch_year'))->toContain('angkatan');
+});
 
 it('limits registration attempts to three per minute', function () {
     foreach (range(1, 3) as $attempt) {

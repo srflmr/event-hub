@@ -63,6 +63,9 @@ features over new packages.
   attendance code, contact phone to +62 (Indonesian mobile only). Every
   `maxlength` in Blade matches the `max` rule. Field names in error messages come
   from `attributes()` in Indonesian.
+- **Sizes:** write sizes in `rem` so the layout scales with the root font size
+  (16px up to 1440px wide, rising to 18px at 1920px and wider). Use `px` only
+  for borders, radii, outlines and media queries.
 - **Business rules for registration and the waitlist** live in one service
   class used by both the web and API controllers.
 - **Blade:** escape output with `{{ }}`. Use `{!! !!}` only for trusted HTML.

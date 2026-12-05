@@ -80,6 +80,21 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Get the avatar initials: the first letter of the first two words.
+     *
+     * Uses mb_* functions so names with accented letters keep the whole letter.
+     */
+    protected function initials(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => collect(preg_split('/\s+/u', trim((string) $this->name), -1, PREG_SPLIT_NO_EMPTY) ?: [])
+                ->take(2)
+                ->map(fn (string $word): string => mb_strtoupper(mb_substr($word, 0, 1)))
+                ->implode(''),
+        );
+    }
+
+    /**
      * Get the participant type from the email domain.
      *
      * Only an exact domain match counts, so subdomains are public.
@@ -93,6 +108,35 @@ class User extends Authenticatable implements MustVerifyEmail
             'dummyuniversity.ac.id' => 'staff',
             default => 'public',
         };
+    }
+
+    /**
+     * Get the batch years a student can choose: the current year and the seven before it.
+     *
+     * @return list<int>
+     */
+    public static function batchYearOptions(int $currentYear): array
+    {
+        return range($currentYear, $currentYear - 7);
+    }
+
+    /**
+     * Get the batch years this user may choose in the profile form.
+     *
+     * A saved year that has left the list stays a choice, so an older
+     * student can still save the profile without changing it.
+     *
+     * @return list<int>
+     */
+    public function profileBatchYearOptions(int $currentYear): array
+    {
+        $years = self::batchYearOptions($currentYear);
+
+        if ($this->batch_year !== null && ! in_array($this->batch_year, $years, true)) {
+            $years[] = $this->batch_year;
+        }
+
+        return $years;
     }
 
     /**

@@ -153,7 +153,7 @@ Then fill every table with demo data:
 php artisan migrate --seed
 ```
 
-The demo accounts are listed in [README.md](README.md#demo-accounts). To reset the database and seed it again, run `php artisan migrate:fresh --seed`. This deletes all development data.
+The demo accounts are listed in [README.md](README.md#demo-accounts). To reset the database and seed it again, run `php artisan migrate:fresh --seed`. This deletes all development data. The study program list is cached and the seeders clear it. If you change faculties or study programs in another way, or run `migrate:fresh` without `--seed`, run `php artisan cache:clear`.
 
 ## 5. Run the app
 

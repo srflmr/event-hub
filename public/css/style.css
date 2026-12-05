@@ -1,0 +1,410 @@
+/* Plus Jakarta Sans, latin subset, served locally */
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: url("../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-800-normal.woff2") format("woff2");
+}
+
+:root {
+    /* Primitives: names match the Figma code syntax */
+    --eh-putih: #FFFFFF;
+    --eh-tinta: #1D2433;
+    --eh-abu-600: #5A6478;
+    --eh-abu-500: #4A5366;
+    --eh-abu-200: #D5DAE3;
+    --eh-abu-150: #E3E7EE;
+    --eh-abu-100: #EEF0F3;
+    --eh-abu-50: #F6F7F9;
+    --eh-dongker-50: #E8ECF6;
+    --eh-dongker-200: #C5CFE8;
+    --eh-dongker-600: #23408E;
+    --eh-dongker-700: #1A3170;
+    --eh-dongker-800: #152859;
+    --eh-stabilo-50: #FFF4CC;
+    --eh-amber-700: #8A5A00;
+    --eh-amber-800: #6B4500;
+    --eh-hijau-50: #E7F3EC;
+    --eh-hijau-200: #B9DCC7;
+    --eh-hijau-700: #1E7A4F;
+    --eh-hijau-800: #14553A;
+    --eh-merah-50: #FBEAE9;
+    --eh-merah-200: #F0C3C0;
+    --eh-merah-700: #B3261E;
+    --eh-merah-800: #8C1D17;
+    --eh-emas-400: #FFB400;
+    --eh-emas-700: #B07D00;
+
+    /* Semantic tokens: use these in components, not the primitives */
+    --eh-latar-halaman: var(--eh-putih);
+    --eh-latar-papan: var(--eh-abu-50);
+    --eh-latar-permukaan: var(--eh-putih);
+    --eh-latar-kolom-terkunci: var(--eh-abu-100);
+    --eh-latar-track: var(--eh-abu-150);
+    --eh-teks-utama: var(--eh-tinta);
+    --eh-teks-sekunder: var(--eh-abu-600);
+    --eh-teks-di-utama: var(--eh-putih);
+    --eh-teks-tautan: var(--eh-dongker-600);
+    --eh-aksi-utama: var(--eh-dongker-600);
+    --eh-aksi-utama-hover: var(--eh-dongker-700);
+    --eh-aksi-utama-tekan: var(--eh-dongker-800);
+    --eh-aksi-lembut: var(--eh-dongker-50);
+    --eh-aksi-lembut-teks: var(--eh-dongker-700);
+    --eh-aksi-bahaya: var(--eh-merah-700);
+    --eh-garis-default: var(--eh-abu-200);
+    --eh-garis-fokus: var(--eh-dongker-600);
+    --eh-garis-galat: var(--eh-merah-700);
+    --eh-aksen-tanggal: var(--eh-dongker-600);
+    --eh-status-sukses-latar: var(--eh-hijau-50);
+    --eh-status-sukses-garis: var(--eh-hijau-200);
+    --eh-status-sukses-teks: var(--eh-hijau-800);
+    --eh-status-peringatan-latar: var(--eh-stabilo-50);
+    --eh-status-peringatan-teks: var(--eh-amber-800);
+    --eh-status-galat-latar: var(--eh-merah-50);
+    --eh-status-galat-garis: var(--eh-merah-200);
+    --eh-status-galat-teks: var(--eh-merah-800);
+    --eh-status-info-latar: var(--eh-dongker-50);
+    --eh-status-info-garis: var(--eh-dongker-200);
+    --eh-status-info-teks: var(--eh-dongker-700);
+    --eh-status-netral-latar: var(--eh-abu-100);
+    --eh-status-netral-teks: var(--eh-abu-500);
+    --eh-kuota-tersedia: var(--eh-hijau-700);
+    --eh-kuota-menipis: var(--eh-amber-700);
+    --eh-kuota-penuh: var(--eh-merah-700);
+    --eh-aksen-rating: var(--eh-emas-400);
+    --eh-aksen-rating-kosong: var(--eh-emas-700);
+
+    /* Spacing in rem so it scales with the root font size */
+    --eh-jarak-1: .25rem;
+    --eh-jarak-2: .5rem;
+    --eh-jarak-3: .75rem;
+    --eh-jarak-4: 1rem;
+    --eh-jarak-5: 1.25rem;
+    --eh-jarak-6: 1.5rem;
+    --eh-jarak-8: 2rem;
+    --eh-jarak-10: 2.5rem;
+    --eh-jarak-12: 3rem;
+
+    /* Radius */
+    --eh-radius-kecil: 4px;
+    --eh-radius-kontrol: 8px;
+    --eh-radius-pesan: 10px;
+    --eh-radius-kartu: 12px;
+    --eh-radius-pil: 999px;
+
+    /* Bootstrap mapping. The -rgb values repeat the hex values because
+       Bootstrap needs them as plain numbers for rgba(). */
+    --bs-body-font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    --bs-body-color: var(--eh-teks-utama);
+    --bs-emphasis-color: var(--eh-teks-utama);
+    --bs-secondary-color: var(--eh-teks-sekunder);
+    --bs-border-color: var(--eh-garis-default);
+
+    --bs-primary: var(--eh-aksi-utama);
+    --bs-primary-rgb: 35, 64, 142;
+    --bs-link-color: var(--eh-aksi-utama);
+    --bs-link-color-rgb: 35, 64, 142;
+    --bs-link-hover-color: var(--eh-aksi-utama-hover);
+    --bs-link-hover-color-rgb: 26, 49, 112;
+
+    --bs-success: var(--eh-kuota-tersedia);
+    --bs-success-rgb: 30, 122, 79;
+    --bs-success-text-emphasis: var(--eh-status-sukses-teks);
+    --bs-success-bg-subtle: var(--eh-status-sukses-latar);
+    --bs-success-border-subtle: var(--eh-status-sukses-garis);
+
+    --bs-danger: var(--eh-aksi-bahaya);
+    --bs-danger-rgb: 179, 38, 30;
+    --bs-danger-text-emphasis: var(--eh-status-galat-teks);
+    --bs-danger-bg-subtle: var(--eh-status-galat-latar);
+    --bs-danger-border-subtle: var(--eh-status-galat-garis);
+
+    --bs-warning: var(--eh-kuota-menipis);
+    --bs-warning-rgb: 138, 90, 0;
+    --bs-warning-text-emphasis: var(--eh-status-peringatan-teks);
+    --bs-warning-bg-subtle: var(--eh-status-peringatan-latar);
+    /* No warning border token exists, so the border blends into the background */
+    --bs-warning-border-subtle: var(--eh-status-peringatan-latar);
+
+    --bs-info: var(--eh-status-info-teks);
+    --bs-info-rgb: 26, 49, 112;
+    --bs-info-text-emphasis: var(--eh-status-info-teks);
+    --bs-info-bg-subtle: var(--eh-status-info-latar);
+    --bs-info-border-subtle: var(--eh-status-info-garis);
+
+    --bs-form-invalid-color: var(--eh-garis-galat);
+    --bs-form-invalid-border-color: var(--eh-garis-galat);
+
+    --bs-border-radius: 8px;
+    --bs-border-radius-sm: 4px;
+    --bs-border-radius-lg: 12px;
+    --bs-focus-ring-color: rgba(35, 64, 142, .25);
+}
+
+/* The root font size grows from 16px at 1440px wide to 18px at 1920px and
+   wider, so text, spacing and cards keep their proportions on large screens.
+   rem keeps the user's browser font size and zoom working. */
+html {
+    font-size: clamp(1rem, 0.625rem + 0.4167vw, 1.125rem);
+}
+
+/* The page uses the board colour; --bs-body-bg stays white for cards and inputs */
+body {
+    background-color: var(--eh-latar-papan);
+    line-height: 1.55;
+}
+
+h1, .h1, h2, .h2, h3, .h3 {
+    font-weight: 800;
+}
+
+h4, .h4, h5, .h5, h6, .h6 {
+    font-weight: 700;
+}
+
+.btn-primary {
+    --bs-btn-bg: var(--eh-aksi-utama);
+    --bs-btn-border-color: var(--eh-aksi-utama);
+    --bs-btn-hover-bg: var(--eh-aksi-utama-hover);
+    --bs-btn-hover-border-color: var(--eh-aksi-utama-hover);
+    --bs-btn-active-bg: var(--eh-aksi-utama-tekan);
+    --bs-btn-active-border-color: var(--eh-aksi-utama-tekan);
+    --bs-btn-disabled-bg: var(--eh-aksi-utama);
+    --bs-btn-disabled-border-color: var(--eh-aksi-utama);
+    --bs-btn-disabled-opacity: .5;
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--eh-aksi-utama);
+    --bs-btn-border-color: var(--eh-aksi-utama);
+    --bs-btn-hover-bg: var(--eh-aksi-utama);
+    --bs-btn-hover-border-color: var(--eh-aksi-utama);
+    --bs-btn-active-bg: var(--eh-aksi-utama);
+    --bs-btn-active-border-color: var(--eh-aksi-utama);
+}
+
+/* Bootstrap compiles focus colours as fixed values, so set them here */
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+    border-color: var(--eh-garis-fokus);
+    box-shadow: 0 0 0 .25rem var(--bs-focus-ring-color);
+}
+
+.form-check-input:checked {
+    background-color: var(--eh-aksi-utama);
+    border-color: var(--eh-aksi-utama);
+}
+
+.dropdown-menu {
+    --bs-dropdown-link-active-bg: var(--eh-aksi-utama);
+}
+
+:focus-visible {
+    outline: 3px solid var(--eh-garis-fokus);
+    outline-offset: 2px;
+}
+
+/* Bootstrap 5.3.9 hard-codes blue focus colours, so point them at the token */
+.btn-primary, .btn-outline-primary, .btn-link {
+    --bs-btn-focus-shadow-rgb: 35, 64, 142;
+}
+
+.nav-link:focus-visible {
+    box-shadow: 0 0 0 .25rem var(--bs-focus-ring-color);
+}
+
+.btn-close {
+    --bs-btn-close-focus-shadow: 0 0 0 .25rem var(--bs-focus-ring-color);
+}
+
+.pagination {
+    --bs-pagination-focus-box-shadow: 0 0 0 .25rem var(--bs-focus-ring-color);
+}
+
+/* Bootstrap sets outline: 0 on these; the design asks for a visible outline */
+.btn:focus-visible,
+.nav-link:focus-visible,
+.dropdown-item:focus-visible {
+    outline: 3px solid var(--eh-garis-fokus);
+    outline-offset: 2px;
+}
+
+@media (min-width: 1200px) {
+    .container {
+        max-width: 95%;
+    }
+}
+
+/* Navbar: white surface with a bottom border instead of bg-body-tertiary */
+.eh-navbar {
+    background-color: var(--eh-latar-permukaan);
+    border-bottom: 1px solid var(--eh-garis-default);
+}
+
+.eh-navbar .navbar-brand {
+    font-weight: 800;
+}
+
+.eh-navbar .navbar-brand .bi {
+    color: var(--eh-aksi-utama);
+}
+
+/* The navbar never collapses, so the guest buttons shrink on phones */
+@media (max-width: 575.98px) {
+    .eh-navbar-btn {
+        --bs-btn-padding-y: .25rem;
+        --bs-btn-padding-x: .5rem;
+        --bs-btn-font-size: .875rem;
+        min-width: 6rem;
+    }
+}
+
+.eh-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background-color: var(--eh-aksi-utama);
+    color: var(--eh-teks-di-utama);
+    font-size: .8125rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+/* Inputs already show focus with the border and ring from the mockup,
+   so the global outline would draw a second ring */
+.form-control:focus-visible,
+.form-select:focus-visible,
+.form-check-input:focus-visible {
+    outline: 0;
+}
+
+/* Bootstrap embeds #dc3545 in its invalid icon; use the mockup icon
+   (Bootstrap Icons exclamation-triangle-fill, MIT) in the error colour */
+.form-control.is-invalid,
+.was-validated .form-control:invalid {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23B3261E'%3e%3cpath d='M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2'/%3e%3c/svg%3e");
+}
+
+.form-select.is-invalid:not([multiple]):not([size]),
+.form-select.is-invalid:not([multiple])[size="1"],
+.was-validated .form-select:invalid:not([multiple]):not([size]),
+.was-validated .form-select:invalid:not([multiple])[size="1"] {
+    --bs-form-select-bg-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23B3261E'%3e%3cpath d='M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2'/%3e%3c/svg%3e");
+}
+
+/* Cards use the larger radius from the mockup */
+.card {
+    --bs-card-border-radius: var(--bs-border-radius-lg);
+    --bs-card-inner-border-radius: calc(var(--bs-border-radius-lg) - 1px);
+}
+
+/* Account and error pages: one column centred between the navbar and the footer.
+   A column taller than the screen starts at the top and scrolls. */
+.eh-main-center {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.eh-main-center > * {
+    width: 100%;
+    max-width: var(--eh-center-max-width, 30rem);
+}
+
+.eh-main-error {
+    --eh-center-max-width: 35rem;
+}
+
+/* The sign-up form is long, so its card is wider than the other account cards */
+.eh-main-wide {
+    --eh-center-max-width: 44rem;
+}
+
+.eh-main-center .card-body {
+    padding: 1.5rem;
+}
+
+@media (min-width: 576px) {
+    .eh-main-center .card-body {
+        padding: 2rem;
+    }
+}
+
+.eh-error-code {
+    color: var(--eh-aksi-utama);
+    font-weight: 800;
+}
+
+.eh-footer {
+    background-color: var(--eh-latar-permukaan);
+}
+
+/* Field labels follow the mockup: semibold 15px with a 6px gap to the field */
+.form-label {
+    font-size: .9375rem;
+    font-weight: 600;
+    line-height: 1.4;
+    margin-bottom: .375rem;
+}
+
+/* On phones the error page button is full width, as in the mockup */
+@media (max-width: 575.98px) {
+    .eh-error-action {
+        width: 100%;
+    }
+}
+
+/* Below 360px the brand and both guest buttons only fit when all of them
+   shrink by about the same ratio */
+@media (max-width: 359.98px) {
+    .eh-navbar .navbar-brand {
+        --bs-navbar-brand-font-size: 1.125rem;
+        margin-right: .5rem;
+    }
+
+    .eh-navbar-btn {
+        --bs-btn-font-size: .8125rem;
+        --bs-btn-padding-x: .375rem;
+        min-width: 4.75rem;
+        white-space: nowrap;
+    }
+}

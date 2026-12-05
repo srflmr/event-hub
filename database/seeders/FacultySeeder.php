@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Faculty;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Cache;
 
 class FacultySeeder extends Seeder
 {
@@ -26,5 +27,8 @@ class FacultySeeder extends Seeder
                 $faculty->studyPrograms()->create(['name' => $programName]);
             }
         }
+
+        // The study program select is cached; drop it so it shows the new data.
+        Cache::forget(Faculty::STUDY_PROGRAM_OPTIONS_CACHE_KEY);
     }
 }
