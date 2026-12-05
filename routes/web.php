@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PasswordResetController;
@@ -39,5 +40,17 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:profile-password')
         ->name('profile.password.update');
 });
+
+Route::middleware(['auth', 'verified'])
+    ->prefix('admin/accounts')
+    ->name('admin.accounts.')
+    ->controller(AccountController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('throttle:admin-accounts')->name('store');
+        Route::post('/{account}/setup-link', 'sendSetupLink')
+            ->middleware('throttle:admin-accounts')
+            ->name('setup-link');
+    });
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');

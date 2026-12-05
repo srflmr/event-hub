@@ -38,6 +38,13 @@
                                 @if (request()->routeIs('profile.edit')) aria-current="page" @endif
                                 href="{{ route('profile.edit') }}">Profil</a>
                         </li>
+                        @can('viewAny', \App\Models\User::class)
+                            <li>
+                                <a @class(['dropdown-item', 'active' => request()->routeIs('admin.accounts.*')])
+                                    @if (request()->routeIs('admin.accounts.*')) aria-current="page" @endif
+                                    href="{{ route('admin.accounts.index') }}">Kelola akun</a>
+                            </li>
+                        @endcan
                         @if (Route::has('logout'))
                             <li><hr class="dropdown-divider"></li>
                             <li>

@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Notifications\AccountCreated;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class AccountController extends Controller
+{
+    /**
+     * Show every account with search, filters and the form that creates one.
+     */
+    public function index(Request $request): View
+    {
+        Gate::authorize('viewAny', User::class);
+
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'role' => ['nullable', Rule::in(['admin', 'organizer', 'participant'])],
+            'participant_type' => ['nullable', Rule::in(['student', 'staff', 'public'])],
+        ], [], ['search' => 'cari', 'role' => 'peran', 'participant_type' => 'jenis peserta']);
+
+        $users = User::query()
+            ->when($filters['search'] ?? null, function ($query, string $search) {
+                // Grouped so the OR never escapes the other filters.
+                $query->where(function ($query) use ($search) {
+                    $query->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+            })
+            ->when($filters['role'] ?? null, fn ($query, string $role) => $query->where('role', $role))
+            ->when($filters['participant_type'] ?? null, fn ($query, string $type) => $query->where('participant_type', $type))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('admin.accounts.index', [
+            'users' => $users,
+            'filters' => $filters,
+            'activeFilterCount' => count(array_filter($filters, fn ($value) => $value !== null && $value !== '')),
+        ]);
+    }
+
+    /**
+     * Create an organizer or admin account and email the owner a set-password link.
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        Gate::authorize('create', User::class);
+
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => Str::lower(trim($request->input('email')))]);
+        }
+
+        $validated = $request->validateWithBag('createAccount', [
+            'name' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:255', 'ends_with:@dummyuniversity.ac.id', 'unique:users,email'],
+            'role' => ['required', Rule::in(['organizer', 'admin'])],
+        ], ['email.ends_with' => 'Email harus memakai domain @dummyuniversity.ac.id.'], ['name' => 'nama', 'email' => 'email', 'role' => 'peran']);
+
+        $user = DB::transaction(function () use ($validated) {
+            // The owner sets the real password through the emailed link; nobody knows this one.
+            $user = new User(['name' => $validated['name'], 'email' => $validated['email'], 'password' => Str::random(64)]);
+            $user->forceFill(['role' => $validated['role'], 'participant_type' => null])->save();
+
+            Password::sendResetLink(['email' => $user->email], function (User $user, string $token) {
+                $user->notify(new AccountCreated($token));
+            });
+
+            return $user;
+        });
+
+        return redirect()->route('admin.accounts.index')
+            ->with('success', "Akun {$user->name} dibuat. Tautan untuk membuat kata sandi dikirim ke {$user->email}.");
+    }
+
+    /**
+     * Send a new set-password link to an account that has no password yet.
+     */
+    public function sendSetupLink(User $account): RedirectResponse
+    {
+        Gate::authorize('sendSetupLink', $account);
+
+        $status = Password::sendResetLink(['email' => $account->email], function (User $user, string $token) {
+            $user->notify(new AccountCreated($token));
+        });
+
+        if ($status === Password::RESET_THROTTLED) {
+            return back()->with('error', 'Tautan untuk akun ini baru saja dikirim. Coba lagi setelah 1 menit.');
+        }
+
+        return back()->with('success', "Tautan baru untuk membuat kata sandi dikirim ke {$account->email}.");
+    }
+}
