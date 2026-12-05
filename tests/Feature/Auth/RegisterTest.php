@@ -63,7 +63,7 @@ it('registers a student with only the student fields', function () {
         'email' => 'budi@student.dummyuniversity.ac.id',
         'nim' => '2201234567',
         'study_program_id' => $studyProgram->id,
-        'batch_year' => 2022,
+        'batch_year' => now()->year - 4,
         'unit' => 'Biro Akademik',
         'institution' => 'PT Contoh',
     ]))
@@ -76,7 +76,7 @@ it('registers a student with only the student fields', function () {
         ->and($user->participant_type)->toBe('student')
         ->and($user->nim)->toBe('2201234567')
         ->and($user->study_program_id)->toBe($studyProgram->id)
-        ->and($user->batch_year)->toBe(2022)
+        ->and($user->batch_year)->toBe(now()->year - 4)
         ->and($user->unit)->toBeNull()
         ->and($user->institution)->toBeNull()
         ->and($user->password)->not->toBe('kata-sandi-yang-panjang')
@@ -93,7 +93,7 @@ it('registers a staff member with only the staff fields', function () {
         'unit' => 'Biro Akademik',
         'nim' => '2201234567',
         'study_program_id' => $studyProgram->id,
-        'batch_year' => 2022,
+        'batch_year' => now()->year - 4,
         'institution' => 'PT Contoh',
     ]))->assertRedirect(route('verification.notice'));
 
@@ -224,7 +224,7 @@ it('validates the registration form', function (array $overrides, string $field)
         'email' => 'budi@student.dummyuniversity.ac.id',
         'nim' => '2201234567',
         'study_program_id' => 1,
-        'batch_year' => 2022,
+        'batch_year' => now()->year - 4,
     ];
 
     submitRegistration(registrationData(array_merge($student, $overrides)))

@@ -89,7 +89,7 @@ class UserFactory extends Factory
             'participant_type' => 'student',
             'nim' => fake()->unique()->numerify('##########'),
             'study_program_id' => StudyProgram::factory(),
-            'batch_year' => fake()->numberBetween(2021, 2025),
+            'batch_year' => fake()->numberBetween(now()->year - 5, now()->year - 1),
         ]);
     }
 

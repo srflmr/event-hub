@@ -120,7 +120,7 @@ it('lets each account type update its own fields and ignores the rest', function
             'role' => 'admin',
             'participant_type' => 'staff',
             'study_program_id' => $fields['study_program_id'] ?? StudyProgram::factory()->create()->id,
-            'batch_year' => $fields['batch_year'] ?? 2020,
+            'batch_year' => $fields['batch_year'] ?? now()->year - 6,
             'unit' => $fields['unit'] ?? 'Unit Lain',
             'institution' => $fields['institution'] ?? 'Instansi Lain',
         ])
@@ -136,7 +136,7 @@ it('lets each account type update its own fields and ignores the rest', function
     'student' => ['student', fn () => [
         'name' => 'Nama Mahasiswa Baru',
         'study_program_id' => StudyProgram::factory()->create()->id,
-        'batch_year' => 2024,
+        'batch_year' => now()->year - 2,
     ]],
     'staff' => ['staff', fn () => ['name' => 'Nama Staf Baru', 'unit' => 'Perpustakaan Pusat']],
     'public' => ['publicParticipant', fn () => ['name' => 'Nama Umum Baru', 'institution' => 'Komunitas Baru']],
@@ -191,7 +191,7 @@ it('rejects invalid profile data', function (string $state, array $data, string 
     expect($user->refresh()->getAttributes())->toEqual($original);
 })->with([
     'empty name' => ['publicParticipant', ['name' => ''], 'name'],
-    'unknown study program' => ['student', ['name' => 'Budi', 'study_program_id' => 999999, 'batch_year' => 2024], 'study_program_id'],
+    'unknown study program' => ['student', ['name' => 'Budi', 'study_program_id' => 999999, 'batch_year' => now()->year - 2], 'study_program_id'],
     'batch year too early' => ['student', fn () => ['name' => 'Budi', 'batch_year' => now()->year - 8], 'batch_year'],
     'batch year in the future' => ['student', fn () => ['name' => 'Budi', 'batch_year' => now()->year + 1], 'batch_year'],
     'missing unit for staff' => ['staff', ['name' => 'Rina', 'unit' => ''], 'unit'],
