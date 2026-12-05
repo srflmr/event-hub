@@ -73,7 +73,7 @@
                                         <select name="batch_year" id="batch_year" required
                                             @class(['form-select', 'is-invalid' => $errors->has('batch_year')])>
                                             <option value="">Pilih angkatan</option>
-                                            @foreach (App\Models\User::batchYearOptions(now()->year) as $year)
+                                            @foreach ($user->profileBatchYearOptions(now()->year) as $year)
                                                 <option value="{{ $year }}" @selected((string) old('batch_year', $user->batch_year) === (string) $year)>{{ $year }}</option>
                                             @endforeach
                                         </select>

@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -38,7 +37,7 @@ class UpdateProfileRequest extends FormRequest
         return array_merge($rules, match ($user->participant_type) {
             'student' => [
                 'study_program_id' => ['required', 'integer', 'exists:study_programs,id'],
-                'batch_year' => ['required', 'integer', Rule::in(User::batchYearOptions(now()->year))],
+                'batch_year' => ['required', 'integer', Rule::in($this->user()->profileBatchYearOptions(now()->year))],
             ],
             'staff' => [
                 'unit' => ['required', 'string', 'max:255'],

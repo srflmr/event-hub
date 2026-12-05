@@ -82,3 +82,15 @@ it('builds the avatar initials from the first two words', function (string $name
 it('lists the batch years from the current year back seven years', function () {
     expect(User::batchYearOptions(2026))->toBe([2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019]);
 });
+
+it('keeps a saved batch year outside the list as a profile choice', function () {
+    $user = (new User)->forceFill(['batch_year' => 2015]);
+
+    expect($user->profileBatchYearOptions(2026))->toBe([2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2015]);
+});
+
+it('does not repeat a saved batch year inside the list', function () {
+    $user = (new User)->forceFill(['batch_year' => 2022]);
+
+    expect($user->profileBatchYearOptions(2026))->toBe([2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019]);
+});

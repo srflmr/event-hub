@@ -143,6 +143,21 @@ it('lets each account type update its own fields and ignores the rest', function
     'admin' => ['admin', fn () => ['name' => 'Nama Admin Baru']],
 ]);
 
+it('lets a student keep a batch year that has left the list', function () {
+    $user = User::factory()->student()->create(['batch_year' => now()->year - 10]);
+
+    $this->actingAs($user)
+        ->from(route('profile.edit'))
+        ->put(route('profile.update'), [
+            'name' => $user->name,
+            'study_program_id' => $user->study_program_id,
+            'batch_year' => now()->year - 10,
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($user->refresh()->batch_year)->toBe(now()->year - 10);
+});
+
 it('lets a public participant clear the institution', function () {
     $user = User::factory()->publicParticipant()->create(['institution' => 'Instansi Lama']);
 

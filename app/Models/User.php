@@ -121,6 +121,25 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Get the batch years this user may choose in the profile form.
+     *
+     * A saved year that has left the list stays a choice, so an older
+     * student can still save the profile without changing it.
+     *
+     * @return list<int>
+     */
+    public function profileBatchYearOptions(int $currentYear): array
+    {
+        $years = self::batchYearOptions($currentYear);
+
+        if ($this->batch_year !== null && ! in_array($this->batch_year, $years, true)) {
+            $years[] = $this->batch_year;
+        }
+
+        return $years;
+    }
+
+    /**
      * Queue the email verification notification.
      */
     public function sendEmailVerificationNotification(): void
