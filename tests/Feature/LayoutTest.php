@@ -21,7 +21,8 @@ it('shows the login and register links to guests', function () {
     $this->get(route('home'))
         ->assertOk()
         ->assertSee('Masuk')
-        ->assertSee('Daftar')
+        ->assertSee('Buat akun')
+        ->assertDontSee('navbar-toggler')
         ->assertSee(route('login'))
         ->assertSee(route('register'))
         ->assertDontSee('Keluar');
@@ -34,6 +35,7 @@ it('shows the account menu to logged-in users', function () {
         ->get(route('home'))
         ->assertOk()
         ->assertSee('Budi Santoso')
+        ->assertSee('<span class="eh-avatar" aria-hidden="true">BS</span>', false)
         ->assertSee('Umum')
         ->assertSee('Profil')
         ->assertSee(route('profile.edit'))

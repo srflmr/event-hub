@@ -261,3 +261,42 @@ h4, .h4, h5, .h5, h6, .h6 {
         max-width: 95%;
     }
 }
+
+/* Navbar: white surface with a bottom border instead of bg-body-tertiary */
+.eh-navbar {
+    background-color: var(--eh-latar-permukaan);
+    border-bottom: 1px solid var(--eh-garis-default);
+}
+
+.eh-navbar .navbar-brand {
+    font-weight: 800;
+}
+
+.eh-navbar .navbar-brand .bi {
+    color: var(--eh-aksi-utama);
+}
+
+/* The navbar never collapses, so the guest buttons shrink on phones */
+@media (max-width: 575.98px) {
+    .eh-navbar-btn {
+        --bs-btn-padding-y: .25rem;
+        --bs-btn-padding-x: .5rem;
+        --bs-btn-font-size: .875rem;
+        min-width: 6rem;
+    }
+}
+
+.eh-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: var(--eh-aksi-utama);
+    color: var(--eh-teks-di-utama);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+}

@@ -66,3 +66,15 @@ it('labels the participant type', function (string $role, ?string $type, ?string
     'admin' => ['admin', null, null],
     'organizer' => ['organizer', null, null],
 ]);
+
+it('builds the avatar initials from the first two words', function (string $name, string $initials) {
+    $user = (new User)->forceFill(['name' => $name]);
+
+    expect($user->initials)->toBe($initials);
+})->with([
+    'two words' => ['Budi Santoso', 'BS'],
+    'three words' => ['Himpunan Mahasiswa Informatika', 'HM'],
+    'single word' => ['Rina', 'R'],
+    'extra spaces' => ['  budi   santoso  ', 'BS'],
+    'multibyte letters' => ['élodie ñuñez', 'ÉÑ'],
+]);
