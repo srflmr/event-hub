@@ -55,11 +55,11 @@
                                             @class(['form-select', 'is-invalid' => $errors->has('study_program_id')])>
                                             <option value="">Pilih program studi</option>
                                             @foreach ($faculties as $faculty)
-                                                <optgroup label="{{ $faculty->name }}">
-                                                    @foreach ($faculty->studyPrograms as $studyProgram)
-                                                        <option value="{{ $studyProgram->id }}"
-                                                            @selected((string) old('study_program_id', $user->study_program_id) === (string) $studyProgram->id)>
-                                                            {{ $studyProgram->name }}
+                                                <optgroup label="{{ $faculty['name'] }}">
+                                                    @foreach ($faculty['study_programs'] as $studyProgram)
+                                                        <option value="{{ $studyProgram['id'] }}"
+                                                            @selected((string) old('study_program_id', $user->study_program_id) === (string) $studyProgram['id'])>
+                                                            {{ $studyProgram['name'] }}
                                                         </option>
                                                     @endforeach
                                                 </optgroup>

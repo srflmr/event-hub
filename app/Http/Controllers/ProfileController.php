@@ -21,8 +21,8 @@ class ProfileController extends Controller
 
         // Only students choose a study program, so other accounts skip the query.
         $faculties = $user->participant_type === 'student'
-            ? Faculty::with(['studyPrograms' => fn ($query) => $query->orderBy('name')])->orderBy('name')->get()
-            : collect();
+            ? Faculty::studyProgramOptions()
+            : [];
 
         return view('profile.edit', [
             'user' => $user,
