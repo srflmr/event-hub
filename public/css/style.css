@@ -377,3 +377,11 @@ h4, .h4, h5, .h5, h6, .h6 {
 .eh-footer {
     background-color: var(--eh-latar-permukaan);
 }
+
+/* Field labels follow the mockup: semibold 15px with a 6px gap to the field */
+.form-label {
+    font-size: .9375rem;
+    font-weight: 600;
+    line-height: 1.4;
+    margin-bottom: .375rem;
+}

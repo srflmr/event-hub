@@ -33,7 +33,7 @@
                 </x-form.group>
 
                 <fieldset class="border rounded p-3 mb-3" data-participant-type="student">
-                    <legend class="float-none w-auto fs-6 fw-semibold px-2 mb-0">Data mahasiswa</legend>
+                    <legend class="fs-6 fw-semibold mb-3">Data mahasiswa</legend>
 
                     <x-form.group>
                         <x-form.label for="nim">NIM</x-form.label>
@@ -75,7 +75,7 @@
                 </fieldset>
 
                 <fieldset class="border rounded p-3 mb-3" data-participant-type="staff">
-                    <legend class="float-none w-auto fs-6 fw-semibold px-2 mb-0">Data dosen/staf</legend>
+                    <legend class="fs-6 fw-semibold mb-3">Data dosen/staf</legend>
 
                     <x-form.group margin="mb-0">
                         <x-form.label for="unit">Unit kerja</x-form.label>
@@ -85,7 +85,7 @@
                 </fieldset>
 
                 <fieldset class="border rounded p-3 mb-3" data-participant-type="public">
-                    <legend class="float-none w-auto fs-6 fw-semibold px-2 mb-0">Data peserta umum</legend>
+                    <legend class="fs-6 fw-semibold mb-3">Data peserta umum</legend>
 
                     <x-form.group margin="mb-0">
                         <x-form.label for="institution">Asal instansi (opsional)</x-form.label>
@@ -109,7 +109,7 @@
                 </x-form.group>
 
                 <section class="mb-3">
-                    <h2 class="h6 mb-2">Verifikasi</h2>
+                    <h2 class="fs-6 fw-semibold mb-2">Verifikasi</h2>
                     <img src="{{ $captchaImage }}" alt="Gambar CAPTCHA" width="160" height="50"
                         class="d-block border rounded mb-3">
                     <x-form.label for="captcha">Kode CAPTCHA</x-form.label>
