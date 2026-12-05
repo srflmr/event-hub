@@ -78,3 +78,7 @@ it('builds the avatar initials from the first two words', function (string $name
     'extra spaces' => ['  budi   santoso  ', 'BS'],
     'multibyte letters' => ['élodie ñuñez', 'ÉÑ'],
 ]);
+
+it('lists the batch years from the current year back seven years', function () {
+    expect(User::batchYearOptions(2026))->toBe([2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019]);
+});

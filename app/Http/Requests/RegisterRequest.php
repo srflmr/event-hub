@@ -7,6 +7,7 @@ use Gregwar\Captcha\PhraseBuilder;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
@@ -41,7 +42,7 @@ class RegisterRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
             'captcha' => ['required', 'string', 'max:10'],
@@ -49,17 +50,37 @@ class RegisterRequest extends FormRequest
 
         return array_merge($rules, match ($this->participantType()) {
             'student' => [
-                'nim' => ['required', 'string', 'regex:/^[0-9]+$/', 'max:20', 'unique:users,nim'],
+                'nim' => ['required', 'string', 'digits_between:8,20', 'unique:users,nim'],
                 'study_program_id' => ['required', 'integer', 'exists:study_programs,id'],
-                'batch_year' => ['required', 'integer', 'between:2000,'.now()->year],
+                'batch_year' => ['required', 'integer', Rule::in(User::batchYearOptions(now()->year))],
             ],
             'staff' => [
                 'unit' => ['required', 'string', 'max:255'],
             ],
             default => [
-                'institution' => ['nullable', 'string', 'max:255'],
+                'institution' => ['nullable', 'string', 'max:150'],
             ],
         });
+    }
+
+    /**
+     * Get the Indonesian field names used in error messages.
+     *
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'name' => 'nama lengkap',
+            'email' => 'email',
+            'password' => 'kata sandi',
+            'captcha' => 'kode CAPTCHA',
+            'nim' => 'NIM',
+            'study_program_id' => 'program studi',
+            'batch_year' => 'angkatan',
+            'unit' => 'unit kerja',
+            'institution' => 'asal instansi',
+        ];
     }
 
     /**

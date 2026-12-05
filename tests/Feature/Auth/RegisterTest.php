@@ -235,14 +235,31 @@ it('validates the registration form', function (array $overrides, string $field)
     'short password' => [['password' => 'pendek-sekali', 'password_confirmation' => 'pendek-sekali'], 'password'],
     'unconfirmed password' => [['password_confirmation' => 'kata-sandi-yang-berbeda'], 'password'],
     'non-digit nim' => [['nim' => '22A1234567'], 'nim'],
+    'short nim' => [['nim' => '1234567'], 'nim'],
+    'long nim' => [['nim' => str_repeat('1', 21)], 'nim'],
+    'long name' => [['name' => str_repeat('a', 101)], 'name'],
+    'long institution for public' => [['email' => 'umum@example.com', 'institution' => str_repeat('a', 151)], 'institution'],
     'duplicate email' => [['email' => 'taken@example.com'], 'email'],
     'duplicate nim' => [['nim' => '1111111111'], 'nim'],
-    'batch year too early' => [['batch_year' => 1999], 'batch_year'],
+    'batch year too early' => [['batch_year' => now()->year - 8], 'batch_year'],
     'batch year in the future' => [['batch_year' => now()->year + 1], 'batch_year'],
     'missing study program' => [['study_program_id' => ''], 'study_program_id'],
     'unknown study program' => [['study_program_id' => 999], 'study_program_id'],
     'missing unit for staff' => [['email' => 'siti@dummyuniversity.ac.id', 'unit' => ''], 'unit'],
 ]);
+
+it('names the fields in Indonesian in error messages', function () {
+    StudyProgram::factory()->create(['id' => 1]);
+
+    submitRegistration(registrationData([
+        'email' => 'budi@student.dummyuniversity.ac.id',
+        'nim' => '2201234567',
+        'study_program_id' => 1,
+        'batch_year' => '',
+    ]))->assertSessionHasErrors('batch_year');
+
+    expect(session('errors')->first('batch_year'))->toContain('angkatan');
+});
 
 it('limits registration attempts to three per minute', function () {
     foreach (range(1, 3) as $attempt) {

@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateProfileRequest extends FormRequest
 {
@@ -25,7 +27,7 @@ class UpdateProfileRequest extends FormRequest
         $user = $this->user();
 
         $rules = [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:100'],
         ];
 
         // The role is checked first, because an admin has no participant type.
@@ -36,14 +38,30 @@ class UpdateProfileRequest extends FormRequest
         return array_merge($rules, match ($user->participant_type) {
             'student' => [
                 'study_program_id' => ['required', 'integer', 'exists:study_programs,id'],
-                'batch_year' => ['required', 'integer', 'between:2000,'.now()->year],
+                'batch_year' => ['required', 'integer', Rule::in(User::batchYearOptions(now()->year))],
             ],
             'staff' => [
                 'unit' => ['required', 'string', 'max:255'],
             ],
             default => [
-                'institution' => ['nullable', 'string', 'max:255'],
+                'institution' => ['nullable', 'string', 'max:150'],
             ],
         });
+    }
+
+    /**
+     * Get the Indonesian field names used in error messages.
+     *
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'name' => 'nama lengkap',
+            'study_program_id' => 'program studi',
+            'batch_year' => 'angkatan',
+            'unit' => 'unit kerja',
+            'institution' => 'asal instansi',
+        ];
     }
 }

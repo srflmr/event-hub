@@ -177,9 +177,11 @@ it('rejects invalid profile data', function (string $state, array $data, string 
 })->with([
     'empty name' => ['publicParticipant', ['name' => ''], 'name'],
     'unknown study program' => ['student', ['name' => 'Budi', 'study_program_id' => 999999, 'batch_year' => 2024], 'study_program_id'],
-    'batch year too early' => ['student', ['name' => 'Budi', 'batch_year' => 1999], 'batch_year'],
+    'batch year too early' => ['student', fn () => ['name' => 'Budi', 'batch_year' => now()->year - 8], 'batch_year'],
     'batch year in the future' => ['student', fn () => ['name' => 'Budi', 'batch_year' => now()->year + 1], 'batch_year'],
     'missing unit for staff' => ['staff', ['name' => 'Rina', 'unit' => ''], 'unit'],
+    'long name' => ['publicParticipant', ['name' => str_repeat('a', 101)], 'name'],
+    'long institution' => ['publicParticipant', ['name' => 'Budi', 'institution' => str_repeat('a', 151)], 'institution'],
 ]);
 
 it('rejects an invalid password change', function (array $form, string $field) {

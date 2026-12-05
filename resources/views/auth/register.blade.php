@@ -14,7 +14,7 @@
 
                 <x-form.group>
                     <x-form.label for="name">Nama lengkap</x-form.label>
-                    <x-form.input name="name" autocomplete="name" required autofocus
+                    <x-form.input name="name" maxlength="100" autocomplete="name" required autofocus
                         placeholder="Nama sesuai identitas" />
                     <x-form.error name="name" />
                 </x-form.group>
@@ -63,7 +63,13 @@
 
                     <x-form.group class="mb-0">
                         <x-form.label for="batch_year">Angkatan</x-form.label>
-                        <x-form.input name="batch_year" type="number" min="2000" :max="now()->year" />
+                        <select name="batch_year" id="batch_year"
+                            @class(['form-select', 'is-invalid' => $errors->has('batch_year')])>
+                            <option value="">Pilih angkatan</option>
+                            @foreach (App\Models\User::batchYearOptions(now()->year) as $year)
+                                <option value="{{ $year }}" @selected((string) old('batch_year') === (string) $year)>{{ $year }}</option>
+                            @endforeach
+                        </select>
                         <x-form.error name="batch_year" />
                     </x-form.group>
                 </fieldset>
@@ -83,7 +89,7 @@
 
                     <x-form.group class="mb-0">
                         <x-form.label for="institution">Asal instansi (opsional)</x-form.label>
-                        <x-form.input name="institution" maxlength="255" />
+                        <x-form.input name="institution" maxlength="150" />
                         <x-form.error name="institution" />
                     </x-form.group>
                 </fieldset>

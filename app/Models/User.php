@@ -111,6 +111,16 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Get the batch years a student can choose: the current year and the seven before it.
+     *
+     * @return list<int>
+     */
+    public static function batchYearOptions(int $currentYear): array
+    {
+        return range($currentYear, $currentYear - 7);
+    }
+
+    /**
      * Queue the email verification notification.
      */
     public function sendEmailVerificationNotification(): void
