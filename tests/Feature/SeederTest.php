@@ -13,7 +13,7 @@ beforeEach(function () {
 
 it('seeds the expected accounts, faculties and events', function () {
     expect(User::where('role', 'admin')->count())->toBe(1)
-        ->and(User::where('role', 'organizer')->count())->toBe(3)
+        ->and(User::where('role', 'organizer')->count())->toBe(4)
         ->and(Faculty::count())->toBe(4)
         ->and(StudyProgram::count())->toBe(9);
 
@@ -21,6 +21,13 @@ it('seeds the expected accounts, faculties and events', function () {
         ->filter(fn (Event $event) => $event->registrations_count === $event->quota);
 
     expect($fullEvents)->toHaveCount(1);
+});
+
+it('seeds an organizer that has not set a password', function () {
+    $organizer = User::where('email', 'ukm.fotografi@dummyuniversity.ac.id')->firstOrFail();
+
+    expect($organizer->role)->toBe('organizer')
+        ->and($organizer->email_verified_at)->toBeNull();
 });
 
 it('registers only verified participants who match the event audience', function () {
