@@ -14,7 +14,7 @@
 <body class="d-flex flex-column min-vh-100">
     <x-navbar />
 
-    <main class="container py-3 py-lg-4 flex-grow-1">
+    <main class="container py-3 py-lg-4 flex-grow-1 @yield('main_class')">
         <x-flash />
         @yield('content')
     </main>
