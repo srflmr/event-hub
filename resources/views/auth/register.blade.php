@@ -61,7 +61,7 @@
                         <x-form.error name="study_program_id" />
                     </x-form.group>
 
-                    <x-form.group class="mb-0">
+                    <x-form.group margin="mb-0">
                         <x-form.label for="batch_year">Angkatan</x-form.label>
                         <select name="batch_year" id="batch_year"
                             @class(['form-select', 'is-invalid' => $errors->has('batch_year')])>
@@ -77,7 +77,7 @@
                 <fieldset class="border rounded p-3 mb-3" data-participant-type="staff">
                     <legend class="float-none w-auto fs-6 fw-semibold px-2 mb-0">Data dosen/staf</legend>
 
-                    <x-form.group class="mb-0">
+                    <x-form.group margin="mb-0">
                         <x-form.label for="unit">Unit kerja</x-form.label>
                         <x-form.input name="unit" maxlength="255" />
                         <x-form.error name="unit" />
@@ -87,7 +87,7 @@
                 <fieldset class="border rounded p-3 mb-3" data-participant-type="public">
                     <legend class="float-none w-auto fs-6 fw-semibold px-2 mb-0">Data peserta umum</legend>
 
-                    <x-form.group class="mb-0">
+                    <x-form.group margin="mb-0">
                         <x-form.label for="institution">Asal instansi (opsional)</x-form.label>
                         <x-form.input name="institution" maxlength="150" />
                         <x-form.error name="institution" />
