@@ -6,13 +6,18 @@
 
     const email = document.getElementById('email');
     const groups = document.querySelectorAll('[data-participant-type]');
+    const campusDomains = ['student.dummyuniversity.ac.id', 'dummyuniversity.ac.id'];
 
     if (!email || groups.length === 0) {
         return;
     }
 
+    function domainOf(value) {
+        return value.trim().toLowerCase().split('@').pop();
+    }
+
     function participantType(value) {
-        const domain = value.trim().toLowerCase().split('@').pop();
+        const domain = domainOf(value);
 
         if (domain === 'student.dummyuniversity.ac.id') {
             return 'student';
@@ -30,26 +35,36 @@
         return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value.trim());
     }
 
+    // True while the domain could still become a campus domain.
+    function mayBecomeCampus(value) {
+        const domain = domainOf(value);
+
+        return campusDomains.some(function (campusDomain) {
+            return campusDomain !== domain && campusDomain.startsWith(domain);
+        });
+    }
+
     function show(type) {
         groups.forEach(function (group) {
             group.hidden = group.dataset.participantType !== type;
         });
     }
 
-    // While typing, show only the campus groups, so the public group does not
-    // flash before a campus domain is finished.
-    email.addEventListener('input', function () {
-        const type = isComplete(email.value) ? participantType(email.value) : null;
+    // Show the group while typing, so it is in place before focus moves on.
+    // A domain that may still become a campus domain shows nothing yet, so
+    // the public group does not flash while a campus address is typed.
+    function update() {
+        if (!isComplete(email.value)) {
+            show(null);
 
-        show(type === 'public' ? null : type);
-    });
+            return;
+        }
 
-    // When the field is left, or the page reloads with old input, show the
-    // group of any complete address, including a public one.
-    function showForCompleteEmail() {
-        show(isComplete(email.value) ? participantType(email.value) : null);
+        const type = participantType(email.value);
+
+        show(type === 'public' && mayBecomeCampus(email.value) ? null : type);
     }
 
-    email.addEventListener('change', showForCompleteEmail);
-    showForCompleteEmail();
+    email.addEventListener('input', update);
+    update();
 })();
