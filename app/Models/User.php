@@ -80,6 +80,39 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Get the account status key used by Kelola akun.
+     *
+     * Accounts made by an admin have no verified email until the owner sets
+     * a password through the emailed link.
+     */
+    protected function accountStatus(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => match (true) {
+                $this->deactivated_at !== null => 'inactive',
+                $this->email_verified_at !== null => 'active',
+                $this->role === 'participant' => 'unverified',
+                default => 'pending_password',
+            },
+        );
+    }
+
+    /**
+     * Get the account status as shown in the interface.
+     */
+    protected function accountStatusLabel(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => match ($this->account_status) {
+                'inactive' => 'Nonaktif',
+                'unverified' => 'Belum verifikasi email',
+                'pending_password' => 'Belum membuat kata sandi',
+                default => 'Aktif',
+            },
+        );
+    }
+
+    /**
      * Get the avatar initials: the first letter of the first two words.
      *
      * Uses mb_* functions so names with accented letters keep the whole letter.

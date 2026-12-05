@@ -94,3 +94,20 @@ it('does not repeat a saved batch year inside the list', function () {
 
     expect($user->profileBatchYearOptions(2026))->toBe([2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019]);
 });
+
+it('derives the account status and its label', function (array $attributes, string $status, string $label) {
+    // An explicit date format keeps the datetime casts from asking a database connection for one.
+    $user = (new User)->setDateFormat('Y-m-d H:i:s')->forceFill($attributes);
+
+    expect($user->account_status)->toBe($status)
+        ->and($user->account_status_label)->toBe($label);
+})->with([
+    'verified participant' => [['role' => 'participant', 'email_verified_at' => '2026-12-01 10:00:00'], 'active', 'Aktif'],
+    'unverified participant' => [['role' => 'participant', 'email_verified_at' => null], 'unverified', 'Belum verifikasi email'],
+    'unverified organizer' => [['role' => 'organizer', 'email_verified_at' => null], 'pending_password', 'Belum membuat kata sandi'],
+    'unverified admin' => [['role' => 'admin', 'email_verified_at' => null], 'pending_password', 'Belum membuat kata sandi'],
+    'verified organizer' => [['role' => 'organizer', 'email_verified_at' => '2026-12-01 10:00:00'], 'active', 'Aktif'],
+    'deactivated participant' => [['role' => 'participant', 'email_verified_at' => null, 'deactivated_at' => '2026-12-02 10:00:00'], 'inactive', 'Nonaktif'],
+    'deactivated organizer' => [['role' => 'organizer', 'email_verified_at' => null, 'deactivated_at' => '2026-12-02 10:00:00'], 'inactive', 'Nonaktif'],
+    'deactivated admin' => [['role' => 'admin', 'email_verified_at' => '2026-12-01 10:00:00', 'deactivated_at' => '2026-12-02 10:00:00'], 'inactive', 'Nonaktif'],
+]);
