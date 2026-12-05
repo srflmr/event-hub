@@ -26,6 +26,7 @@ The person running the assistant is responsible for every change it makes.
 | Frontend | Blade, Bootstrap 5.3.9, Bootstrap Icons 1.13.2 |
 | API auth | Laravel Sanctum |
 | Tests | Pest |
+| CI | GitHub Actions: `tests.yml` (Composer validation, Pint, tests, `composer audit`) and `dependency-review.yml` (blocks new dependencies with known vulnerabilities); actions pinned to commit SHAs and updated by Dependabot |
 
 ## Code conventions
 
@@ -127,6 +128,9 @@ features over new packages.
   `test`, `refactor`, `chore`. English, imperative mood, 72 characters or less,
   no period at the end, one logical change per commit.
 - Run `php artisan test` and `composer audit` before opening a pull request.
+  GitHub Actions runs the same checks on every pull request; merge only when
+  all checks pass. Workflows use no secrets and never the `pull_request_target`
+  trigger.
 
 ## UI labels
 
