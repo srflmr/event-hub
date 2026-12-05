@@ -361,3 +361,7 @@ h4, .h4, h5, .h5, h6, .h6 {
     color: var(--eh-aksi-utama);
     font-weight: 800;
 }
+
+.eh-footer {
+    background-color: var(--eh-latar-permukaan);
+}
