@@ -48,6 +48,8 @@ Route::middleware(['auth', 'verified'])
     ->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->middleware('throttle:admin-accounts')->name('store');
+        Route::get('/{account}/edit', 'edit')->name('edit');
+        Route::put('/{account}', 'update')->name('update');
         Route::post('/{account}/setup-link', 'sendSetupLink')
             ->middleware('throttle:admin-accounts')
             ->name('setup-link');

@@ -38,6 +38,8 @@ it('redirects guests to the login page', function (string $method, string $route
 })->with([
     'index' => ['get', 'index'],
     'store' => ['post', 'store'],
+    'edit' => ['get', 'edit'],
+    'update' => ['put', 'update'],
     'setup link' => ['post', 'setup-link'],
 ]);
 
@@ -52,6 +54,8 @@ it('forbids accounts that are not admins', function (string $state, string $meth
 })->with(['organizer', 'staff'])->with([
     'index' => ['get', 'index'],
     'store' => ['post', 'store'],
+    'edit' => ['get', 'edit'],
+    'update' => ['put', 'update'],
     'setup link' => ['post', 'setup-link'],
 ]);
 
@@ -243,6 +247,78 @@ it('limits account creation to six requests a minute', function () {
     $this->actingAs($admin)
         ->post(route('admin.accounts.store'), createAccountForm(['email' => 'unit7@dummyuniversity.ac.id']))
         ->assertTooManyRequests();
+});
+
+it('shows the rename form for an organizer', function () {
+    $admin = User::factory()->admin()->create();
+    $organizer = User::factory()->organizer()->create(['name' => 'Pusat Karier']);
+
+    $this->actingAs($admin)
+        ->get(route('admin.accounts.edit', $organizer))
+        ->assertOk()
+        ->assertViewIs('admin.accounts.edit')
+        ->assertSee('Ubah nama unit')
+        ->assertSee('value="Pusat Karier"', false)
+        ->assertSee($organizer->email)
+        ->assertSee('action="'.route('admin.accounts.update', $organizer).'"', false);
+});
+
+it('forbids renaming accounts that are not organizers', function (string $state, string $method, string $route) {
+    $admin = User::factory()->admin()->create();
+    $target = User::factory()->{$state}()->create(['name' => 'Nama Lama']);
+
+    $this->actingAs($admin)
+        ->{$method}(route($route, $target), ['name' => 'Nama Baru'])
+        ->assertForbidden();
+
+    expect($target->fresh()->name)->toBe('Nama Lama');
+})->with(['admin', 'staff'])->with([
+    'edit' => ['get', 'admin.accounts.edit'],
+    'update' => ['put', 'admin.accounts.update'],
+]);
+
+it('saves the trimmed unit name', function () {
+    $admin = User::factory()->admin()->create();
+    $organizer = User::factory()->organizer()->create(['name' => 'Pusat Karier']);
+
+    $this->actingAs($admin)
+        ->put(route('admin.accounts.update', $organizer), ['name' => '  Pusat Karier dan Alumni  '])
+        ->assertRedirect(route('admin.accounts.index'))
+        ->assertSessionHas('success', 'Nama unit disimpan.');
+
+    expect($organizer->fresh()->name)->toBe('Pusat Karier dan Alumni');
+});
+
+it('validates the unit name', function (string $name) {
+    $admin = User::factory()->admin()->create();
+    $organizer = User::factory()->organizer()->create(['name' => 'Pusat Karier']);
+
+    $this->actingAs($admin)
+        ->from(route('admin.accounts.edit', $organizer))
+        ->put(route('admin.accounts.update', $organizer), ['name' => $name])
+        ->assertRedirect(route('admin.accounts.edit', $organizer))
+        ->assertSessionHasErrors('name');
+
+    expect($organizer->fresh()->name)->toBe('Pusat Karier');
+})->with([
+    'missing' => [''],
+    'too long' => [str_repeat('a', 101)],
+]);
+
+it('offers the rename action only on organizer rows', function () {
+    $admin = User::factory()->admin()->create();
+    $organizer = User::factory()->organizer()->create();
+    $otherAdmin = User::factory()->admin()->create();
+    $participant = User::factory()->staff()->create();
+
+    $this->actingAs($admin)
+        ->get(route('admin.accounts.index'))
+        ->assertOk()
+        ->assertSee('Ubah nama')
+        ->assertSee('href="'.route('admin.accounts.edit', $organizer).'"', false)
+        ->assertDontSee('href="'.route('admin.accounts.edit', $admin).'"', false)
+        ->assertDontSee('href="'.route('admin.accounts.edit', $otherAdmin).'"', false)
+        ->assertDontSee('href="'.route('admin.accounts.edit', $participant).'"', false);
 });
 
 it('builds the account-created email and keeps the token out of the database copy', function () {

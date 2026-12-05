@@ -148,8 +148,12 @@
                                 }">{{ $account->account_status_label }}</x-status-label>
                             </td>
                             <td>
-                                @canany(['sendSetupLink'], $account)
+                                @canany(['update', 'sendSetupLink'], $account)
                                     <div class="eh-table-actions">
+                                        @can('update', $account)
+                                            <a class="btn btn-sm btn-outline-primary"
+                                                href="{{ route('admin.accounts.edit', $account) }}">Ubah nama</a>
+                                        @endcan
                                         @can('sendSetupLink', $account)
                                             <form method="POST" action="{{ route('admin.accounts.setup-link', $account) }}">
                                                 @csrf

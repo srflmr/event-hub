@@ -85,6 +85,32 @@ class AccountController extends Controller
     }
 
     /**
+     * Show the form that renames an organizer unit.
+     */
+    public function edit(User $account): View
+    {
+        Gate::authorize('update', $account);
+
+        return view('admin.accounts.edit', ['account' => $account]);
+    }
+
+    /**
+     * Save the new name of an organizer unit.
+     */
+    public function update(Request $request, User $account): RedirectResponse
+    {
+        Gate::authorize('update', $account);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+        ], [], ['name' => 'nama unit']);
+
+        $account->update(['name' => $validated['name']]);
+
+        return redirect()->route('admin.accounts.index')->with('success', 'Nama unit disimpan.');
+    }
+
+    /**
      * Send a new set-password link to an account that has no password yet.
      */
     public function sendSetupLink(User $account): RedirectResponse
