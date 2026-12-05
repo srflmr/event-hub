@@ -11,6 +11,12 @@ it('renders the home page with the layout', function () {
         ->assertSee('Bagian Kemahasiswaan');
 });
 
+it('links the app stylesheet on the home page', function () {
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('<link rel="stylesheet" href="'.asset('css/style.css').'">', false);
+});
+
 it('shows the login and register links to guests', function () {
     $this->get(route('home'))
         ->assertOk()
