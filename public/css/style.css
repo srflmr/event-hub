@@ -392,3 +392,19 @@ h4, .h4, h5, .h5, h6, .h6 {
         width: 100%;
     }
 }
+
+/* Below 360px the brand and both guest buttons only fit when all of them
+   shrink by about the same ratio */
+@media (max-width: 359.98px) {
+    .eh-navbar .navbar-brand {
+        --bs-navbar-brand-font-size: 1.125rem;
+        margin-right: .5rem;
+    }
+
+    .eh-navbar-btn {
+        --bs-btn-font-size: .8125rem;
+        --bs-btn-padding-x: .375rem;
+        min-width: 4.75rem;
+        white-space: nowrap;
+    }
+}
