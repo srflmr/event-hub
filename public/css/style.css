@@ -107,16 +107,16 @@
     --eh-aksen-rating: var(--eh-emas-400);
     --eh-aksen-rating-kosong: var(--eh-emas-700);
 
-    /* Spacing */
-    --eh-jarak-1: 4px;
-    --eh-jarak-2: 8px;
-    --eh-jarak-3: 12px;
-    --eh-jarak-4: 16px;
-    --eh-jarak-5: 20px;
-    --eh-jarak-6: 24px;
-    --eh-jarak-8: 32px;
-    --eh-jarak-10: 40px;
-    --eh-jarak-12: 48px;
+    /* Spacing in rem so it scales with the root font size */
+    --eh-jarak-1: .25rem;
+    --eh-jarak-2: .5rem;
+    --eh-jarak-3: .75rem;
+    --eh-jarak-4: 1rem;
+    --eh-jarak-5: 1.25rem;
+    --eh-jarak-6: 1.5rem;
+    --eh-jarak-8: 2rem;
+    --eh-jarak-10: 2.5rem;
+    --eh-jarak-12: 3rem;
 
     /* Radius */
     --eh-radius-kecil: 4px;
@@ -172,6 +172,13 @@
     --bs-border-radius-sm: 4px;
     --bs-border-radius-lg: 12px;
     --bs-focus-ring-color: rgba(35, 64, 142, .25);
+}
+
+/* The root font size grows from 16px at 1440px wide to 18px at 1920px and
+   wider, so text, spacing and cards keep their proportions on large screens.
+   rem keeps the user's browser font size and zoom working. */
+html {
+    font-size: clamp(1rem, 0.625rem + 0.4167vw, 1.125rem);
 }
 
 /* The page uses the board colour; --bs-body-bg stays white for cards and inputs */
@@ -291,12 +298,12 @@ h4, .h4, h5, .h5, h6, .h6 {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 32px;
-    height: 32px;
+    width: 2rem;
+    height: 2rem;
     border-radius: 50%;
     background-color: var(--eh-aksi-utama);
     color: var(--eh-teks-di-utama);
-    font-size: 13px;
+    font-size: .8125rem;
     font-weight: 700;
     line-height: 1;
 }
@@ -340,11 +347,11 @@ h4, .h4, h5, .h5, h6, .h6 {
 
 .eh-main-center > * {
     width: 100%;
-    max-width: var(--eh-center-max-width, 480px);
+    max-width: var(--eh-center-max-width, 30rem);
 }
 
 .eh-main-error {
-    --eh-center-max-width: 560px;
+    --eh-center-max-width: 35rem;
 }
 
 .eh-main-center .card-body {
