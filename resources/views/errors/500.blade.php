@@ -13,7 +13,7 @@
         <p class="display-1 eh-error-code mb-2">500</p>
         <h1 class="h3 mb-3">Terjadi kesalahan pada server</h1>
         <p class="text-body-secondary mb-4">Coba lagi beberapa saat lagi.</p>
-        <a href="/" class="btn btn-primary">Kembali ke Beranda</a>
+        <a href="/" class="btn btn-primary eh-error-action">Kembali ke Beranda</a>
     </main>
 </body>
 </html>

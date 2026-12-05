@@ -385,3 +385,10 @@ h4, .h4, h5, .h5, h6, .h6 {
     line-height: 1.4;
     margin-bottom: .375rem;
 }
+
+/* On phones the error page button is full width, as in the mockup */
+@media (max-width: 575.98px) {
+    .eh-error-action {
+        width: 100%;
+    }
+}
