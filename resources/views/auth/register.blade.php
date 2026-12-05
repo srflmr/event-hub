@@ -1,7 +1,7 @@
 @extends('layout.default')
 
 @section('title', 'Daftar - Event Hub')
-@section('main_class', 'eh-main-center')
+@section('main_class', 'eh-main-center eh-main-wide')
 
 @section('content')
     <div class="card">

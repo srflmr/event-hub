@@ -354,6 +354,11 @@ h4, .h4, h5, .h5, h6, .h6 {
     --eh-center-max-width: 35rem;
 }
 
+/* The sign-up form is long, so its card is wider than the other account cards */
+.eh-main-wide {
+    --eh-center-max-width: 44rem;
+}
+
 .eh-main-center .card-body {
     padding: 1.5rem;
 }
