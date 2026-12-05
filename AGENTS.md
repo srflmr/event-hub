@@ -127,7 +127,10 @@ features over new packages.
   `feat: add event registration service`. Types: `feat`, `fix`, `docs`,
   `test`, `refactor`, `chore`. English, imperative mood, 72 characters or less,
   no period at the end, one logical change per commit.
-- Run `php artisan test` and `composer audit` before opening a pull request. GitHub Actions runs the same checks on every pull request; merge only when all checks pass. Workflows use no secrets and never the `pull_request_target` trigger.
+- Run `php artisan test` and `composer audit` before opening a pull request.
+  GitHub Actions runs the same checks on every pull request; merge only when
+  all checks pass. Workflows use no secrets and never the `pull_request_target`
+  trigger.
 
 ## UI labels
 
