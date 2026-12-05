@@ -39,7 +39,7 @@ git push -u origin feature/feature-name
 ```
 
 5. Open the repository on GitHub, click **Compare & pull request**, check that the direction is `main` ← `feature/feature-name`, then create the PR.
-6. Review the changes in the **Files changed** tab. If they are correct, click **Merge pull request** with the **Create a merge commit** option.
+6. Wait until all checks on the PR pass. Then review the changes in the **Files changed** tab. If they are correct, click **Merge pull request** with the **Create a merge commit** option.
 7. Do not delete the branch on GitHub. Branches are kept as a record of the work. Clean up only your local branch:
    ```bash
    git switch main
