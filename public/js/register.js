@@ -1,5 +1,5 @@
 // Show only the form group of the participant type taken from the email
-// domain. Uses the same rule as RegisterRequest::participantType(). Without
+// domain. Uses the same rule as User::participantTypeFromEmail(). Without
 // JavaScript all groups stay visible and the server ignores the others.
 (function () {
     'use strict';
@@ -25,14 +25,31 @@
         return 'public';
     }
 
-    function showMatchingGroup() {
-        const type = participantType(email.value);
+    // An address counts as typed once it has a name, "@" and a domain with a dot.
+    function isComplete(value) {
+        return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value.trim());
+    }
 
+    function show(type) {
         groups.forEach(function (group) {
             group.hidden = group.dataset.participantType !== type;
         });
     }
 
-    email.addEventListener('input', showMatchingGroup);
-    showMatchingGroup();
+    // While typing, show only the campus groups, so the public group does not
+    // flash before a campus domain is finished.
+    email.addEventListener('input', function () {
+        const type = isComplete(email.value) ? participantType(email.value) : null;
+
+        show(type === 'public' ? null : type);
+    });
+
+    // When the field is left, or the page reloads with old input, show the
+    // group of any complete address, including a public one.
+    function showForCompleteEmail() {
+        show(isComplete(email.value) ? participantType(email.value) : null);
+    }
+
+    email.addEventListener('change', showForCompleteEmail);
+    showForCompleteEmail();
 })();
