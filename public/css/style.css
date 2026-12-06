@@ -315,6 +315,16 @@ h4, .h4, h5, .h5, h6, .h6 {
     color: var(--eh-aksi-utama);
 }
 
+/* Buttons from the mockup: 16px semibold with 8px by 16px padding, and 50%
+   opacity when disabled. This rule stays above .eh-navbar-btn and .btn-sm
+   so their own padding and font size still win. */
+.btn {
+    --bs-btn-padding-y: .5rem;
+    --bs-btn-padding-x: 1rem;
+    --bs-btn-font-weight: 600;
+    --bs-btn-disabled-opacity: .5;
+}
+
 /* The navbar never collapses, so the guest buttons shrink on phones */
 @media (max-width: 575.98px) {
     .eh-navbar-btn {
@@ -412,12 +422,36 @@ h4, .h4, h5, .h5, h6, .h6 {
     background-color: var(--eh-latar-permukaan);
 }
 
+.eh-footer-row {
+    gap: .25rem .5rem;
+}
+
+/* Below 360px each footer text moves to its own line as a whole */
+@media (max-width: 359.98px) {
+    .eh-footer-row {
+        flex-wrap: wrap;
+    }
+
+    .eh-footer-row > span {
+        white-space: nowrap;
+    }
+}
+
 /* Field labels follow the mockup: semibold 15px with a 6px gap to the field */
 .form-label {
     font-size: .9375rem;
     font-weight: 600;
     line-height: 1.4;
     margin-bottom: .375rem;
+}
+
+/* Fields from the mockup (Isian, Pilihan, Area teks): 9px vertical padding,
+   so a one-line field is 44px tall. Bootstrap's horizontal padding stays,
+   which keeps the room for the select arrow. */
+.form-control,
+.form-select {
+    padding-top: .5625rem;
+    padding-bottom: .5625rem;
 }
 
 /* On phones the error page button is full width, as in the mockup */
@@ -1104,11 +1138,6 @@ h4, .h4, h5, .h5, h6, .h6 {
     --bs-btn-active-border-color: var(--eh-merah-800);
     --bs-btn-disabled-color: var(--eh-aksi-bahaya);
     --bs-btn-disabled-border-color: var(--eh-aksi-bahaya);
-}
-
-/* Disabled buttons at 50% opacity, as the "Nonaktif" button state in the mockup */
-.btn {
-    --bs-btn-disabled-opacity: .5;
 }
 
 /* Alerts use the status tokens of the "Pesan" component */
