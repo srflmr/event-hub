@@ -12,8 +12,6 @@ use Illuminate\Notifications\Notification;
 
 /**
  * N4: tells registered and waitlisted participants that an event changed or was cancelled.
- *
- * The action points to Beranda until the public event page exists.
  */
 class EventChanged extends Notification implements ShouldQueue
 {
@@ -42,7 +40,7 @@ class EventChanged extends Notification implements ShouldQueue
                 : 'Penyelenggara mengubah informasi kegiatan berikut. Periksa jadwal dan detail terbaru sebelum hadir.')
             ->line('**'.MarkdownText::escape($this->event->title).'**')
             ->line(IndonesianDate::range($this->event->starts_at, $this->event->ends_at))
-            ->action('Buka Event Hub', route('home'));
+            ->action('Lihat kegiatan', route('events.show', $this->event));
     }
 
     /**

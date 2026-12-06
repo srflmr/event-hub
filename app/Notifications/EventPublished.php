@@ -12,8 +12,6 @@ use Illuminate\Notifications\Notification;
 
 /**
  * N1: tells eligible participants about a new event.
- *
- * The action points to Beranda until the public event page exists.
  */
 class EventPublished extends Notification implements ShouldQueue
 {
@@ -43,7 +41,7 @@ class EventPublished extends Notification implements ShouldQueue
             ->line('**'.MarkdownText::escape($event->title).'**')
             ->line(IndonesianDate::range($event->starts_at, $event->ends_at))
             ->line('Pendaftaran ditutup '.IndonesianDate::longWithTime($event->registration_closes_at).'.')
-            ->action('Buka Event Hub', route('home'));
+            ->action('Lihat kegiatan', route('events.show', $this->event));
     }
 
     /**

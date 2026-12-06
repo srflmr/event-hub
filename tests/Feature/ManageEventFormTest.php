@@ -382,8 +382,8 @@ it('builds the N1 email and in-app message with escaped user text', function () 
 
     expect($notification->via($participant))->toBe(['mail', 'database'])
         ->and($mail->subject)->toBe('Kegiatan baru: Seminar [x](https://evil.test)')
-        ->and($mail->actionText)->toBe('Buka Event Hub')
-        ->and($mail->actionUrl)->toBe(route('home'))
+        ->and($mail->actionText)->toBe('Lihat kegiatan')
+        ->and($mail->actionUrl)->toBe(route('events.show', $event))
         ->and($html)->not->toContain('href="https://evil.test"')
         ->and($html)->toContain('Seminar [x](https://evil.test)')
         ->and($html)->toContain('UKM *Fotografi* membuat kegiatan baru yang terbuka untuk Anda:')
@@ -451,7 +451,8 @@ it('builds the N4 email for a change', function () {
     $html = (string) $mail->render();
 
     expect($mail->subject)->toBe('Kegiatan diubah: Seminar **Penting**')
-        ->and($mail->actionUrl)->toBe(route('home'))
+        ->and($mail->actionText)->toBe('Lihat kegiatan')
+        ->and($mail->actionUrl)->toBe(route('events.show', $event))
         ->and($html)->toContain('Penyelenggara mengubah informasi kegiatan berikut.')
         ->and($html)->toContain('Seminar **Penting**')
         ->and($html)->not->toContain('<strong>Penting</strong>')
