@@ -62,7 +62,11 @@ Route::middleware(['auth', 'verified'])
     ->controller(ManageEventController::class)
     ->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('/create', 'create')->name('create');
+        Route::post('/', 'store')->middleware('throttle:manage-events')->name('store');
         Route::get('/{event}', 'show')->name('show');
+        Route::get('/{event}/edit', 'edit')->name('edit');
+        Route::put('/{event}', 'update')->middleware('throttle:manage-events')->name('update');
     });
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');

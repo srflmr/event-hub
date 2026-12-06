@@ -65,6 +65,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(6)->by((string) $request->user()->id);
         });
 
+        RateLimiter::for('manage-events', function (Request $request) {
+            return Limit::perMinute(10)->by((string) $request->user()->id);
+        });
+
         // Indonesian verification email. It contains no user-supplied data.
         VerifyEmail::toMailUsing(function (object $notifiable, string $url) {
             return (new MailMessage)

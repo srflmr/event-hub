@@ -991,3 +991,80 @@ h4, .h4, h5, .h5, h6, .h6 {
         gap: .125rem;
     }
 }
+
+/* Long forms (P13): one 760px column of cards */
+.eh-form-column {
+    max-width: 47.5rem;
+}
+
+.eh-field-narrow {
+    max-width: 12.5rem;
+}
+
+/* Save above Back, full width, on phones; side by side from 576px */
+.eh-form-actions {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+}
+
+@media (min-width: 576px) {
+    .eh-form-actions {
+        flex-direction: row;
+    }
+}
+
+/* Upload area (Unggah berkas): a transparent file input covers the dashed
+   box, so clicking and dropping a file work without JavaScript */
+.eh-upload {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    padding: 1.5rem 1rem;
+    background-color: var(--eh-latar-papan);
+    border: 1px dashed var(--eh-garis-default);
+    border-radius: var(--bs-border-radius);
+    color: var(--eh-aksi-utama);
+    font-weight: 600;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.eh-upload:hover {
+    border-color: var(--eh-aksi-utama);
+}
+
+.eh-upload:focus-within {
+    outline: 2px solid var(--eh-garis-fokus);
+    outline-offset: 2px;
+}
+
+.eh-upload.is-invalid {
+    border-color: var(--eh-garis-galat);
+}
+
+.eh-upload-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.eh-poster-current {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.eh-poster-current img {
+    width: 6rem;
+    height: 7.5rem;
+    object-fit: cover;
+    border: 1px solid var(--eh-garis-default);
+    border-radius: var(--bs-border-radius);
+}

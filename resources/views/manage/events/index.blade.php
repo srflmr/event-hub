@@ -3,7 +3,13 @@
 @section('title', 'Kegiatan yang dikelola - Event Hub')
 
 @section('content')
-    <x-page-header title="Kegiatan yang dikelola" :subtitle="'Akun penyelenggara: '.auth()->user()->name" />
+    <x-page-header title="Kegiatan yang dikelola" :subtitle="'Akun penyelenggara: '.auth()->user()->name">
+        @can('create', \App\Models\Event::class)
+            <x-slot:actions>
+                <a class="btn btn-primary" href="{{ route('manage.events.create') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Buat kegiatan</a>
+            </x-slot:actions>
+        @endcan
+    </x-page-header>
 
     <section class="eh-summary mb-4" aria-label="Rekap kegiatan">
         <div class="eh-summary-item">
@@ -78,7 +84,10 @@
                 @else
                     <i class="bi bi-calendar-event fs-2 text-body-secondary" aria-hidden="true"></i>
                     <h2 class="h5 mt-3 mb-2">Belum ada kegiatan</h2>
-                    <p class="text-body-secondary mb-0">Kegiatan yang Anda buat akan tampil di sini.</p>
+                    <p class="text-body-secondary mb-3">Kegiatan yang Anda buat akan tampil di sini.</p>
+                    @can('create', \App\Models\Event::class)
+                        <a class="btn btn-primary" href="{{ route('manage.events.create') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Buat kegiatan</a>
+                    @endcan
                 @endif
             </div>
         </div>

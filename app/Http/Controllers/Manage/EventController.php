@@ -3,14 +3,22 @@
 namespace App\Http\Controllers\Manage;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\EventRequest;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Models\Review;
+use App\Models\User;
 use App\Models\WalkInAttendee;
+use App\Notifications\EventChanged;
+use App\Notifications\EventPublished;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Throwable;
 
 class EventController extends Controller
 {
@@ -61,6 +69,48 @@ class EventController extends Controller
     }
 
     /**
+     * Show the form that creates an event.
+     */
+    public function create(): View
+    {
+        Gate::authorize('create', Event::class);
+
+        return view('manage.events.form', [
+            'event' => new Event(['format' => 'offline', 'audience' => 'public', 'review_period_days' => 7]),
+            'minQuota' => 1,
+        ]);
+    }
+
+    /**
+     * Save a new event and tell eligible participants about it (N1).
+     */
+    public function store(EventRequest $request): RedirectResponse
+    {
+        Gate::authorize('create', Event::class);
+
+        $path = $request->file('poster')?->store('posters', 'public');
+
+        try {
+            $event = new Event([...$request->eventData(), 'poster' => $path]);
+            $event->user_id = $request->user()->id;
+            $event->save();
+        } catch (Throwable $e) {
+            // Keep storage and database in step: a failed save leaves no orphan poster.
+            if ($path !== null) {
+                Storage::disk('public')->delete($path);
+            }
+
+            report($e);
+
+            return back()->withInput()->with('error', 'Kegiatan gagal disimpan. Coba lagi.');
+        }
+
+        User::query()->eligibleFor($event)->chunkById(200, fn ($users) => Notification::send($users, new EventPublished($event)));
+
+        return redirect()->route('manage.events.show', $event)->with('success', 'Kegiatan disimpan.');
+    }
+
+    /**
      * Show the Ringkasan tab of Kelola kegiatan.
      */
     public function show(Event $event): View
@@ -70,5 +120,69 @@ class EventController extends Controller
         $event = Event::withSummary()->with('organizer')->findOrFail($event->id);
 
         return view('manage.events.show', ['event' => $event]);
+    }
+
+    /**
+     * Show the form that edits an event.
+     */
+    public function edit(Event $event): View
+    {
+        Gate::authorize('update', $event);
+
+        return view('manage.events.form', [
+            'event' => $event,
+            'minQuota' => max(1, $event->registrations()->where('status', 'registered')->count()),
+        ]);
+    }
+
+    /**
+     * Save the changes to an event and tell its participants when anything changed (N4).
+     */
+    public function update(EventRequest $request, Event $event): RedirectResponse
+    {
+        Gate::authorize('update', $event);
+
+        $data = $request->eventData();
+        $oldPoster = $event->poster;
+        $newPoster = $request->file('poster')?->store('posters', 'public');
+
+        if ($newPoster !== null) {
+            $data['poster'] = $newPoster;
+        } elseif ($request->boolean('remove_poster')) {
+            $data['poster'] = null;
+        }
+
+        try {
+            $event->update($data);
+        } catch (Throwable $e) {
+            if ($newPoster !== null) {
+                Storage::disk('public')->delete($newPoster);
+            }
+
+            report($e);
+
+            return back()->withInput()->with('error', 'Kegiatan gagal disimpan. Coba lagi.');
+        }
+
+        // The old file goes only after the database no longer points to it.
+        if ($oldPoster !== null && array_key_exists('poster', $data)) {
+            Storage::disk('public')->delete($oldPoster);
+        }
+
+        if ($event->wasChanged()) {
+            $this->notifyRegistrants($event, cancelled: false);
+        }
+
+        return redirect()->route('manage.events.show', $event)->with('success', 'Kegiatan disimpan.');
+    }
+
+    /**
+     * N4: registered and waitlisted participants.
+     */
+    private function notifyRegistrants(Event $event, bool $cancelled): void
+    {
+        User::query()
+            ->whereIn('id', $event->registrations()->select('user_id'))
+            ->chunkById(200, fn ($users) => Notification::send($users, new EventChanged($event, $cancelled)));
     }
 }

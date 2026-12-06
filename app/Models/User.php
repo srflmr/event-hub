@@ -8,6 +8,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -170,6 +171,18 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         return $years;
+    }
+
+    /**
+     * Participants who may register for the event (N1 recipients).
+     */
+    public function scopeEligibleFor(Builder $query, Event $event): void
+    {
+        $query->where('role', 'participant')
+            ->whereNotNull('email_verified_at')
+            ->whereNull('deactivated_at')
+            ->when($event->audience === 'campus', fn (Builder $query) => $query->whereIn('participant_type', ['student', 'staff']))
+            ->when($event->audience === 'students', fn (Builder $query) => $query->where('participant_type', 'student'));
     }
 
     /**
