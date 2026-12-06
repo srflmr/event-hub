@@ -617,8 +617,8 @@ h4, .h4, h5, .h5, h6, .h6 {
     }
 }
 
-/* Data tables: a bordered card from 768px. Below 768px every row becomes
-   its own card, as in the P7 phone mockup. */
+/* Data tables: a bordered card from 992px. Below 992px (phones and tablets)
+   every row becomes its own card, as in the P7 phone mockup. */
 .eh-table-card {
     overflow-x: auto;
     background-color: var(--eh-latar-permukaan);
@@ -657,7 +657,18 @@ h4, .h4, h5, .h5, h6, .h6 {
     gap: .5rem;
 }
 
-@media (max-width: 767.98px) {
+.eh-table-actions .btn {
+    white-space: nowrap;
+}
+
+/* From 1200px the action buttons stay on one line, as in the mockup */
+@media (min-width: 1200px) {
+    .eh-table-actions {
+        flex-wrap: nowrap;
+    }
+}
+
+@media (max-width: 991.98px) {
     .eh-table-card {
         overflow-x: visible;
         background-color: transparent;
@@ -732,6 +743,11 @@ h4, .h4, h5, .h5, h6, .h6 {
     .eh-table-subtitle {
         margin-top: -.625rem;
         color: var(--eh-teks-sekunder);
+    }
+
+    /* Long status labels wrap inside the card on narrow phones */
+    .eh-table .eh-status {
+        white-space: normal;
     }
 
     .eh-table-actions {
