@@ -1,0 +1,159 @@
+<?php
+
+use App\Models\Event;
+use App\Models\Registration;
+use App\Models\User;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+
+beforeEach(function () {
+    $this->travelTo(Carbon::parse('2026-12-06 10:00:00'));
+});
+
+/**
+ * Create an event for the public detail page, starting on 16 December 2026 at 13.00.
+ */
+function publicEvent(array $attributes = []): Event
+{
+    return Event::factory()->for(User::factory()->organizer()->create(['name' => 'Pusat Karier']), 'organizer')->create([
+        'title' => 'Seminar Karier: Menjadi Data Analyst',
+        'description' => 'Baris pertama.',
+        'requirements' => null,
+        'category' => 'seminar',
+        'format' => 'offline',
+        'location' => 'Auditorium Utama',
+        'online_url' => null,
+        'audience' => 'public',
+        'quota' => 20,
+        'contact_name' => 'Sekretariat Pusat Karier',
+        'contact_phone' => '+6281322221111',
+        'starts_at' => '2026-12-16 13:00:00',
+        'ends_at' => '2026-12-16 16:00:00',
+        'registration_closes_at' => '2026-12-15 23:59:00',
+        ...$attributes,
+    ]);
+}
+
+it('lets a guest open the page', function () {
+    $event = publicEvent();
+
+    $this->get(route('events.show', $event))
+        ->assertOk()
+        ->assertViewIs('events.show')
+        ->assertSee('<title>Seminar Karier: Menjadi Data Analyst - Event Hub</title>', false)
+        ->assertSee('<a href="'.route('home').'">Beranda</a>', false)
+        ->assertSee('Diselenggarakan oleh Pusat Karier')
+        ->assertSee('<span class="eh-label-category">Seminar</span>', false)
+        ->assertSee('<span class="eh-status eh-status-info">Akan datang</span>', false)
+        ->assertSee('<time datetime="2026-12-16T13:00:00+07:00">Rabu, 16 Desember 2026</time>', false)
+        ->assertSee('13.00–16.00 WIB')
+        ->assertSee('Onsite')
+        ->assertSee('Auditorium Utama')
+        ->assertSee('Selasa, 15 Desember 2026 23.59 WIB')
+        ->assertSee('Umum')
+        ->assertSee('Sekretariat Pusat Karier')
+        ->assertSee('<a href="tel:+6281322221111">0813-2222-1111</a>', false)
+        ->assertDontSee('Tautan kegiatan dibagikan kepada peserta terdaftar.');
+});
+
+it('returns 404 for an unknown event', function () {
+    $this->get(route('events.show', 999))->assertNotFound();
+});
+
+it('shows the quota with the waitlist and a capped bar', function (int $quota, int $registered, int $waitlisted, string $text, int $width) {
+    $event = publicEvent(['quota' => $quota]);
+    Registration::factory()->count($registered)->for($event)->create();
+    Registration::factory()->count($waitlisted)->for($event)->create(['status' => 'waitlisted']);
+
+    $this->get(route('events.show', $event))
+        ->assertSee($text)
+        ->assertSee('<span style="width: '.$width.'%"></span>', false);
+})->with([
+    'empty' => [20, 0, 0, 'Terisi 0 dari 20', 0],
+    'partly filled' => [3, 1, 0, 'Terisi 1 dari 3', 33],
+    'full with a waitlist' => [2, 2, 3, 'Terisi 2 dari 2, antrean 3', 100],
+]);
+
+it('never prints the online link', function (string $format, string $location) {
+    $event = publicEvent([
+        'format' => $format,
+        'location' => $format === 'online' ? null : 'Auditorium Utama',
+        'online_url' => 'https://meet.example.com/rahasia-xyz',
+    ]);
+
+    $this->actingAs(User::factory()->student()->create())
+        ->get(route('events.show', $event))
+        ->assertSee($location)
+        ->assertSee('Tautan kegiatan dibagikan kepada peserta terdaftar.')
+        ->assertDontSee('rahasia-xyz');
+})->with([
+    'online' => ['online', 'Online'],
+    'hybrid' => ['hybrid', 'Auditorium Utama'],
+]);
+
+it('shows the action for each visitor', function (string $actor, array $attributes, int $registered, string $text) {
+    $event = publicEvent($attributes);
+    Registration::factory()->count($registered)->for($event)->create();
+
+    if ($actor !== 'guest') {
+        $this->actingAs(User::factory()->{$actor}()->create());
+    }
+
+    $response = $this->get(route('events.show', $event))->assertOk();
+
+    // The block appears twice: under the head on phones and in the info card from 992px.
+    expect(substr_count($response->getContent(), $text))->toBe(2);
+})->with([
+    'guest' => ['guest', [], 0, 'Masuk untuk mendaftar'],
+    'organizer' => ['organizer', [], 0, 'Akun penyelenggara dan admin tidak bisa mendaftar kegiatan.'],
+    'admin' => ['admin', [], 0, 'Akun penyelenggara dan admin tidak bisa mendaftar kegiatan.'],
+    'participant with seats' => ['student', ['quota' => 5], 2, 'Sisa 3 kursi.'],
+    'participant when full' => ['student', ['quota' => 2], 2, 'Kuota penuh.'],
+    'registration closed' => ['guest', ['registration_closes_at' => '2026-12-05 23:59:00'], 0, 'Batas pendaftaran sudah lewat (Sabtu, 5 Desember 2026 23.59 WIB).'],
+    'started' => ['student', ['starts_at' => '2026-12-06 09:00:00', 'ends_at' => '2026-12-06 12:00:00', 'registration_closes_at' => '2026-12-06 09:00:00'], 0, 'Pendaftaran ditutup</button>'],
+    'cancelled' => ['guest', ['cancelled_at' => '2026-12-05 10:00:00'], 0, 'Kegiatan ini dibatalkan oleh penyelenggara. Pendaftar sudah diberi tahu.'],
+]);
+
+it('links guests to the login page', function () {
+    $this->get(route('events.show', publicEvent()))
+        ->assertSee('<a class="btn btn-primary" href="'.route('login').'">Masuk untuk mendaftar</a>', false)
+        ->assertSee('Pendaftaran membutuhkan akun yang emailnya sudah diverifikasi.');
+});
+
+it('shows the cancelled status and only the cancellation notice', function () {
+    $this->get(route('events.show', publicEvent(['cancelled_at' => '2026-12-05 10:00:00'])))
+        ->assertSee('<span class="eh-status eh-status-netral">Dibatalkan</span>', false)
+        ->assertSee('Kegiatan ini dibatalkan oleh penyelenggara.')
+        ->assertDontSee('Pendaftaran ditutup')
+        ->assertDontSee('Masuk untuk mendaftar');
+});
+
+it('keeps line breaks in the description and requirements and escapes html', function () {
+    $event = publicEvent([
+        'description' => "Baris pertama.\nBaris <b>kedua</b>.",
+        'requirements' => "Membawa laptop.\nMembawa KTM.",
+    ]);
+
+    $this->get(route('events.show', $event))
+        ->assertSee('Baris pertama.<br />'."\n".'Baris &lt;b&gt;kedua&lt;/b&gt;.', false)
+        ->assertSee('Syarat peserta')
+        ->assertSee('Membawa laptop.<br />'."\n".'Membawa KTM.', false);
+});
+
+it('hides the requirements when there are none', function () {
+    $this->get(route('events.show', publicEvent()))->assertDontSee('Syarat peserta');
+});
+
+it('shows the default poster when none was uploaded', function () {
+    $this->get(route('events.show', publicEvent()))
+        ->assertSee('<img src="'.asset('images/poster-default.svg').'" alt=""', false)
+        ->assertSee('<span class="eh-date-block-month">Des</span>', false)
+        ->assertSee('<span class="eh-date-block-day">16</span>', false);
+});
+
+it('shows the uploaded poster', function () {
+    $event = publicEvent(['poster' => 'posters/data-analyst.jpg']);
+
+    $this->get(route('events.show', $event))
+        ->assertSee('<img src="'.Storage::disk('public')->url('posters/data-analyst.jpg').'" alt="Poster Seminar Karier: Menjadi Data Analyst"', false);
+});

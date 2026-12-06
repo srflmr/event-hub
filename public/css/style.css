@@ -1253,6 +1253,88 @@ h4, .h4, h5, .h5, h6, .h6 {
     color: var(--eh-kuota-penuh);
 }
 
+/* Detail page: one column below 992px in the phone order; from 992px the
+   poster takes the left column */
+.eh-event-detail {
+    display: grid;
+    gap: 1rem;
+    grid-template-areas:
+        "head"
+        "action"
+        "poster"
+        "info"
+        "desc";
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.eh-detail-head {
+    grid-area: head;
+}
+
+.eh-detail-action {
+    grid-area: action;
+}
+
+.eh-detail-poster {
+    grid-area: poster;
+}
+
+.eh-detail-info {
+    grid-area: info;
+}
+
+.eh-detail-desc {
+    grid-area: desc;
+}
+
+@media (min-width: 992px) {
+    .eh-event-detail {
+        column-gap: 1.5rem;
+        grid-template-areas:
+            "poster head"
+            "poster info"
+            "poster desc";
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        grid-template-rows: auto auto 1fr;
+    }
+
+    .eh-detail-poster,
+    .eh-detail-desc {
+        align-self: start;
+    }
+}
+
+.eh-detail-poster > img {
+    border: 1px solid var(--eh-garis-default);
+    border-radius: var(--eh-radius-kartu);
+}
+
+.eh-quota-bar {
+    max-width: 15rem;
+    height: .375rem;
+    margin-top: .375rem;
+    overflow: hidden;
+    border-radius: var(--eh-radius-pil);
+    background-color: var(--eh-latar-track);
+}
+
+.eh-quota-bar > span {
+    display: block;
+    height: 100%;
+    background-color: var(--eh-aksi-utama);
+}
+
+/* From 992px the action block sits in the info card under a dashed line */
+.eh-event-action-inline {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px dashed var(--eh-garis-default);
+}
+
+.eh-event-action .alert {
+    margin-bottom: 0;
+}
+
 /* Long forms (P13): the side column with the poster and the save button
    stays in view while the sections scroll */
 @media (min-width: 992px) {
