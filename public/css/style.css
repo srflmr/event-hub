@@ -595,11 +595,11 @@ h4, .h4, h5, .h5, h6, .h6 {
     }
 
     .eh-form-row > .eh-filter-search {
-        flex: 0 1 26.25rem;
+        flex: 1 1 100%;
     }
 
     .eh-form-row > .eh-filter-select {
-        flex: 0 1 15rem;
+        flex: 1 1 10rem;
     }
 
     .eh-form-row > .eh-filter-submit {
@@ -608,6 +608,19 @@ h4, .h4, h5, .h5, h6, .h6 {
 
     .eh-filter-buttons > .btn {
         flex: 0 0 auto;
+    }
+}
+
+/* From 992px the filters sit on one line; on wide screens they reach the
+   widths from the mockup */
+@media (min-width: 992px) {
+    .eh-form-row > .eh-filter-search {
+        flex: 1 1 15rem;
+        max-width: 26.25rem;
+    }
+
+    .eh-form-row > .eh-filter-select {
+        flex: 0 1 15rem;
     }
 }
 
