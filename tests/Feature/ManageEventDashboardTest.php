@@ -5,6 +5,7 @@ use App\Models\Registration;
 use App\Models\Review;
 use App\Models\User;
 use App\Models\WalkInAttendee;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Testing\TestResponse;
 
 /**
@@ -51,11 +52,11 @@ it('redirects guests to the login page', function () {
     $this->get(route('manage.events.index'))->assertRedirect(route('login'));
 });
 
-it('forbids participants and admins', function (string $state) {
+it('forbids participants', function (string $state) {
     $this->actingAs(User::factory()->{$state}()->create())
         ->get(route('manage.events.index'))
         ->assertForbidden();
-})->with(['staff', 'admin']);
+})->with(['student', 'staff', 'publicParticipant']);
 
 it('sends an unverified organizer to the verification notice', function () {
     $this->actingAs(User::factory()->organizer()->unverified()->create())
@@ -283,14 +284,217 @@ it('shows an empty state when no event matches the filters', function () {
         ->assertDontSee('<table', false);
 });
 
-it('shows Kegiatan yang dikelola in the navbar only to organizers', function (string $state, bool $visible) {
+it('names the event list in the navbar after the role', function (string $state, ?string $label) {
     $response = $this->actingAs(User::factory()->{$state}()->create())->get(route('home'))->assertOk();
 
-    $visible
-        ? $response->assertSee('Kegiatan yang dikelola')
-        : $response->assertDontSee('Kegiatan yang dikelola');
+    if ($label !== null) {
+        $response->assertSee('href="'.route('manage.events.index').'">'.$label.'</a>', false);
+    }
+
+    foreach (array_diff(['Kegiatan yang dikelola', 'Semua kegiatan'], [$label]) as $other) {
+        $response->assertDontSee($other);
+    }
 })->with([
-    'organizer' => ['organizer', true],
-    'participant' => ['staff', false],
-    'admin' => ['admin', false],
+    'organizer' => ['organizer', 'Kegiatan yang dikelola'],
+    'admin' => ['admin', 'Semua kegiatan'],
+    'participant' => ['staff', null],
 ]);
+
+it('lists the admin menu as Profil, Semua kegiatan, Kelola akun', function () {
+    $this->actingAs(User::factory()->admin()->create())
+        ->get(route('home'))
+        ->assertOk()
+        ->assertSeeInOrder(['>Profil</a>', '>Semua kegiatan</a>', '>Kelola akun</a>'], false);
+});
+
+it('keeps the organizer view without the admin filters and columns', function () {
+    $organizer = User::factory()->organizer()->create();
+    dashboardEvent($organizer, 'finished', ['title' => 'Pameran Foto Kampus']);
+
+    $response = $this->actingAs($organizer)
+        ->get(route('manage.events.index', ['organizer' => 999999, 'category' => 'unknown']))
+        ->assertOk()
+        ->assertSessionHasNoErrors()
+        ->assertSee('Pameran Foto Kampus')
+        ->assertSee('<th scope="col" class="eh-num">Tanpa pendaftaran</th>', false)
+        ->assertDontSee('name="organizer"', false)
+        ->assertDontSee('name="category"', false)
+        ->assertDontSee('<th scope="col">Penyelenggara</th>', false);
+
+    expect(array_keys(dashboardSummary($response)))->toBe(['Total kegiatan', 'Total pendaftar', 'Total hadir', 'Rata-rata rating']);
+});
+
+// Semua kegiatan (admin)
+
+it('shows events from every organizer to admins', function () {
+    $this->travelTo('2026-12-06 10:00:00');
+    dashboardEvent(User::factory()->organizer()->create(['name' => 'UKM Fotografi']), 'upcoming', ['title' => 'Pameran Foto Kampus']);
+    dashboardEvent(User::factory()->organizer()->create(['name' => 'Pusat Karier']), 'upcoming', ['title' => 'Seminar Karier Digital']);
+
+    $response = $this->actingAs(User::factory()->admin()->create())
+        ->get(route('manage.events.index'))
+        ->assertOk()
+        ->assertSee('<title>Semua kegiatan - Event Hub</title>', false)
+        ->assertSee('Rekap dan pengelolaan semua kegiatan di Event Hub.')
+        ->assertDontSee('Akun penyelenggara:')
+        ->assertSee('Pameran Foto Kampus')
+        ->assertSee('Seminar Karier Digital')
+        ->assertSeeInOrder(['<th scope="col">Kegiatan</th>', '<th scope="col">Penyelenggara</th>', '<th scope="col">Waktu</th>'], false)
+        ->assertDontSee('Tanpa pendaftaran')
+        ->assertSee('<td data-label="Penyelenggara">UKM Fotografi</td>', false)
+        ->assertSee('<td data-label="Penyelenggara">Pusat Karier</td>', false);
+
+    expect(substr_count($response->getContent(), 'class="eh-table-title"'))->toBe(2);
+});
+
+it('lists the filters for admins in order, with organizers who own an event', function () {
+    User::factory()->organizer()->create(['name' => 'Organisasi Tanpa Kegiatan']);
+    dashboardEvent(User::factory()->organizer()->create(['name' => 'UKM Fotografi']), 'upcoming');
+    dashboardEvent(User::factory()->organizer()->create(['name' => 'Pusat Karier']), 'upcoming');
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->get(route('manage.events.index'))
+        ->assertOk()
+        ->assertSeeInOrder(['for="search"', 'for="organizer"', 'for="category"', 'for="status"', 'Terapkan'], false)
+        ->assertSeeInOrder(['<option value="">Semua penyelenggara</option>', '>Pusat Karier</option>', '>UKM Fotografi</option>'], false)
+        ->assertSee('<option value="">Semua kategori</option>', false)
+        ->assertDontSee('Organisasi Tanpa Kegiatan');
+});
+
+it('filters all events by organizer, category and status, alone and combined', function (array $query, array $expected) {
+    $this->travelTo('2026-12-06 10:00:00');
+    $fotografi = User::factory()->organizer()->create(['name' => 'UKM Fotografi']);
+    $karier = User::factory()->organizer()->create(['name' => 'Pusat Karier']);
+
+    dashboardEvent($fotografi, 'upcoming', ['title' => 'Kegiatan Alfa', 'category' => 'workshop']);
+    dashboardEvent($fotografi, 'finished', ['title' => 'Kegiatan Bravo', 'category' => 'seminar']);
+    dashboardEvent($karier, 'upcoming', ['title' => 'Kegiatan Charlie', 'category' => 'seminar']);
+    dashboardEvent($karier, 'cancelled', ['title' => 'Kegiatan Delta', 'category' => 'workshop']);
+
+    $ids = ['fotografi' => $fotografi->id, 'karier' => $karier->id];
+    $query = array_map(fn (string $value) => $ids[$value] ?? $value, $query);
+
+    $response = $this->actingAs(User::factory()->admin()->create())
+        ->get(route('manage.events.index', $query))
+        ->assertOk()
+        ->assertSee(count($query).' aktif');
+
+    foreach (['Kegiatan Alfa', 'Kegiatan Bravo', 'Kegiatan Charlie', 'Kegiatan Delta'] as $title) {
+        in_array($title, $expected, true) ? $response->assertSee($title) : $response->assertDontSee($title);
+    }
+})->with([
+    'organizer' => [['organizer' => 'fotografi'], ['Kegiatan Alfa', 'Kegiatan Bravo']],
+    'category' => [['category' => 'seminar'], ['Kegiatan Bravo', 'Kegiatan Charlie']],
+    'status' => [['status' => 'upcoming'], ['Kegiatan Alfa', 'Kegiatan Charlie']],
+    'organizer and category' => [['organizer' => 'karier', 'category' => 'workshop'], ['Kegiatan Delta']],
+    'category and status' => [['category' => 'seminar', 'status' => 'finished'], ['Kegiatan Bravo']],
+    'all three' => [['organizer' => 'karier', 'category' => 'seminar', 'status' => 'upcoming'], ['Kegiatan Charlie']],
+    'no match' => [['organizer' => 'fotografi', 'status' => 'cancelled'], []],
+]);
+
+it('keeps the chosen admin filters selected', function () {
+    $organizer = User::factory()->organizer()->create(['name' => 'UKM Fotografi']);
+    dashboardEvent($organizer, 'upcoming', ['category' => 'workshop']);
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->get(route('manage.events.index', ['organizer' => $organizer->id, 'category' => 'workshop']))
+        ->assertOk()
+        ->assertSee('<option value="'.$organizer->id.'" selected>UKM Fotografi</option>', false)
+        ->assertSee('<option value="workshop" selected>Workshop</option>', false);
+});
+
+it('rejects unknown admin filter values', function (array $query, string $field) {
+    $this->actingAs(User::factory()->admin()->create())
+        ->from(route('manage.events.index'))
+        ->get(route('manage.events.index', $query))
+        ->assertRedirect(route('manage.events.index'))
+        ->assertSessionHasErrors($field);
+})->with([
+    'unknown organizer id' => [['organizer' => 999999], 'organizer'],
+    'organizer that is not a number' => [['organizer' => 'abc'], 'organizer'],
+    'unknown category' => [['category' => 'concert'], 'category'],
+]);
+
+it('names the admin filter fields in Indonesian', function () {
+    $this->actingAs(User::factory()->admin()->create())
+        ->from(route('manage.events.index'))
+        ->get(route('manage.events.index', ['organizer' => 999999, 'category' => 'concert']))
+        ->assertSessionHasErrors([
+            'organizer' => 'Penyelenggara yang dipilih tidak valid.',
+            'category' => 'Kategori yang dipilih tidak valid.',
+        ]);
+});
+
+it('sums the figures of all events for admins, with Akan datang', function () {
+    $this->travelTo('2026-12-06 10:00:00');
+    $first = User::factory()->organizer()->create();
+    $second = User::factory()->organizer()->create();
+
+    $finished = dashboardEvent($first, 'finished');
+    $registration = Registration::factory()->for($finished)->create(['attended_at' => $finished->starts_at]);
+    Review::factory()->for($registration)->create(['rating' => 5]);
+    Registration::factory()->for($finished)->create(['status' => 'waitlisted']);
+    WalkInAttendee::factory()->for($finished)->create();
+
+    $other = dashboardEvent($second, 'finished');
+    $otherRegistration = Registration::factory()->for($other)->create(['attended_at' => $other->starts_at]);
+    Review::factory()->for($otherRegistration)->create(['rating' => 4]);
+    WalkInAttendee::factory()->count(2)->for($other)->create();
+
+    Registration::factory()->for(dashboardEvent($first, 'upcoming'))->create();
+    dashboardEvent($second, 'upcoming');
+    dashboardEvent($second, 'ongoing');
+    dashboardEvent($second, 'cancelled');
+
+    $response = $this->actingAs(User::factory()->admin()->create())->get(route('manage.events.index'))->assertOk();
+
+    expect(dashboardSummary($response))->toBe([
+        'Total kegiatan' => '6',
+        'Akan datang' => '2',
+        'Total pendaftar' => '3',
+        'Total hadir' => '5',
+        'Rata-rata rating' => '4,5 / 5',
+    ]);
+});
+
+it('shows registered and walk-in attendance as one Hadir total for admins', function () {
+    $finished = dashboardEvent(User::factory()->organizer()->create(), 'finished');
+    Registration::factory()->count(2)->for($finished)->create(['attended_at' => $finished->starts_at]);
+    Registration::factory()->for($finished)->create();
+    WalkInAttendee::factory()->count(3)->for($finished)->create();
+
+    $response = $this->actingAs(User::factory()->admin()->create())->get(route('manage.events.index'))->assertOk();
+
+    expect(dashboardFirstRow($response))->toMatchArray(['Hadir' => '5'])
+        ->not->toHaveKey('Tanpa pendaftaran');
+});
+
+it('shows a dash for Hadir before an event starts for admins', function () {
+    dashboardEvent(User::factory()->organizer()->create(), 'upcoming');
+
+    $response = $this->actingAs(User::factory()->admin()->create())->get(route('manage.events.index'))->assertOk();
+
+    expect(dashboardFirstRow($response)['Hadir'])->toBe('–');
+});
+
+it('shows the admin empty state when there are no events', function () {
+    $this->actingAs(User::factory()->admin()->create())
+        ->get(route('manage.events.index'))
+        ->assertOk()
+        ->assertSee('Belum ada kegiatan')
+        ->assertSee('Kegiatan yang dibuat penyelenggara akan tampil di sini.')
+        ->assertDontSee('Kegiatan yang Anda buat akan tampil di sini.');
+});
+
+it('loads the admin list without lazy loading', function () {
+    foreach (range(1, 3) as $i) {
+        $finished = dashboardEvent(User::factory()->organizer()->create(), 'finished');
+        Registration::factory()->for($finished)->create(['attended_at' => $finished->starts_at]);
+    }
+
+    expect(Model::preventsLazyLoading())->toBeTrue();
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->get(route('manage.events.index'))
+        ->assertOk();
+});

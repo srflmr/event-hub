@@ -82,13 +82,15 @@ it('opens for the event organizer with a breadcrumb', function () {
         ->assertSee('<a href="'.route('manage.events.index').'">Kegiatan yang dikelola</a>', false);
 });
 
-it('opens for an admin without the breadcrumb', function () {
+it('opens for an admin with Semua kegiatan in the breadcrumb', function () {
     $event = showEvent(User::factory()->organizer()->create());
 
     $this->actingAs(User::factory()->admin()->create())
         ->get(route('manage.events.show', $event))
         ->assertOk()
-        ->assertDontSee('aria-label="Jejak halaman"', false);
+        ->assertSee('aria-label="Jejak halaman"', false)
+        ->assertSee('<a href="'.route('manage.events.index').'">Semua kegiatan</a>', false)
+        ->assertDontSee('Kegiatan yang dikelola');
 });
 
 it('shows the labels, schedule, location and organizer in the header', function () {

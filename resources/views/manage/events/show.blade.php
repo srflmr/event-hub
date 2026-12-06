@@ -11,7 +11,7 @@
     @can('viewAny', \App\Models\Event::class)
         <nav aria-label="Jejak halaman" class="mb-3">
             <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><a href="{{ route('manage.events.index') }}">Kegiatan yang dikelola</a></li>
+                <li class="breadcrumb-item"><a href="{{ route('manage.events.index') }}">{{ auth()->user()->eventListTitle() }}</a></li>
                 <li class="breadcrumb-item active" aria-current="page">{{ $event->title }}</li>
             </ol>
         </nav>

@@ -159,6 +159,18 @@ it('shows the change note beside the buttons on the edit page', function () {
         ->assertDontSee('Kegiatan langsung terbit setelah disimpan.');
 });
 
+it('shows the event list title in the breadcrumb of the form', function (string $state, string $label) {
+    $user = User::factory()->{$state}()->create();
+    $event = formEvent($state === 'organizer' ? $user : User::factory()->organizer()->create());
+    $link = '<a href="'.route('manage.events.index').'">'.$label.'</a>';
+
+    $this->actingAs($user)->get(route('manage.events.create'))->assertOk()->assertSee($link, false);
+    $this->actingAs($user)->get(route('manage.events.edit', $event))->assertOk()->assertSee($link, false);
+})->with([
+    'organizer' => ['organizer', 'Kegiatan yang dikelola'],
+    'admin' => ['admin', 'Semua kegiatan'],
+]);
+
 it('forbids the edit page to other organizers and for cancelled events', function () {
     $organizer = User::factory()->organizer()->create();
 
