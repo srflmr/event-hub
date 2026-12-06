@@ -33,8 +33,8 @@ it('derives the status, its label and its tone', function (string $now, ?string 
         ->and($event->status_tone)->toBe($tone);
 })->with([
     'before the start' => ['2026-12-16 12:59:59', null, 'upcoming', 'Akan datang', 'info'],
-    'at the start' => ['2026-12-16 13:00:00', null, 'ongoing', 'Berlangsung', 'sukses'],
-    'during' => ['2026-12-16 14:30:00', null, 'ongoing', 'Berlangsung', 'sukses'],
+    'at the start' => ['2026-12-16 13:00:00', null, 'ongoing', 'Berlangsung', 'peringatan'],
+    'during' => ['2026-12-16 14:30:00', null, 'ongoing', 'Berlangsung', 'peringatan'],
     'at the end' => ['2026-12-16 16:00:00', null, 'finished', 'Selesai', 'netral'],
     'after the end' => ['2026-12-20 10:00:00', null, 'finished', 'Selesai', 'netral'],
     'cancelled before the start' => ['2026-12-10 10:00:00', '2026-12-09 10:00:00', 'cancelled', 'Dibatalkan', 'netral'],

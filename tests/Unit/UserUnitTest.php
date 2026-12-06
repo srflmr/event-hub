@@ -111,3 +111,10 @@ it('derives the account status and its label', function (array $attributes, stri
     'deactivated organizer' => [['role' => 'organizer', 'email_verified_at' => null, 'deactivated_at' => '2026-12-02 10:00:00'], 'inactive', 'Nonaktif'],
     'deactivated admin' => [['role' => 'admin', 'email_verified_at' => '2026-12-01 10:00:00', 'deactivated_at' => '2026-12-02 10:00:00'], 'inactive', 'Nonaktif'],
 ]);
+
+it('names the event list after the role', function (string $role, string $title) {
+    expect((new User)->forceFill(['role' => $role])->eventListTitle())->toBe($title);
+})->with([
+    'admin' => ['admin', 'Semua kegiatan'],
+    'organizer' => ['organizer', 'Kegiatan yang dikelola'],
+]);

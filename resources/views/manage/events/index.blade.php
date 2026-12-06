@@ -1,9 +1,10 @@
 @extends('layout.default')
 
-@section('title', 'Kegiatan yang dikelola - Event Hub')
+@section('title', auth()->user()->eventListTitle().' - Event Hub')
 
 @section('content')
-    <x-page-header title="Kegiatan yang dikelola" :subtitle="'Akun penyelenggara: '.auth()->user()->name">
+    <x-page-header :title="auth()->user()->eventListTitle()"
+        :subtitle="$all ? 'Rekap dan pengelolaan semua kegiatan di Event Hub.' : 'Akun penyelenggara: '.auth()->user()->name">
         @can('create', \App\Models\Event::class)
             <x-slot:actions>
                 <a class="btn btn-primary" href="{{ route('manage.events.create') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Buat kegiatan</a>
@@ -16,6 +17,12 @@
             <div class="eh-summary-label">Total kegiatan</div>
             <div class="eh-summary-value">{{ $summary['events'] }}</div>
         </div>
+        @if ($all)
+            <div class="eh-summary-item">
+                <div class="eh-summary-label">Akan datang</div>
+                <div class="eh-summary-value">{{ $summary['upcoming'] }}</div>
+            </div>
+        @endif
         <div class="eh-summary-item">
             <div class="eh-summary-label">Total pendaftar</div>
             <div class="eh-summary-value">{{ $summary['registered'] }}</div>
@@ -30,7 +37,7 @@
         </div>
     </section>
 
-    <form method="GET" action="{{ route('manage.events.index') }}" class="card eh-card-fit mb-4" role="search"
+    <form method="GET" action="{{ route('manage.events.index') }}" class="card mb-4" role="search"
         aria-label="Cari kegiatan">
         <details class="eh-filter" @if ($activeFilterCount > 0) open @endif>
             <summary>
@@ -42,13 +49,37 @@
             </summary>
 
             <div class="eh-filter-body">
-                <div class="eh-form-row">
+                <div class="eh-form-row eh-filter-wide">
                     <div class="eh-filter-search">
                         <x-form.label for="search">Cari</x-form.label>
                         <x-form.input name="search" type="search" :value="$filters['search'] ?? ''" maxlength="100"
                             placeholder="Judul kegiatan" />
                         <x-form.error name="search" />
                     </div>
+
+                    @if ($all)
+                        <div class="eh-filter-select">
+                            <x-form.label for="organizer">Penyelenggara</x-form.label>
+                            <select id="organizer" name="organizer" @class(['form-select', 'is-invalid' => $errors->has('organizer')])>
+                                <option value="">Semua penyelenggara</option>
+                                @foreach ($organizers as $organizer)
+                                    <option value="{{ $organizer->id }}" @selected((string) ($filters['organizer'] ?? '') === (string) $organizer->id)>{{ $organizer->name }}</option>
+                                @endforeach
+                            </select>
+                            <x-form.error name="organizer" />
+                        </div>
+
+                        <div class="eh-filter-select">
+                            <x-form.label for="category">Kategori</x-form.label>
+                            <select id="category" name="category" @class(['form-select', 'is-invalid' => $errors->has('category')])>
+                                <option value="">Semua kategori</option>
+                                @foreach (['seminar' => 'Seminar', 'workshop' => 'Workshop', 'competition' => 'Kompetisi', 'other' => 'Kegiatan lainnya'] as $value => $label)
+                                    <option value="{{ $value }}" @selected(($filters['category'] ?? '') === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            <x-form.error name="category" />
+                        </div>
+                    @endif
 
                     <div class="eh-filter-select">
                         <x-form.label for="status">Status</x-form.label>
@@ -84,7 +115,7 @@
                 @else
                     <i class="bi bi-calendar-event fs-2 text-body-secondary" aria-hidden="true"></i>
                     <h2 class="h5 mt-3 mb-2">Belum ada kegiatan</h2>
-                    <p class="text-body-secondary mb-3">Kegiatan yang Anda buat akan tampil di sini.</p>
+                    <p class="text-body-secondary mb-3">{{ $all ? 'Kegiatan yang dibuat penyelenggara akan tampil di sini.' : 'Kegiatan yang Anda buat akan tampil di sini.' }}</p>
                     @can('create', \App\Models\Event::class)
                         <a class="btn btn-primary" href="{{ route('manage.events.create') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Buat kegiatan</a>
                     @endcan
@@ -93,17 +124,22 @@
         </div>
     @else
         <div class="eh-table-card">
-            <table class="table eh-table">
-                <caption class="visually-hidden">Daftar kegiatan yang dikelola</caption>
+            <table class="table eh-table eh-table-wide-labels">
+                <caption class="visually-hidden">{{ $all ? 'Daftar semua kegiatan' : 'Daftar kegiatan yang dikelola' }}</caption>
                 <thead>
                     <tr>
                         <th scope="col">Kegiatan</th>
+                        @if ($all)
+                            <th scope="col">Penyelenggara</th>
+                        @endif
                         <th scope="col">Waktu</th>
                         <th scope="col">Status</th>
                         <th scope="col" class="eh-num">Pendaftar</th>
                         <th scope="col" class="eh-num">Antrean</th>
                         <th scope="col" class="eh-num">Hadir</th>
-                        <th scope="col" class="eh-num">Tanpa pendaftaran</th>
+                        @unless ($all)
+                            <th scope="col" class="eh-num">Tanpa pendaftaran</th>
+                        @endunless
                         <th scope="col" class="eh-num">Rating</th>
                         <th scope="col">Aksi</th>
                     </tr>
@@ -116,6 +152,9 @@
                         @endphp
                         <tr>
                             <td class="eh-table-title"><a href="{{ route('manage.events.show', $event) }}">{{ $event->title }}</a></td>
+                            @if ($all)
+                                <td data-label="Penyelenggara">{{ $event->organizer->name }}</td>
+                            @endif
                             <td data-label="Waktu">
                                 <time datetime="{{ $event->starts_at->toAtomString() }}"><span class="eh-date">{{ \App\Support\IndonesianDate::short($event->starts_at) }}</span> <span class="eh-time">{{ \App\Support\IndonesianDate::time($event->starts_at) }}</span></time>
                             </td>
@@ -124,8 +163,13 @@
                             </td>
                             <td data-label="Pendaftar" class="eh-num">{{ $event->registered_count }} / {{ $event->quota }}</td>
                             <td data-label="Antrean" class="eh-num">{{ $event->waitlisted_count }}</td>
-                            <td data-label="Hadir" class="eh-num">{{ $started ? $event->attended_count : '–' }}</td>
-                            <td data-label="Tanpa pendaftaran" class="eh-num">{{ $started ? $event->walk_in_count : '–' }}</td>
+                            @if ($all)
+                                {{-- Admins see one attendance total: registered plus walk-in --}}
+                                <td data-label="Hadir" class="eh-num">{{ $started ? $event->attended_count + $event->walk_in_count : '–' }}</td>
+                            @else
+                                <td data-label="Hadir" class="eh-num">{{ $started ? $event->attended_count : '–' }}</td>
+                                <td data-label="Tanpa pendaftaran" class="eh-num">{{ $started ? $event->walk_in_count : '–' }}</td>
+                            @endif
                             <td data-label="Rating" class="eh-num">{{ $rating ?? '–' }}</td>
                             <td>
                                 <div class="eh-table-actions">

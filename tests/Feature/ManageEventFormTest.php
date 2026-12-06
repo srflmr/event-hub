@@ -103,6 +103,14 @@ it('shows the create page to organizers and admins', function (string $state) {
         ->assertSee('enctype="multipart/form-data"', false);
 })->with(['organizer', 'admin']);
 
+it('shows the publishing note beside the buttons on the create page', function () {
+    $this->actingAs(User::factory()->organizer()->create())
+        ->get(route('manage.events.create'))
+        ->assertOk()
+        ->assertSee('Kegiatan langsung terbit setelah disimpan. Peserta yang termasuk "Terbuka untuk" mendapat pemberitahuan.', false)
+        ->assertDontSee('Pendaftar dan antrean mendapat pemberitahuan jika ada perubahan.');
+});
+
 it('forbids participants from the create page', function () {
     $this->actingAs(User::factory()->create())
         ->get(route('manage.events.create'))
@@ -140,6 +148,28 @@ it('shows the edit page with the saved values to the owner and an admin', functi
         ->assertSee('value="0812-3456-7890"', false)
         ->assertSee('Tidak boleh kurang dari jumlah pendaftar (1).');
 })->with(['owner', 'admin']);
+
+it('shows the change note beside the buttons on the edit page', function () {
+    $organizer = User::factory()->organizer()->create();
+
+    $this->actingAs($organizer)
+        ->get(route('manage.events.edit', formEvent($organizer)))
+        ->assertOk()
+        ->assertSee('Pendaftar dan antrean mendapat pemberitahuan jika ada perubahan.')
+        ->assertDontSee('Kegiatan langsung terbit setelah disimpan.');
+});
+
+it('shows the event list title in the breadcrumb of the form', function (string $state, string $label) {
+    $user = User::factory()->{$state}()->create();
+    $event = formEvent($state === 'organizer' ? $user : User::factory()->organizer()->create());
+    $link = '<a href="'.route('manage.events.index').'">'.$label.'</a>';
+
+    $this->actingAs($user)->get(route('manage.events.create'))->assertOk()->assertSee($link, false);
+    $this->actingAs($user)->get(route('manage.events.edit', $event))->assertOk()->assertSee($link, false);
+})->with([
+    'organizer' => ['organizer', 'Kegiatan yang dikelola'],
+    'admin' => ['admin', 'Semua kegiatan'],
+]);
 
 it('forbids the edit page to other organizers and for cancelled events', function () {
     $organizer = User::factory()->organizer()->create();

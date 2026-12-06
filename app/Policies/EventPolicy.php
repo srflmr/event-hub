@@ -8,11 +8,11 @@ use App\Models\User;
 class EventPolicy
 {
     /**
-     * Only organizers see Kegiatan yang dikelola, which lists their own events.
+     * Organizers see Kegiatan yang dikelola with their own events; admins see Semua kegiatan.
      */
     public function viewAny(User $user): bool
     {
-        return $user->role === 'organizer';
+        return in_array($user->role, ['organizer', 'admin'], true);
     }
 
     /**

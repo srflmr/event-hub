@@ -128,12 +128,12 @@ it('deletes an event with its poster and returns the organizer to the dashboard'
     Storage::disk('public')->assertMissing('posters/poster.jpg');
 });
 
-it('returns an admin to Beranda after deleting', function () {
+it('returns an admin to Semua kegiatan after deleting', function () {
     $event = managedEvent(User::factory()->organizer()->create(), 'cancelled');
 
     $this->actingAs(User::factory()->admin()->create())
         ->delete(route('manage.events.destroy', $event))
-        ->assertRedirect(route('home'))
+        ->assertRedirect(route('manage.events.index'))
         ->assertSessionHas('success', 'Kegiatan dihapus.');
 
     $this->assertModelMissing($event);

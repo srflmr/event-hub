@@ -23,35 +23,54 @@ use Throwable;
 class EventController extends Controller
 {
     /**
-     * Show the organizer's events with a summary, search and a status filter.
+     * Show the events with a summary, search and filters: an organizer's own
+     * events (Kegiatan yang dikelola), or every event for admins (Semua kegiatan).
      */
     public function index(Request $request): View
     {
         Gate::authorize('viewAny', Event::class);
 
-        $filters = $request->validate([
+        $user = $request->user();
+        $all = $user->role === 'admin';
+
+        $rules = [
             'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::in(['upcoming', 'ongoing', 'finished', 'cancelled'])],
-        ], [], ['search' => 'cari', 'status' => 'status']);
+        ];
+        $attributes = ['search' => 'cari', 'status' => 'status'];
 
-        $user = $request->user();
-        $owned = Event::query()->select('id')->where('user_id', $user->id);
-        $averageRating = Review::whereHas('registration', fn ($query) => $query->whereIn('event_id', $owned))->avg('rating');
+        if ($all) {
+            $rules['organizer'] = ['nullable', 'integer', Rule::exists('users', 'id')];
+            $rules['category'] = ['nullable', Rule::in(['seminar', 'workshop', 'competition', 'other'])];
+            $attributes += ['organizer' => 'penyelenggara', 'category' => 'kategori'];
+        }
+
+        $filters = $request->validate($rules, [], $attributes);
+
+        $eventIds = Event::query()->select('id')->when(! $all, fn ($query) => $query->where('user_id', $user->id));
+        $averageRating = Review::whereHas('registration', fn ($query) => $query->whereIn('event_id', $eventIds))->avg('rating');
 
         $summary = [
-            'events' => Event::where('user_id', $user->id)->count(),
-            'registered' => Registration::whereIn('event_id', $owned)->where('status', 'registered')->count(),
-            'attended' => Registration::whereIn('event_id', $owned)->whereNotNull('attended_at')->count()
-                + WalkInAttendee::whereIn('event_id', $owned)->count(),
+            'events' => Event::whereIn('id', $eventIds)->count(),
+            'registered' => Registration::whereIn('event_id', $eventIds)->where('status', 'registered')->count(),
+            'attended' => Registration::whereIn('event_id', $eventIds)->whereNotNull('attended_at')->count()
+                + WalkInAttendee::whereIn('event_id', $eventIds)->count(),
             'rating' => Event::formatRating($averageRating === null ? null : (float) $averageRating),
         ];
+
+        if ($all) {
+            $summary['upcoming'] = Event::whereIn('id', $eventIds)->status('upcoming')->count();
+        }
 
         $now = now();
 
         $events = Event::query()
-            ->where('user_id', $user->id)
+            ->when(! $all, fn ($query) => $query->where('user_id', $user->id))
+            ->when($all, fn ($query) => $query->with('organizer:id,name'))
             ->withSummary()
             ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where('title', 'like', "%{$search}%"))
+            ->when($filters['organizer'] ?? null, fn ($query, string $organizer) => $query->where('user_id', $organizer))
+            ->when($filters['category'] ?? null, fn ($query, string $category) => $query->where('category', $category))
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->status($status))
             // Events that have not ended come first, soonest first; ended events follow, newest first.
             ->orderByRaw('ends_at <= ?', [$now])
@@ -61,9 +80,12 @@ class EventController extends Controller
             ->withQueryString();
 
         return view('manage.events.index', [
+            'all' => $all,
             'events' => $events,
             'filters' => $filters,
             'summary' => $summary,
+            // Only accounts that own an event, so every option returns results.
+            'organizers' => $all ? User::query()->whereHas('events')->orderBy('name')->get(['id', 'name']) : collect(),
             'activeFilterCount' => count(array_filter($filters, fn ($value) => $value !== null && $value !== '')),
         ]);
     }

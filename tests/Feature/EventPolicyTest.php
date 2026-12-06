@@ -33,14 +33,14 @@ function policyEvent(string $status, User $owner): Event
     };
 }
 
-it('lets only organizers list their events', function (string $actor, bool $allowed) {
+it('lets organizers and admins list events', function (string $actor, bool $allowed) {
     $owner = User::factory()->organizer()->create();
 
     expect(Gate::forUser(policyActor($actor, $owner))->allows('viewAny', Event::class))->toBe($allowed);
 })->with([
     'participant' => ['participant', false],
     'organizer' => ['owner', true],
-    'admin' => ['admin', false],
+    'admin' => ['admin', true],
 ]);
 
 it('lets organizers and admins create events', function (string $actor, bool $allowed) {

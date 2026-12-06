@@ -42,7 +42,7 @@
                             <li>
                                 <a @class(['dropdown-item', 'active' => request()->routeIs('manage.events.*')])
                                     @if (request()->routeIs('manage.events.*')) aria-current="page" @endif
-                                    href="{{ route('manage.events.index') }}">Kegiatan yang dikelola</a>
+                                    href="{{ route('manage.events.index') }}">{{ auth()->user()->eventListTitle() }}</a>
                             </li>
                         @endcan
                         @can('viewAny', \App\Models\User::class)

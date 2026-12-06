@@ -174,6 +174,14 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Get the title of the event list page and its menu link.
+     */
+    public function eventListTitle(): string
+    {
+        return $this->role === 'admin' ? 'Semua kegiatan' : 'Kegiatan yang dikelola';
+    }
+
+    /**
      * Participants who may register for the event (N1 recipients).
      */
     public function scopeEligibleFor(Builder $query, Event $event): void
