@@ -1236,7 +1236,10 @@ h4, .h4, h5, .h5, h6, .h6 {
     font-size: .8125rem;
 }
 
+/* margin-left: auto keeps the seat text on the right when a long organizer
+   name pushes it onto its own line, so cards in a row stay even */
 .eh-seats {
+    margin-left: auto;
     font-weight: 600;
     white-space: nowrap;
 }
