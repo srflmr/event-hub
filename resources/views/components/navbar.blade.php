@@ -38,6 +38,13 @@
                                 @if (request()->routeIs('profile.edit')) aria-current="page" @endif
                                 href="{{ route('profile.edit') }}">Profil</a>
                         </li>
+                        @can('viewAny', \App\Models\Event::class)
+                            <li>
+                                <a @class(['dropdown-item', 'active' => request()->routeIs('manage.events.*')])
+                                    @if (request()->routeIs('manage.events.*')) aria-current="page" @endif
+                                    href="{{ route('manage.events.index') }}">Kegiatan yang dikelola</a>
+                            </li>
+                        @endcan
                         @can('viewAny', \App\Models\User::class)
                             <li>
                                 <a @class(['dropdown-item', 'active' => request()->routeIs('admin.accounts.*')])

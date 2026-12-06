@@ -780,3 +780,89 @@ h4, .h4, h5, .h5, h6, .h6 {
         width: 100%;
     }
 }
+
+/* Summary figures (Ringkasan item in the mockup): label over a large number,
+   separated by thin rules; two columns on phones */
+.eh-summary {
+    display: flex;
+    flex-wrap: wrap;
+    width: fit-content;
+    max-width: 100%;
+    padding: 1.25rem 1.5rem;
+    background-color: var(--eh-latar-permukaan);
+    border: 1px solid var(--eh-garis-default);
+    border-radius: var(--eh-radius-kartu);
+}
+
+.eh-summary-item {
+    padding-inline: 1.5rem;
+}
+
+.eh-summary-item:first-child {
+    padding-left: 0;
+}
+
+.eh-summary-item:last-child {
+    padding-right: 0;
+}
+
+.eh-summary-item + .eh-summary-item {
+    border-left: 1px solid var(--eh-garis-default);
+}
+
+.eh-summary-label {
+    color: var(--eh-teks-sekunder);
+    font-size: .875rem;
+    line-height: 1.45;
+}
+
+.eh-summary-value {
+    margin-top: .125rem;
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+@media (max-width: 575.98px) {
+    .eh-summary {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        width: 100%;
+    }
+
+    .eh-summary-item,
+    .eh-summary-item:first-child,
+    .eh-summary-item:last-child {
+        padding-inline: 0;
+    }
+
+    .eh-summary-item + .eh-summary-item {
+        border-left: 0;
+    }
+}
+
+/* Cards that fit their content on wide screens, as the filter card in P12 */
+@media (min-width: 992px) {
+    .eh-card-fit {
+        width: fit-content;
+        max-width: 100%;
+    }
+}
+
+/* Table date cells: date and time on two lines in tables, one line in cards */
+@media (min-width: 992px) {
+    .eh-table .eh-num {
+        text-align: end;
+    }
+
+    .eh-table .eh-date {
+        display: block;
+    }
+
+    .eh-table .eh-time {
+        display: block;
+        color: var(--eh-teks-sekunder);
+        font-size: .875rem;
+    }
+}
