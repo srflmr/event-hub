@@ -268,3 +268,17 @@ it('does not load the description for the cards', function () {
         ->and($event->registered_count)->toBe(0)
         ->and($event->relationLoaded('organizer'))->toBeTrue();
 });
+
+it('shows the wide-screen clear-filters link only when a keyword or filter is active', function (array $query, bool $shown) {
+    homeEvent('Seminar Karier');
+
+    $link = '<a class="btn btn-link d-none d-sm-inline-block" href="'.route('home').'">Hapus filter</a>';
+    $response = $this->get(route('home', $query))->assertOk();
+
+    $shown ? $response->assertSee($link, false) : $response->assertDontSee($link, false);
+})->with([
+    'no filters' => [[], false],
+    'default time and sort' => [['time' => 'upcoming', 'sort' => 'nearest'], false],
+    'keyword only' => [['search' => 'Seminar'], true],
+    'filter' => [['category' => 'seminar'], true],
+]);

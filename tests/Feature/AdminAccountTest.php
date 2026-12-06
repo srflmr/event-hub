@@ -453,3 +453,16 @@ it('shows the Kelola akun link in the navbar only to admins', function (string $
     'organizer' => ['organizer', false],
     'participant' => ['staff', false],
 ]);
+
+it('shows the wide-screen clear-filters link only when a filter is active', function (array $query, bool $shown) {
+    $admin = User::factory()->admin()->create();
+
+    $link = '<a class="btn btn-link d-none d-sm-inline-block" href="'.route('admin.accounts.index').'">Hapus filter</a>';
+    $response = $this->actingAs($admin)->get(route('admin.accounts.index', $query))->assertOk();
+
+    $shown ? $response->assertSee($link, false) : $response->assertDontSee($link, false);
+})->with([
+    'no filters' => [[], false],
+    'search' => [['search' => 'Budi'], true],
+    'role' => [['role' => 'organizer'], true],
+]);
