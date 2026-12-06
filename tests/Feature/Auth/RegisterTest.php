@@ -51,6 +51,8 @@ it('shows the register page with a captcha image to guests', function () {
         ->assertSee('data-participant-type="student"', false)
         ->assertSee('data-participant-type="staff"', false)
         ->assertSee('data-participant-type="public"', false)
+        ->assertSee('placeholder="Contoh: Biro Kemahasiswaan"', false)
+        ->assertSee('placeholder="Contoh: SMA Negeri 5"', false)
         ->assertSee('js/register.js');
 
     expect(session('register_captcha_phrase'))->toBeString()->not->toBeEmpty();
