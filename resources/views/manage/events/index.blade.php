@@ -30,7 +30,7 @@
         </div>
     </section>
 
-    <form method="GET" action="{{ route('manage.events.index') }}" class="card eh-card-fit mb-4" role="search"
+    <form method="GET" action="{{ route('manage.events.index') }}" class="card mb-4" role="search"
         aria-label="Cari kegiatan">
         <details class="eh-filter" @if ($activeFilterCount > 0) open @endif>
             <summary>
@@ -42,7 +42,7 @@
             </summary>
 
             <div class="eh-filter-body">
-                <div class="eh-form-row">
+                <div class="eh-form-row eh-filter-wide">
                     <div class="eh-filter-search">
                         <x-form.label for="search">Cari</x-form.label>
                         <x-form.input name="search" type="search" :value="$filters['search'] ?? ''" maxlength="100"
@@ -93,7 +93,7 @@
         </div>
     @else
         <div class="eh-table-card">
-            <table class="table eh-table">
+            <table class="table eh-table eh-table-wide-labels">
                 <caption class="visually-hidden">Daftar kegiatan yang dikelola</caption>
                 <thead>
                     <tr>

@@ -624,6 +624,27 @@ h4, .h4, h5, .h5, h6, .h6 {
     }
 }
 
+/* Full-width filter rows: search takes the free space, selects fit their
+   options. With three or more selects the search gets its own line until
+   1200px, so the selects keep a readable width */
+@media (min-width: 992px) {
+    .eh-form-row.eh-filter-wide > .eh-filter-search {
+        flex: 1 1 12rem;
+        max-width: none;
+    }
+
+    .eh-form-row.eh-filter-wide > .eh-filter-select {
+        flex: 0 1 auto;
+        max-width: 20rem;
+    }
+}
+
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    .eh-form-row.eh-filter-wide:has(> .eh-filter-select ~ .eh-filter-select ~ .eh-filter-select) > .eh-filter-search {
+        flex-basis: 100%;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .eh-filter > summary .bi {
         transition: none;
@@ -763,6 +784,11 @@ h4, .h4, h5, .h5, h6, .h6 {
         line-height: 1.45;
     }
 
+    /* Tables with long labels such as "Tanpa pendaftaran" */
+    .eh-table.eh-table-wide-labels > tbody > tr > td[data-label] {
+        grid-template-columns: 7.5rem 1fr;
+    }
+
     .eh-table > tbody > tr > td:has(> .eh-table-empty) {
         display: none;
     }
@@ -791,33 +817,42 @@ h4, .h4, h5, .h5, h6, .h6 {
     }
 }
 
-/* Summary figures (Ringkasan item in the mockup): label over a large number,
-   separated by thin rules; two columns on phones */
+/* Summary figures (Ringkasan item in the mockup): label over a large number.
+   Two columns below 768px; from 768px one row of equal columns separated by
+   thin rules, across the full width */
 .eh-summary {
-    display: flex;
-    flex-wrap: wrap;
-    width: fit-content;
-    max-width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
     padding: 1.25rem 1.5rem;
     background-color: var(--eh-latar-permukaan);
     border: 1px solid var(--eh-garis-default);
     border-radius: var(--eh-radius-kartu);
 }
 
-.eh-summary-item {
-    padding-inline: 1.5rem;
-}
+@media (min-width: 768px) {
+    .eh-summary {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        gap: 0;
+    }
 
-.eh-summary-item:first-child {
-    padding-left: 0;
-}
+    .eh-summary-item {
+        padding-inline: 1.5rem;
+    }
 
-.eh-summary-item:last-child {
-    padding-right: 0;
-}
+    .eh-summary-item:first-child {
+        padding-left: 0;
+    }
 
-.eh-summary-item + .eh-summary-item {
-    border-left: 1px solid var(--eh-garis-default);
+    .eh-summary-item:last-child {
+        padding-right: 0;
+    }
+
+    .eh-summary-item + .eh-summary-item {
+        border-left: 1px solid var(--eh-garis-default);
+    }
 }
 
 .eh-summary-label {
@@ -831,46 +866,6 @@ h4, .h4, h5, .h5, h6, .h6 {
     font-size: 1.75rem;
     font-weight: 800;
     line-height: 1.1;
-}
-
-@media (max-width: 575.98px) {
-    .eh-summary {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 1rem;
-        width: 100%;
-    }
-
-    .eh-summary-item,
-    .eh-summary-item:first-child,
-    .eh-summary-item:last-child {
-        padding-inline: 0;
-    }
-
-    .eh-summary-item + .eh-summary-item {
-        border-left: 0;
-    }
-}
-
-/* Cards that fit their content on wide screens, as the filter card in P12 */
-@media (min-width: 992px) {
-    .eh-card-fit {
-        width: fit-content;
-        max-width: 100%;
-    }
-
-    .eh-card-fit .eh-form-row {
-        flex-wrap: nowrap;
-    }
-
-    .eh-card-fit .eh-form-row > .eh-filter-search {
-        flex: 0 0 26.25rem;
-        max-width: none;
-    }
-
-    .eh-card-fit .eh-form-row > .eh-filter-select {
-        flex: 0 0 16.25rem;
-    }
 }
 
 /* Table date cells: date and time on two lines in tables, one line in cards */
