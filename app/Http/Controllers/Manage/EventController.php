@@ -119,7 +119,10 @@ class EventController extends Controller
 
         $event = Event::withSummary()->with('organizer')->findOrFail($event->id);
 
-        return view('manage.events.show', ['event' => $event]);
+        return view('manage.events.show', [
+            'event' => $event,
+            'notice' => $event->managementNotice($event->registered_count + $event->waitlisted_count > 0),
+        ]);
     }
 
     /**
@@ -174,6 +177,39 @@ class EventController extends Controller
         }
 
         return redirect()->route('manage.events.show', $event)->with('success', 'Kegiatan disimpan.');
+    }
+
+    /**
+     * Cancel an event and tell its participants (N4).
+     */
+    public function cancel(Event $event): RedirectResponse
+    {
+        Gate::authorize('cancel', $event);
+
+        $event->forceFill(['cancelled_at' => now()])->save();
+
+        $this->notifyRegistrants($event, cancelled: true);
+
+        return redirect()->route('manage.events.show', $event)->with('success', 'Kegiatan dibatalkan.');
+    }
+
+    /**
+     * Delete an event that nobody registered for, with its poster.
+     */
+    public function destroy(Request $request, Event $event): RedirectResponse
+    {
+        Gate::authorize('delete', $event);
+
+        $poster = $event->poster;
+        $event->delete();
+
+        if ($poster !== null) {
+            Storage::disk('public')->delete($poster);
+        }
+
+        return redirect()
+            ->to($request->user()->can('viewAny', Event::class) ? route('manage.events.index') : route('home'))
+            ->with('success', 'Kegiatan dihapus.');
     }
 
     /**

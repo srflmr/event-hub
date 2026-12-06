@@ -67,6 +67,8 @@ Route::middleware(['auth', 'verified'])
         Route::get('/{event}', 'show')->name('show');
         Route::get('/{event}/edit', 'edit')->name('edit');
         Route::put('/{event}', 'update')->middleware('throttle:manage-events')->name('update');
+        Route::post('/{event}/cancel', 'cancel')->middleware('throttle:manage-events')->name('cancel');
+        Route::delete('/{event}', 'destroy')->middleware('throttle:manage-events')->name('destroy');
     });
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');

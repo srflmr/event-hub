@@ -270,6 +270,21 @@ class Event extends Model
     }
 
     /**
+     * Get the warning Kelola kegiatan shows when an action is not available, or null.
+     */
+    public function managementNotice(bool $hasRegistrations): ?string
+    {
+        return match ($this->status) {
+            'cancelled' => 'Kegiatan sudah dibatalkan, jadi tidak bisa diubah atau dibatalkan lagi.'
+                .($hasRegistrations ? ' Kegiatan yang punya pendaftar juga tidak bisa dihapus.' : ''),
+            'finished' => 'Kegiatan sudah selesai, jadi tidak bisa dibatalkan atau dihapus.',
+            default => $hasRegistrations
+                ? 'Kegiatan yang sudah punya pendaftar atau antrean tidak bisa dihapus. Batalkan kegiatan jika tidak jadi diadakan; pendaftar dan antrean akan diberi tahu.'
+                : null,
+        };
+    }
+
+    /**
      * Format an average rating with one decimal and a comma, such as "4,6".
      */
     public static function formatRating(?float $average): ?string

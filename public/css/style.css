@@ -1068,3 +1068,77 @@ h4, .h4, h5, .h5, h6, .h6 {
     border: 1px solid var(--eh-garis-default);
     border-radius: var(--bs-border-radius);
 }
+
+/* Danger buttons use the danger token instead of Bootstrap's red */
+.btn-danger {
+    --bs-btn-bg: var(--eh-aksi-bahaya);
+    --bs-btn-border-color: var(--eh-aksi-bahaya);
+    --bs-btn-hover-bg: var(--eh-merah-800);
+    --bs-btn-hover-border-color: var(--eh-merah-800);
+    --bs-btn-active-bg: var(--eh-merah-800);
+    --bs-btn-active-border-color: var(--eh-merah-800);
+    --bs-btn-disabled-bg: var(--eh-aksi-bahaya);
+    --bs-btn-disabled-border-color: var(--eh-aksi-bahaya);
+}
+
+.btn-outline-danger {
+    --bs-btn-color: var(--eh-aksi-bahaya);
+    --bs-btn-border-color: var(--eh-aksi-bahaya);
+    --bs-btn-hover-bg: var(--eh-aksi-bahaya);
+    --bs-btn-hover-border-color: var(--eh-aksi-bahaya);
+    --bs-btn-active-bg: var(--eh-merah-800);
+    --bs-btn-active-border-color: var(--eh-merah-800);
+    --bs-btn-disabled-color: var(--eh-aksi-bahaya);
+    --bs-btn-disabled-border-color: var(--eh-aksi-bahaya);
+}
+
+/* Disabled buttons at 50% opacity, as the "Nonaktif" button state in the mockup */
+.btn {
+    --bs-btn-disabled-opacity: .5;
+}
+
+/* Alerts use the status tokens of the "Pesan" component */
+.alert {
+    --bs-alert-padding-x: 1rem;
+    --bs-alert-padding-y: .75rem;
+    --bs-alert-border-radius: .625rem;
+}
+
+.alert-success {
+    --bs-alert-bg: var(--eh-status-sukses-latar);
+    --bs-alert-border-color: var(--eh-status-sukses-garis);
+    --bs-alert-color: var(--eh-status-sukses-teks);
+}
+
+.alert-danger {
+    --bs-alert-bg: var(--eh-status-galat-latar);
+    --bs-alert-border-color: var(--eh-status-galat-garis);
+    --bs-alert-color: var(--eh-status-galat-teks);
+}
+
+.alert-warning {
+    --bs-alert-bg: var(--eh-status-peringatan-latar);
+    --bs-alert-border-color: var(--eh-status-peringatan-latar);
+    --bs-alert-color: var(--eh-status-peringatan-teks);
+}
+
+.alert-info {
+    --bs-alert-bg: var(--eh-status-info-latar);
+    --bs-alert-border-color: var(--eh-status-info-garis);
+    --bs-alert-color: var(--eh-status-info-teks);
+}
+
+/* Modal spacing from the mockup; the title sits close to the body text,
+   so the header has no rule under it */
+.eh-modal .modal-header {
+    padding: 1rem 1.5rem .5rem;
+    border-bottom: 0;
+}
+
+.eh-modal .modal-body {
+    padding: 0 1.5rem 1rem;
+}
+
+.eh-modal .modal-footer {
+    padding: .75rem 1.5rem 1rem;
+}

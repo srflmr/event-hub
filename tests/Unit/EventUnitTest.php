@@ -107,3 +107,17 @@ it('formats an average rating with one decimal and a comma', function (?float $a
     'rounded' => [4.55, '4,6'],
     'whole number' => [5.0, '5,0'],
 ]);
+
+it('explains which management actions are not available', function (string $now, ?string $cancelledAt, bool $hasRegistrations, ?string $notice) {
+    Carbon::setTestNow($now);
+
+    expect(unitEvent(['cancelled_at' => $cancelledAt])->managementNotice($hasRegistrations))->toBe($notice);
+})->with([
+    'upcoming without registrations' => ['2026-12-10 10:00:00', null, false, null],
+    'ongoing without registrations' => ['2026-12-16 14:00:00', null, false, null],
+    'upcoming with registrations' => ['2026-12-10 10:00:00', null, true, 'Kegiatan yang sudah punya pendaftar atau antrean tidak bisa dihapus. Batalkan kegiatan jika tidak jadi diadakan; pendaftar dan antrean akan diberi tahu.'],
+    'finished without registrations' => ['2026-12-20 10:00:00', null, false, 'Kegiatan sudah selesai, jadi tidak bisa dibatalkan atau dihapus.'],
+    'finished with registrations' => ['2026-12-20 10:00:00', null, true, 'Kegiatan sudah selesai, jadi tidak bisa dibatalkan atau dihapus.'],
+    'cancelled without registrations' => ['2026-12-10 10:00:00', '2026-12-09 10:00:00', false, 'Kegiatan sudah dibatalkan, jadi tidak bisa diubah atau dibatalkan lagi.'],
+    'cancelled with registrations' => ['2026-12-10 10:00:00', '2026-12-09 10:00:00', true, 'Kegiatan sudah dibatalkan, jadi tidak bisa diubah atau dibatalkan lagi. Kegiatan yang punya pendaftar juga tidak bisa dihapus.'],
+]);
