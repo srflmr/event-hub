@@ -148,10 +148,10 @@
                 <section class="card" aria-labelledby="event-description-title">
                     <div class="card-body p-4">
                         <h2 id="event-description-title" class="h5 mb-3">Deskripsi</h2>
-                        <p @class(['eh-text-lines', 'mb-0' => ! $event->requirements])>{{ $event->description }}</p>
+                        <p @class(['eh-text-lines', 'mb-0' => ! $event->requirements])>{!! nl2br(e($event->description)) !!}</p>
                         @if ($event->requirements)
                             <h3 class="h6 fw-semibold mb-2">Syarat peserta</h3>
-                            <p class="eh-text-lines mb-0">{{ $event->requirements }}</p>
+                            <p class="eh-text-lines mb-0">{!! nl2br(e($event->requirements)) !!}</p>
                         @endif
                     </div>
                 </section>

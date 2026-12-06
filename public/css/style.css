@@ -1000,9 +1000,9 @@ h4, .h4, h5, .h5, h6, .h6 {
     color: var(--eh-aksi-utama);
 }
 
-/* Multi-line text such as a description: escaped, with its line breaks kept */
+/* Multi-line text such as a description: line breaks come from nl2br, and
+   long words or links wrap instead of widening the card */
 .eh-text-lines {
-    white-space: pre-line;
     overflow-wrap: anywhere;
 }
 
