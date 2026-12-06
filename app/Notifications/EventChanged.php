@@ -13,7 +13,7 @@ use Illuminate\Notifications\Notification;
 /**
  * N4: tells registered and waitlisted participants that an event changed or was cancelled.
  *
- * The action points to Beranda until feature/event-browsing adds the public detail page.
+ * The action points to Beranda until the public event page exists.
  */
 class EventChanged extends Notification implements ShouldQueue
 {

@@ -229,6 +229,28 @@ it('drops the location of an online event', function () {
         ->online_url->toBe('https://meet.example.com/abc');
 });
 
+it('stores an online link of 500 characters', function () {
+    $url = 'https://meet.example.com/'.str_repeat('a', 475);
+
+    $this->actingAs(User::factory()->organizer()->create())
+        ->post(route('manage.events.store'), eventForm(['format' => 'online', 'online_url' => $url]))
+        ->assertSessionHasNoErrors();
+
+    expect(strlen($url))->toBe(500)
+        ->and(Event::sole()->online_url)->toBe($url);
+});
+
+it('rejects an online link of 501 characters', function () {
+    $this->actingAs(User::factory()->organizer()->create())
+        ->post(route('manage.events.store'), eventForm([
+            'format' => 'online',
+            'online_url' => 'https://meet.example.com/'.str_repeat('a', 476),
+        ]))
+        ->assertSessionHasErrors('online_url');
+
+    expect(Event::count())->toBe(0);
+});
+
 it('stores the poster on the public disk', function () {
     $this->actingAs(User::factory()->organizer()->create())
         ->post(route('manage.events.store'), eventForm(['poster' => UploadedFile::fake()->image('poster.jpg', 600, 800)]))

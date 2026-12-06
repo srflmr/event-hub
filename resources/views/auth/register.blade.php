@@ -79,7 +79,7 @@
 
                     <x-form.group margin="mb-0">
                         <x-form.label for="unit">Unit kerja</x-form.label>
-                        <x-form.input name="unit" maxlength="255" />
+                        <x-form.input name="unit" maxlength="255" placeholder="Contoh: Biro Kemahasiswaan" />
                         <x-form.error name="unit" />
                     </x-form.group>
                 </fieldset>
@@ -89,7 +89,7 @@
 
                     <x-form.group margin="mb-0">
                         <x-form.label for="institution">Asal instansi (opsional)</x-form.label>
-                        <x-form.input name="institution" maxlength="150" />
+                        <x-form.input name="institution" maxlength="150" placeholder="Contoh: SMA Negeri 5" />
                         <x-form.error name="institution" />
                     </x-form.group>
                 </fieldset>
