@@ -613,6 +613,13 @@ h4, .h4, h5, .h5, h6, .h6 {
     flex: 1 1 0;
 }
 
+/* The submit button lines up with the bottom of the fields instead of
+   sitting under an empty label, so when it wraps to its own line it keeps
+   the normal row gap */
+.eh-form-row > .eh-filter-submit {
+    align-self: flex-end;
+}
+
 @media (min-width: 576px) {
     @supports selector(::details-content) {
         .eh-filter > summary {

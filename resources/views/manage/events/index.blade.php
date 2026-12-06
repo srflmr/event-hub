@@ -93,7 +93,6 @@
                     </div>
 
                     <div class="eh-filter-submit">
-                        <span class="form-label d-none d-sm-block" aria-hidden="true">&nbsp;</span>
                         <div class="eh-filter-buttons">
                             <button type="submit" class="btn btn-primary">Terapkan</button>
                             <a class="btn btn-outline-primary d-sm-none" href="{{ route('manage.events.index') }}">Hapus filter</a>
