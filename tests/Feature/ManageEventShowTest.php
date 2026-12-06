@@ -230,9 +230,9 @@ it('shows the description and the requirements with their line breaks, escaped',
         ->get(route('manage.events.show', $event))
         ->assertOk()
         ->assertSee('<h2 id="event-description-title" class="h5 mb-3">Deskripsi</h2>', false)
-        ->assertSee('<p class="eh-text-lines">Baris pertama'."\n".'Baris &lt;b&gt;kedua&lt;/b&gt;</p>', false)
+        ->assertSee('<p class="eh-text-lines">Baris pertama<br />'."\n".'Baris &lt;b&gt;kedua&lt;/b&gt;</p>', false)
         ->assertSee('<h3 class="h6 fw-semibold mb-2">Syarat peserta</h3>', false)
-        ->assertSee('<p class="eh-text-lines mb-0">Membawa laptop'."\n".'Mengisi daftar hadir</p>', false);
+        ->assertSee('<p class="eh-text-lines mb-0">Membawa laptop<br />'."\n".'Mengisi daftar hadir</p>', false);
 });
 
 it('leaves out Syarat peserta when the event has no requirements', function () {
