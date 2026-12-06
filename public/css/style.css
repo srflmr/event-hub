@@ -624,6 +624,14 @@ h4, .h4, h5, .h5, h6, .h6 {
     }
 }
 
+/* On tablets each select in a full-width filter row is at least as wide as
+   its longest option */
+@media (min-width: 576px) and (max-width: 991.98px) {
+    .eh-form-row.eh-filter-wide > .eh-filter-select {
+        flex: 1 1 auto;
+    }
+}
+
 /* Full-width filter rows: search takes the free space, selects fit their
    options. With three or more selects the search gets its own line until
    1200px, so the selects keep a readable width */

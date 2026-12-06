@@ -33,7 +33,7 @@
             </div>
         @endif
 
-        <div class="row g-4 align-items-start">
+        <div class="row g-4">
             <div class="col-lg-8">
                 <div class="d-flex flex-column gap-4">
                     <section class="card" aria-labelledby="section-main">
