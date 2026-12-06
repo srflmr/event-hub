@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\IndonesianDate;
+use App\Support\PhoneNumber;
 use Database\Factories\EventFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -14,7 +15,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 
 #[Fillable([
     'title',
@@ -247,11 +247,7 @@ class Event extends Model
     protected function contactPhoneDisplay(): Attribute
     {
         return Attribute::make(
-            get: function (): string {
-                $local = '0'.Str::after((string) $this->contact_phone, '+62');
-
-                return implode('-', [substr($local, 0, 4), substr($local, 4, 4), substr($local, 8)]);
-            },
+            get: fn (): string => PhoneNumber::display((string) $this->contact_phone),
         );
     }
 
