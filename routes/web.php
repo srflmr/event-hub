@@ -62,6 +62,7 @@ Route::middleware(['auth', 'verified'])
     ->controller(ManageEventController::class)
     ->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('/{event}', 'show')->name('show');
     });
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');

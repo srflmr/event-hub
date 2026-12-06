@@ -866,3 +866,105 @@ h4, .h4, h5, .h5, h6, .h6 {
         font-size: .875rem;
     }
 }
+
+/* Kelola kegiatan header: identity on the left, actions on the right;
+   the actions wrap under the identity when they do not fit */
+.eh-event-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+}
+
+.eh-label-category {
+    display: inline-block;
+    padding: .125rem .5rem;
+    border-radius: var(--eh-radius-kecil);
+    background-color: var(--eh-aksi-lembut);
+    color: var(--eh-aksi-lembut-teks);
+    font-size: .8125rem;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.eh-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--eh-teks-sekunder);
+    font-size: .875rem;
+}
+
+.eh-meta li {
+    display: flex;
+    align-items: center;
+    gap: .375rem;
+}
+
+/* Tabs from the mockup: links with a 3px bar under the current one */
+.eh-tabs {
+    display: flex;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--eh-garis-default);
+}
+
+.eh-tabs a {
+    margin-bottom: -1px;
+    padding: .5rem .75rem;
+    border-bottom: 3px solid transparent;
+    color: var(--eh-teks-sekunder);
+    font-size: .9375rem;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.eh-tabs a:hover {
+    color: var(--eh-teks-utama);
+}
+
+.eh-tabs a.active {
+    border-bottom-color: var(--eh-aksi-utama);
+    color: var(--eh-aksi-utama);
+}
+
+.eh-detail-card {
+    max-width: 47.5rem;
+}
+
+/* Info rows (Baris info): a 10rem term column on wider screens; on phones
+   the term sits above its value */
+.eh-info {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+}
+
+.eh-info-row {
+    display: grid;
+    grid-template-columns: 10rem 1fr;
+    gap: 1rem;
+}
+
+.eh-info dt {
+    color: var(--eh-teks-sekunder);
+    font-size: .875rem;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.eh-info dd {
+    margin: 0;
+}
+
+@media (max-width: 575.98px) {
+    .eh-info-row {
+        grid-template-columns: 1fr;
+        gap: .125rem;
+    }
+}

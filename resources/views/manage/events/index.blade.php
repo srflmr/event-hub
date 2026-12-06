@@ -106,7 +106,7 @@
                             $rating = $started ? \App\Models\Event::formatRating($event->reviews_avg_rating) : null;
                         @endphp
                         <tr>
-                            <td class="eh-table-title"><a href="#">{{ $event->title }}</a></td>
+                            <td class="eh-table-title"><a href="{{ route('manage.events.show', $event) }}">{{ $event->title }}</a></td>
                             <td data-label="Waktu">
                                 <time datetime="{{ $event->starts_at->toAtomString() }}"><span class="eh-date">{{ \App\Support\IndonesianDate::short($event->starts_at) }}</span> <span class="eh-time">{{ \App\Support\IndonesianDate::time($event->starts_at) }}</span></time>
                             </td>
@@ -119,7 +119,7 @@
                             <td data-label="Tanpa pendaftaran" class="eh-num">{{ $started ? $event->walk_in_count : '–' }}</td>
                             <td data-label="Rating" class="eh-num">{{ $rating ?? '–' }}</td>
                             <td data-label="Aksi">
-                                <a class="btn btn-sm btn-outline-primary" href="#">Kelola</a>
+                                <a class="btn btn-sm btn-outline-primary" href="{{ route('manage.events.show', $event) }}">Kelola</a>
                             </td>
                         </tr>
                     @endforeach

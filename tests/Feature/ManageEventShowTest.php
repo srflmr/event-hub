@@ -1,0 +1,223 @@
+<?php
+
+use App\Models\Event;
+use App\Models\Registration;
+use App\Models\Review;
+use App\Models\User;
+use App\Models\WalkInAttendee;
+use Illuminate\Testing\TestResponse;
+
+/**
+ * Read the summary figures of the page as label => value.
+ *
+ * @return array<string, string>
+ */
+function showSummary(TestResponse $response): array
+{
+    preg_match_all('/eh-summary-label">(.*?)<\/div>\s*<div class="eh-summary-value">(.*?)<\/div>/s', $response->getContent(), $matches);
+
+    return array_combine($matches[1], array_map('trim', $matches[2]));
+}
+
+/**
+ * Read the detail rows of the page as term => text.
+ *
+ * @return array<string, string>
+ */
+function showDetails(TestResponse $response): array
+{
+    preg_match_all('/<dt>(.*?)<\/dt>\s*<dd>(.*?)<\/dd>/s', $response->getContent(), $matches);
+
+    return array_combine($matches[1], array_map(fn (string $value) => trim(preg_replace('/\s+/', ' ', strip_tags($value))), $matches[2]));
+}
+
+/**
+ * Create a one-day event on 16 December 2026 for the organizer.
+ */
+function showEvent(User $organizer, array $attributes = []): Event
+{
+    return Event::factory()->for($organizer, 'organizer')->create([
+        'title' => 'Seminar Karier Digital',
+        'category' => 'seminar',
+        'format' => 'offline',
+        'location' => 'Auditorium Utama',
+        'online_url' => null,
+        'audience' => 'campus',
+        'starts_at' => '2026-12-16 13:00:00',
+        'ends_at' => '2026-12-16 16:00:00',
+        'registration_closes_at' => '2026-12-15 23:59:00',
+        'quota' => 30,
+        'contact_name' => 'Rina Kusuma',
+        'contact_phone' => '+6281322221111',
+        'review_period_days' => 7,
+        ...$attributes,
+    ]);
+}
+
+it('redirects guests to the login page', function () {
+    $event = showEvent(User::factory()->organizer()->create());
+
+    $this->get(route('manage.events.show', $event))->assertRedirect(route('login'));
+});
+
+it('forbids participants and other organizers', function (string $state) {
+    $event = showEvent(User::factory()->organizer()->create());
+
+    $this->actingAs(User::factory()->{$state}()->create())
+        ->get(route('manage.events.show', $event))
+        ->assertForbidden();
+})->with(['staff', 'organizer']);
+
+it('opens for the event organizer with a breadcrumb', function () {
+    $organizer = User::factory()->organizer()->create();
+    $event = showEvent($organizer);
+
+    $this->actingAs($organizer)
+        ->get(route('manage.events.show', $event))
+        ->assertOk()
+        ->assertViewIs('manage.events.show')
+        ->assertSee('Seminar Karier Digital - Kelola kegiatan - Event Hub')
+        ->assertSee('aria-label="Jejak halaman"', false)
+        ->assertSee('<a href="'.route('manage.events.index').'">Kegiatan yang dikelola</a>', false);
+});
+
+it('opens for an admin without the breadcrumb', function () {
+    $event = showEvent(User::factory()->organizer()->create());
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->get(route('manage.events.show', $event))
+        ->assertOk()
+        ->assertDontSee('aria-label="Jejak halaman"', false);
+});
+
+it('shows the labels, schedule, location and organizer in the header', function () {
+    $this->travelTo('2026-12-06 10:00:00');
+    $organizer = User::factory()->organizer()->create(['name' => 'Pusat Karier']);
+    $event = showEvent($organizer);
+
+    $this->actingAs($organizer)
+        ->get(route('manage.events.show', $event))
+        ->assertOk()
+        ->assertSee('<span class="eh-label-category">Seminar</span>', false)
+        ->assertSee('Akan datang')
+        ->assertSee('<h1 class="h2 mb-2">Seminar Karier Digital</h1>', false)
+        ->assertSee('<time datetime="2026-12-16T13:00:00+07:00">Rabu, 16 Desember 2026 13.00–16.00 WIB</time>', false)
+        ->assertSee('Auditorium Utama')
+        ->assertSee('Pusat Karier')
+        ->assertSee('Ringkasan');
+});
+
+it('shows Online as the location of an online event', function () {
+    $organizer = User::factory()->organizer()->create();
+    $event = showEvent($organizer, ['format' => 'online', 'location' => null, 'online_url' => 'https://meet.example.com/abc']);
+
+    $this->actingAs($organizer)
+        ->get(route('manage.events.show', $event))
+        ->assertOk()
+        ->assertSee('<i class="bi bi-geo-alt" aria-hidden="true"></i>Online', false);
+});
+
+it('shows the figures of an event that has started', function () {
+    $this->travelTo('2026-12-20 10:00:00');
+    $organizer = User::factory()->organizer()->create();
+    $event = showEvent($organizer);
+
+    foreach ([5, 4] as $rating) {
+        $registration = Registration::factory()->for($event)->create(['attended_at' => $event->starts_at]);
+        Review::factory()->for($registration)->create(['rating' => $rating]);
+    }
+    Registration::factory()->for($event)->create();
+    Registration::factory()->count(2)->for($event)->create(['status' => 'waitlisted']);
+    WalkInAttendee::factory()->count(4)->for($event)->create();
+
+    $response = $this->actingAs($organizer)->get(route('manage.events.show', $event))->assertOk();
+
+    expect(showSummary($response))->toBe([
+        'Pendaftar' => '3 / 30',
+        'Antrean' => '2',
+        'Hadir (terdaftar)' => '2',
+        'Hadir (tanpa pendaftaran)' => '4',
+        'Rata-rata rating' => '4,5 / 5',
+    ]);
+});
+
+it('shows dashes for figures that are not meaningful yet', function (string $now, array $attributes) {
+    $this->travelTo($now);
+    $organizer = User::factory()->organizer()->create();
+    $event = showEvent($organizer, $attributes);
+    Registration::factory()->for($event)->create();
+    WalkInAttendee::factory()->for($event)->create();
+
+    $response = $this->actingAs($organizer)->get(route('manage.events.show', $event))->assertOk();
+
+    expect(showSummary($response))->toBe([
+        'Pendaftar' => '1 / 30',
+        'Antrean' => '0',
+        'Hadir (terdaftar)' => '–',
+        'Hadir (tanpa pendaftaran)' => '–',
+        'Rata-rata rating' => '–',
+    ]);
+})->with([
+    'upcoming' => ['2026-12-06 10:00:00', []],
+    'cancelled' => ['2026-12-20 10:00:00', ['cancelled_at' => '2026-12-10 10:00:00']],
+]);
+
+it('shows a dash for the rating of a finished event without reviews', function () {
+    $this->travelTo('2026-12-20 10:00:00');
+    $organizer = User::factory()->organizer()->create();
+    $event = showEvent($organizer);
+
+    $response = $this->actingAs($organizer)->get(route('manage.events.show', $event))->assertOk();
+
+    expect(showSummary($response)['Rata-rata rating'])->toBe('–');
+});
+
+it('shows every detail row of an onsite event', function () {
+    $organizer = User::factory()->organizer()->create();
+    $event = showEvent($organizer);
+
+    $response = $this->actingAs($organizer)
+        ->get(route('manage.events.show', $event))
+        ->assertOk()
+        ->assertSee('<a href="tel:+6281322221111">0813-2222-1111</a>', false)
+        ->assertSee('<time datetime="2026-12-15T23:59:00+07:00">', false)
+        ->assertSee('<time datetime="2026-12-17T16:00:00+07:00">', false)
+        ->assertSee('<time datetime="2026-12-24T16:00:00+07:00">', false);
+
+    expect(showDetails($response))->toBe([
+        'Kategori' => 'Seminar',
+        'Bentuk kegiatan' => 'Onsite',
+        'Terbuka untuk' => 'Warga kampus',
+        'Batas pendaftaran' => 'Selasa, 15 Desember 2026 23.59 WIB',
+        'Kontak panitia' => 'Rina Kusuma 0813-2222-1111',
+        'Masa ulasan' => '7 hari',
+        'Ulasan dibuka' => 'Kamis, 17 Desember 2026 16.00 WIB',
+        'Ulasan ditutup' => 'Kamis, 24 Desember 2026 16.00 WIB',
+    ]);
+});
+
+it('shows the online link only for online and hybrid events', function (string $format, ?string $location, bool $visible) {
+    $organizer = User::factory()->organizer()->create();
+    $url = $format === 'offline' ? null : 'https://meet.example.com/karier';
+    $event = showEvent($organizer, ['format' => $format, 'location' => $location, 'online_url' => $url]);
+
+    $response = $this->actingAs($organizer)->get(route('manage.events.show', $event))->assertOk();
+    $details = showDetails($response);
+
+    if ($visible) {
+        expect($details['Tautan online'])->toBe('https://meet.example.com/karier');
+        $response->assertSee('<a href="https://meet.example.com/karier" rel="noopener noreferrer" target="_blank" class="text-break">', false);
+    } else {
+        expect($details)->not->toHaveKey('Tautan online');
+    }
+})->with([
+    'onsite' => ['offline', 'Auditorium Utama', false],
+    'online' => ['online', null, true],
+    'hybrid' => ['hybrid', 'Auditorium Utama', true],
+]);
+
+it('returns 404 for an unknown event', function () {
+    $this->actingAs(User::factory()->organizer()->create())
+        ->get(route('manage.events.show', 999999))
+        ->assertNotFound();
+});

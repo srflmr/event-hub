@@ -59,4 +59,16 @@ class EventController extends Controller
             'activeFilterCount' => count(array_filter($filters, fn ($value) => $value !== null && $value !== '')),
         ]);
     }
+
+    /**
+     * Show the Ringkasan tab of Kelola kegiatan.
+     */
+    public function show(Event $event): View
+    {
+        Gate::authorize('view', $event);
+
+        $event = Event::withSummary()->with('organizer')->findOrFail($event->id);
+
+        return view('manage.events.show', ['event' => $event]);
+    }
 }
