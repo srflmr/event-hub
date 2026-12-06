@@ -19,6 +19,14 @@ function adminAccountUrl(string $route): string
 }
 
 /**
+ * Build an email as the account table renders it, with a <wbr> after every "@" and ".".
+ */
+function tableEmail(string $email): string
+{
+    return implode('<wbr>', preg_split('/(?<=[@.])/', $email)).'<wbr>';
+}
+
+/**
  * Build a valid create-account form submission.
  *
  * @return array<string, string>
@@ -83,7 +91,7 @@ it('lists every account with its role, type and status', function () {
         ->assertSee(['Aktif', 'Belum membuat kata sandi', 'Belum verifikasi email']);
 
     foreach ([$admin, $organizer, $student, $staff] as $account) {
-        $response->assertSee($account->name)->assertSee($account->email);
+        $response->assertSee($account->name)->assertSee(tableEmail($account->email), false);
     }
 
     $response->assertDontSee('UKM Fotografi (Anda)');
@@ -97,9 +105,9 @@ it('searches accounts by name and email', function (string $search) {
     $this->actingAs($admin)
         ->get(route('admin.accounts.index', ['search' => $search]))
         ->assertOk()
-        ->assertSee('budi.santoso@dummyuniversity.ac.id')
-        ->assertDontSee('rina.kusuma@dummyuniversity.ac.id')
-        ->assertDontSee('admin@dummyuniversity.ac.id');
+        ->assertSee(tableEmail('budi.santoso@dummyuniversity.ac.id'), false)
+        ->assertDontSee(tableEmail('rina.kusuma@dummyuniversity.ac.id'), false)
+        ->assertDontSee(tableEmail('admin@dummyuniversity.ac.id'), false);
 })->with(['name' => 'Budi', 'email' => 'budi.santoso@']);
 
 it('filters accounts by role', function () {
@@ -112,7 +120,7 @@ it('filters accounts by role', function () {
         ->assertOk()
         ->assertSee('Pusat Karier')
         ->assertDontSee('Budi Santoso')
-        ->assertDontSee('admin@dummyuniversity.ac.id');
+        ->assertDontSee(tableEmail('admin@dummyuniversity.ac.id'), false);
 });
 
 it('filters accounts by participant type', function () {
@@ -125,7 +133,7 @@ it('filters accounts by participant type', function () {
         ->assertOk()
         ->assertSee('Rina Kusuma')
         ->assertDontSee('Budi Santoso')
-        ->assertDontSee('admin@dummyuniversity.ac.id');
+        ->assertDontSee(tableEmail('admin@dummyuniversity.ac.id'), false);
 });
 
 it('rejects an unknown filter value', function (string $field) {
@@ -319,6 +327,14 @@ it('offers the rename action only on organizer rows', function () {
         ->assertDontSee('href="'.route('admin.accounts.edit', $admin).'"', false)
         ->assertDontSee('href="'.route('admin.accounts.edit', $otherAdmin).'"', false)
         ->assertDontSee('href="'.route('admin.accounts.edit', $participant).'"', false);
+});
+
+it('lets long emails wrap only after the at sign and dots', function () {
+    $this->blade('<x-email-address address="ukm.foto@dummyuniversity.ac.id" />')
+        ->assertSee('ukm.<wbr>foto@<wbr>dummyuniversity.<wbr>ac.<wbr>id<wbr>', false);
+
+    $this->blade('<x-email-address :address="$address" />', ['address' => '<b>ukm</b>@dummyuniversity.ac.id'])
+        ->assertDontSee('<b>', false);
 });
 
 it('builds the account-created email and keeps the token out of the database copy', function () {

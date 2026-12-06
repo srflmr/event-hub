@@ -137,7 +137,7 @@
                     @foreach ($users as $account)
                         <tr>
                             <td class="eh-table-title">{{ $account->name }}@if ($account->is(auth()->user())) (Anda)@endif</td>
-                            <td class="eh-table-subtitle small text-break">{{ $account->email }}</td>
+                            <td class="eh-table-subtitle small"><x-email-address :address="$account->email" /></td>
                             <td data-label="Peran">{{ $account->role_label }}</td>
                             <td data-label="Jenis peserta">{{ $account->participant_type_label ?? '–' }}</td>
                             <td data-label="Status">
