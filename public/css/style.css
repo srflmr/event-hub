@@ -251,8 +251,40 @@ h4, .h4, h5, .h5, h6, .h6 {
     --bs-btn-close-focus-shadow: 0 0 0 .25rem var(--bs-focus-ring-color);
 }
 
+/* Pagination from the mockup: separate 36px squares with a 4px gap */
 .pagination {
     --bs-pagination-focus-box-shadow: 0 0 0 .25rem var(--bs-focus-ring-color);
+    --bs-pagination-color: var(--eh-teks-utama);
+    --bs-pagination-bg: var(--eh-latar-permukaan);
+    --bs-pagination-border-color: var(--eh-garis-default);
+    --bs-pagination-hover-color: var(--eh-teks-utama);
+    --bs-pagination-hover-bg: var(--eh-latar-papan);
+    --bs-pagination-hover-border-color: var(--eh-garis-default);
+    --bs-pagination-active-bg: var(--eh-aksi-utama);
+    --bs-pagination-active-border-color: var(--eh-aksi-utama);
+    --bs-pagination-disabled-color: var(--eh-teks-utama);
+    --bs-pagination-disabled-bg: var(--eh-latar-permukaan);
+    --bs-pagination-disabled-border-color: var(--eh-garis-default);
+    --bs-pagination-font-size: .875rem;
+    flex-wrap: wrap;
+    gap: .25rem;
+    margin-bottom: 0;
+}
+
+.pagination .page-item .page-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.25rem;
+    height: 2.25rem;
+    padding: 0 .5rem;
+    margin-left: 0;
+    border-radius: var(--bs-border-radius);
+    font-weight: 600;
+}
+
+.pagination .page-item.disabled .page-link {
+    opacity: .5;
 }
 
 /* Bootstrap sets outline: 0 on these; the design asks for a visible outline */
@@ -359,12 +391,14 @@ h4, .h4, h5, .h5, h6, .h6 {
     --eh-center-max-width: 44rem;
 }
 
-.eh-main-center .card-body {
+.eh-main-center .card-body,
+.eh-column-narrow .card-body {
     padding: 1.5rem;
 }
 
 @media (min-width: 576px) {
-    .eh-main-center .card-body {
+    .eh-main-center .card-body,
+    .eh-column-narrow .card-body {
         padding: 2rem;
     }
 }
@@ -406,5 +440,343 @@ h4, .h4, h5, .h5, h6, .h6 {
         --bs-btn-padding-x: .375rem;
         min-width: 4.75rem;
         white-space: nowrap;
+    }
+}
+
+/* Small buttons from the mockup: 14px text, 4px by 12px padding, 8px radius */
+.btn-sm {
+    --bs-btn-padding-y: .25rem;
+    --bs-btn-padding-x: .75rem;
+    --bs-btn-font-size: .875rem;
+    --bs-btn-border-radius: var(--bs-border-radius);
+}
+
+/* Status labels from the mockup: 13px semibold on a tinted background */
+.eh-status {
+    display: inline-block;
+    padding: .125rem .5rem;
+    border-radius: var(--eh-radius-kecil);
+    font-size: .8125rem;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.eh-status-sukses {
+    background-color: var(--eh-status-sukses-latar);
+    color: var(--eh-status-sukses-teks);
+}
+
+.eh-status-peringatan {
+    background-color: var(--eh-status-peringatan-latar);
+    color: var(--eh-status-peringatan-teks);
+}
+
+.eh-status-galat {
+    background-color: var(--eh-status-galat-latar);
+    color: var(--eh-status-galat-teks);
+}
+
+.eh-status-info {
+    background-color: var(--eh-status-info-latar);
+    color: var(--eh-status-info-teks);
+}
+
+.eh-status-netral {
+    background-color: var(--eh-status-netral-latar);
+    color: var(--eh-status-netral-teks);
+}
+
+/* A centred 30rem column that starts at the top, for single-card pages
+   that are not account pages (account pages also centre vertically) */
+.eh-column-narrow {
+    max-width: 30rem;
+    margin-inline: auto;
+}
+
+.breadcrumb {
+    --bs-breadcrumb-divider-color: var(--eh-teks-sekunder);
+    --bs-breadcrumb-item-active-color: var(--eh-teks-utama);
+    font-size: .875rem;
+}
+
+.breadcrumb a {
+    text-decoration: none;
+}
+
+.breadcrumb a:hover {
+    text-decoration: underline;
+}
+
+/* Form rows: fields stack on small screens. Labels share one top line,
+   so an error under one field never shifts the others. */
+.eh-form-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: .75rem;
+}
+
+.eh-form-row > * {
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
+@media (min-width: 992px) {
+    .eh-form-row-lg > * {
+        flex: 1 1 0;
+    }
+
+    .eh-form-row-lg > .eh-form-row-action {
+        flex: 0 0 auto;
+    }
+}
+
+/* Radios sit in the middle of a box as tall as a text field */
+.eh-radio-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 1.5rem;
+    min-height: 2.75rem;
+}
+
+/* Filter forms: a <details> panel on phones, as in the P1 phone mockup.
+   From 576px the summary is hidden and the fields always show. Browsers
+   without ::details-content keep the summary, so the panel still opens. */
+.eh-filter > summary {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .75rem 1rem;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+}
+
+.eh-filter > summary::-webkit-details-marker {
+    display: none;
+}
+
+.eh-filter > summary .bi {
+    transition: transform .15s ease-in-out;
+}
+
+.eh-filter[open] > summary .bi {
+    transform: rotate(90deg);
+}
+
+.eh-filter-body {
+    padding: 0 1rem 1rem;
+}
+
+.eh-filter-buttons {
+    display: flex;
+    gap: .5rem;
+}
+
+.eh-filter-buttons > .btn {
+    flex: 1 1 0;
+}
+
+@media (min-width: 576px) {
+    @supports selector(::details-content) {
+        .eh-filter > summary {
+            display: none;
+        }
+
+        .eh-filter::details-content {
+            content-visibility: visible;
+        }
+
+        .eh-filter-body {
+            padding-top: 1rem;
+        }
+    }
+
+    .eh-form-row > .eh-filter-search {
+        flex: 1 1 100%;
+    }
+
+    .eh-form-row > .eh-filter-select {
+        flex: 1 1 10rem;
+    }
+
+    .eh-form-row > .eh-filter-submit {
+        flex: 0 0 auto;
+    }
+
+    .eh-filter-buttons > .btn {
+        flex: 0 0 auto;
+    }
+}
+
+/* From 992px the filters sit on one line; on wide screens they reach the
+   widths from the mockup */
+@media (min-width: 992px) {
+    .eh-form-row > .eh-filter-search {
+        flex: 1 1 15rem;
+        max-width: 26.25rem;
+    }
+
+    .eh-form-row > .eh-filter-select {
+        flex: 0 1 15rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .eh-filter > summary .bi {
+        transition: none;
+    }
+}
+
+/* Data tables: a bordered card from 992px. Below 992px (phones and tablets)
+   every row becomes its own card, as in the P7 phone mockup. */
+.eh-table-card {
+    overflow-x: auto;
+    /* overflow-x: auto also makes the y axis scrollable, and the table can be
+       a fraction of a pixel taller than the card, which drew a vertical
+       scrollbar on Windows */
+    overflow-y: hidden;
+    background-color: var(--eh-latar-permukaan);
+    border: 1px solid var(--eh-garis-default);
+    border-radius: var(--eh-radius-kartu);
+}
+
+.eh-table {
+    --bs-table-bg: var(--eh-latar-permukaan);
+    --bs-table-border-color: var(--eh-garis-default);
+    margin-bottom: 0;
+}
+
+.eh-table > thead > tr > th {
+    padding: .5rem .75rem;
+    background-color: var(--eh-latar-papan);
+    color: var(--eh-teks-sekunder);
+    font-size: .875rem;
+    font-weight: 600;
+    line-height: 1.45;
+    white-space: nowrap;
+}
+
+.eh-table > tbody > tr > td {
+    padding: .75rem;
+    vertical-align: middle;
+}
+
+.eh-table > tbody > tr:last-child > td {
+    border-bottom-width: 0;
+}
+
+.eh-table-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.eh-table-actions .btn {
+    white-space: nowrap;
+}
+
+/* From 1200px the action buttons stay on one line, as in the mockup */
+@media (min-width: 1200px) {
+    .eh-table-actions {
+        flex-wrap: nowrap;
+    }
+}
+
+/* Long emails wrap only where x-email-address allows it (after "@" and ".") */
+.eh-table-subtitle {
+    overflow-wrap: break-word;
+}
+
+@media (max-width: 991.98px) {
+    .eh-table-card {
+        overflow: visible;
+        background-color: transparent;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .eh-table {
+        --bs-table-bg: transparent;
+    }
+
+    /* Headers stay in the markup for screen readers; each cell shows its label */
+    .eh-table > thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .eh-table,
+    .eh-table > tbody,
+    .eh-table > tbody > tr > td {
+        display: block;
+    }
+
+    .eh-table > tbody > tr {
+        display: flex;
+        flex-direction: column;
+        gap: .75rem;
+        padding: 1rem;
+        background-color: var(--eh-latar-permukaan);
+        border: 1px solid var(--eh-garis-default);
+        border-radius: var(--eh-radius-kartu);
+    }
+
+    .eh-table > tbody > tr + tr {
+        margin-top: 1rem;
+    }
+
+    .eh-table > tbody > tr > td {
+        padding: 0;
+        border-bottom-width: 0;
+    }
+
+    .eh-table > tbody > tr > td[data-label] {
+        display: grid;
+        grid-template-columns: 5.5rem 1fr;
+        column-gap: .75rem;
+        align-items: center;
+        justify-items: start;
+    }
+
+    .eh-table > tbody > tr > td[data-label]::before {
+        content: attr(data-label);
+        color: var(--eh-teks-sekunder);
+        font-size: .875rem;
+        font-weight: 600;
+        line-height: 1.45;
+    }
+
+    .eh-table > tbody > tr > td:has(> .eh-table-empty) {
+        display: none;
+    }
+
+    .eh-table-title {
+        font-weight: 600;
+    }
+
+    /* The subtitle sits 2px under the title, as in the mockup */
+    .eh-table-subtitle {
+        margin-top: -.625rem;
+        color: var(--eh-teks-sekunder);
+    }
+
+    /* Long status labels wrap inside the card on narrow phones */
+    .eh-table .eh-status {
+        white-space: normal;
+    }
+
+    .eh-table-actions {
+        flex-direction: column;
+    }
+
+    .eh-table-actions .btn {
+        width: 100%;
     }
 }

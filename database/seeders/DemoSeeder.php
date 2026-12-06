@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DemoSeeder extends Seeder
 {
@@ -54,6 +55,14 @@ class DemoSeeder extends Seeder
             'name' => 'Pusat Karier',
             'email' => 'karier@dummyuniversity.ac.id',
         ]));
+
+        // Made by the admin but no password set yet, so Kelola akun shows
+        // the "Belum membuat kata sandi" status in the demo.
+        User::factory()->organizer()->unverified()->create([
+            'name' => 'UKM Fotografi',
+            'email' => 'ukm.fotografi@dummyuniversity.ac.id',
+            'password' => Str::random(64),
+        ]);
 
         $budi = User::factory()->student()->create($account([
             'name' => 'Budi Santoso',
