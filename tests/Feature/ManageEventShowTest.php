@@ -5,6 +5,7 @@ use App\Models\Registration;
 use App\Models\Review;
 use App\Models\User;
 use App\Models\WalkInAttendee;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 
 /**
@@ -215,6 +216,56 @@ it('shows the online link only for online and hybrid events', function (string $
     'online' => ['online', null, true],
     'hybrid' => ['hybrid', 'Auditorium Utama', true],
 ]);
+
+it('shows the description and the requirements with their line breaks, escaped', function () {
+    $organizer = User::factory()->organizer()->create();
+    $event = showEvent($organizer, [
+        'description' => "Baris pertama\nBaris <b>kedua</b>",
+        'requirements' => "Membawa laptop\nMengisi daftar hadir",
+    ]);
+
+    $this->actingAs($organizer)
+        ->get(route('manage.events.show', $event))
+        ->assertOk()
+        ->assertSee('<h2 id="event-description-title" class="h5 mb-3">Deskripsi</h2>', false)
+        ->assertSee('<p class="eh-text-lines">Baris pertama'."\n".'Baris &lt;b&gt;kedua&lt;/b&gt;</p>', false)
+        ->assertSee('<h3 class="h6 fw-semibold mb-2">Syarat peserta</h3>', false)
+        ->assertSee('<p class="eh-text-lines mb-0">Membawa laptop'."\n".'Mengisi daftar hadir</p>', false);
+});
+
+it('leaves out Syarat peserta when the event has no requirements', function () {
+    $organizer = User::factory()->organizer()->create();
+    $event = showEvent($organizer, ['description' => 'Seminar tentang karier.', 'requirements' => null]);
+
+    $this->actingAs($organizer)
+        ->get(route('manage.events.show', $event))
+        ->assertOk()
+        ->assertSee('<p class="eh-text-lines mb-0">Seminar tentang karier.</p>', false)
+        ->assertDontSee('Syarat peserta');
+});
+
+it('shows the poster of the event', function () {
+    $organizer = User::factory()->organizer()->create();
+    $event = showEvent($organizer, ['poster' => 'posters/seminar.jpg']);
+
+    $this->actingAs($organizer)
+        ->get(route('manage.events.show', $event))
+        ->assertOk()
+        ->assertSee('<h2 id="event-poster-title" class="h5 mb-3">Poster</h2>', false)
+        ->assertSee('<img src="'.Storage::url('posters/seminar.jpg').'" alt="Poster Seminar Karier Digital" width="400" height="500"', false)
+        ->assertDontSee('Kegiatan ini belum punya poster.');
+});
+
+it('says when the event has no poster', function () {
+    $organizer = User::factory()->organizer()->create();
+    $event = showEvent($organizer, ['poster' => null]);
+
+    $this->actingAs($organizer)
+        ->get(route('manage.events.show', $event))
+        ->assertOk()
+        ->assertSee('<p class="text-body-secondary mb-0">Kegiatan ini belum punya poster.</p>', false)
+        ->assertDontSee('class="eh-poster-full"', false);
+});
 
 it('returns 404 for an unknown event', function () {
     $this->actingAs(User::factory()->organizer()->create())

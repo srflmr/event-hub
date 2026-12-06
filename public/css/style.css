@@ -958,8 +958,21 @@ h4, .h4, h5, .h5, h6, .h6 {
     color: var(--eh-aksi-utama);
 }
 
-.eh-detail-card {
-    max-width: 47.5rem;
+/* Multi-line text such as a description: escaped, with its line breaks kept */
+.eh-text-lines {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Full poster in a side card, cropped to the 4:5 poster ratio */
+.eh-poster-full {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border: 1px solid var(--eh-garis-default);
+    border-radius: var(--eh-radius-kontrol);
 }
 
 /* Info rows (Baris info): a 10rem term column on wider screens; on phones
@@ -994,26 +1007,17 @@ h4, .h4, h5, .h5, h6, .h6 {
     }
 }
 
-/* Long forms (P13): one 760px column of cards */
-.eh-form-column {
-    max-width: 47.5rem;
+/* Long forms (P13): the side column with the poster and the save button
+   stays in view while the sections scroll */
+@media (min-width: 992px) {
+    .eh-form-aside {
+        position: sticky;
+        top: 5.5rem;
+    }
 }
 
 .eh-field-narrow {
     max-width: 12.5rem;
-}
-
-/* Save above Back, full width, on phones; side by side from 576px */
-.eh-form-actions {
-    display: flex;
-    flex-direction: column;
-    gap: .5rem;
-}
-
-@media (min-width: 576px) {
-    .eh-form-actions {
-        flex-direction: row;
-    }
 }
 
 /* Upload area (Unggah berkas): a transparent file input covers the dashed
