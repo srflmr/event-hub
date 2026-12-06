@@ -315,6 +315,46 @@ h4, .h4, h5, .h5, h6, .h6 {
     color: var(--eh-aksi-utama);
 }
 
+/* Search field with a leading icon: navbar from 992px, Beranda below it */
+.eh-search-field {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.eh-search-field > .bi {
+    position: absolute;
+    top: 50%;
+    left: .875rem;
+    transform: translateY(-50%);
+    color: var(--eh-teks-sekunder);
+    pointer-events: none;
+}
+
+.eh-search-field > .form-control {
+    padding-left: 2.5rem;
+}
+
+.eh-navbar-search {
+    flex: 0 1 24rem;
+    margin-right: 1rem;
+}
+
+.eh-navbar-search .form-control {
+    padding-block: .375rem;
+    background-color: var(--eh-latar-papan);
+    border-color: var(--eh-latar-papan);
+}
+
+.eh-navbar-search .form-control:focus {
+    background-color: var(--eh-latar-permukaan);
+}
+
+.eh-search-row {
+    display: flex;
+    gap: .5rem;
+}
+
 /* Buttons from the mockup: 16px semibold with 8px by 16px padding, and 50%
    opacity when disabled. This rule stays above .eh-navbar-btn and .btn-sm
    so their own padding and font size still win. */
@@ -613,6 +653,13 @@ h4, .h4, h5, .h5, h6, .h6 {
     flex: 1 1 0;
 }
 
+/* The submit button lines up with the bottom of the fields instead of
+   sitting under an empty label, so when it wraps to its own line it keeps
+   the normal row gap */
+.eh-form-row > .eh-filter-submit {
+    align-self: flex-end;
+}
+
 @media (min-width: 576px) {
     @supports selector(::details-content) {
         .eh-filter > summary {
@@ -684,6 +731,13 @@ h4, .h4, h5, .h5, h6, .h6 {
 @media (min-width: 992px) and (max-width: 1199.98px) {
     .eh-form-row.eh-filter-wide:has(> .eh-filter-select ~ .eh-filter-select ~ .eh-filter-select) > .eh-filter-search {
         flex-basis: 100%;
+    }
+}
+
+/* Beranda filters have no search field, so the selects share the row */
+@media (min-width: 576px) {
+    .eh-form-row.eh-filter-fill > .eh-filter-select {
+        flex: 1 1 auto;
     }
 }
 
@@ -1047,6 +1101,241 @@ h4, .h4, h5, .h5, h6, .h6 {
         grid-template-columns: 1fr;
         gap: .125rem;
     }
+}
+
+/* Event cards: 1, 2, 4 and 6 columns (the last from 1920px) */
+@media (min-width: 1920px) {
+    .eh-event-grid > * {
+        flex: 0 0 auto;
+        width: calc(100% / 6);
+    }
+}
+
+.eh-event-card {
+    overflow: hidden;
+}
+
+/* The title link covers the card, so the card shows its focus */
+.eh-event-card:focus-within {
+    outline: 3px solid var(--eh-garis-fokus);
+    outline-offset: 2px;
+}
+
+.eh-event-card .stretched-link:focus-visible {
+    outline: 0;
+}
+
+.eh-event-poster {
+    position: relative;
+}
+
+.eh-event-poster > img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+}
+
+.eh-event-card .eh-event-poster > img {
+    border-bottom: 1px solid var(--eh-garis-default);
+}
+
+.eh-date-block {
+    position: absolute;
+    top: .625rem;
+    left: .625rem;
+    display: flex;
+    flex-direction: column;
+    min-width: 2.75rem;
+    overflow: hidden;
+    border: 1px solid var(--eh-garis-default);
+    border-radius: var(--eh-radius-kecil);
+    background-color: var(--eh-latar-permukaan);
+    text-align: center;
+    line-height: 1.15;
+}
+
+.eh-date-block-month {
+    padding: .125rem .5rem;
+    background-color: var(--eh-aksen-tanggal);
+    color: var(--eh-teks-di-utama);
+    font-size: .75rem;
+    font-weight: 600;
+}
+
+.eh-date-block-day {
+    padding: .125rem .5rem .25rem;
+    color: var(--eh-teks-utama);
+    font-size: 1.375rem;
+    font-weight: 800;
+}
+
+.eh-date-block-lg {
+    top: 1rem;
+    left: 1rem;
+    min-width: 3.75rem;
+}
+
+.eh-date-block-lg .eh-date-block-month {
+    font-size: .875rem;
+}
+
+.eh-date-block-lg .eh-date-block-day {
+    font-size: 1.875rem;
+}
+
+.eh-event-card .card-body {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    padding: 1rem;
+}
+
+.eh-event-title {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.eh-event-title a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.eh-event-facts {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--eh-teks-sekunder);
+    font-size: .875rem;
+}
+
+.eh-event-facts li {
+    display: flex;
+    gap: .5rem;
+}
+
+.eh-event-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .25rem .75rem;
+    margin-top: auto;
+    padding-top: .75rem;
+    border-top: 1px dashed var(--eh-garis-default);
+    color: var(--eh-teks-sekunder);
+    font-size: .8125rem;
+}
+
+/* margin-left: auto keeps the seat text on the right when a long organizer
+   name pushes it onto its own line, so cards in a row stay even */
+.eh-seats {
+    margin-left: auto;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.eh-seats-tersedia {
+    color: var(--eh-kuota-tersedia);
+}
+
+.eh-seats-menipis {
+    color: var(--eh-kuota-menipis);
+}
+
+.eh-seats-penuh {
+    color: var(--eh-kuota-penuh);
+}
+
+/* Detail page: one column below 992px in the phone order; from 992px the
+   poster takes the left column */
+.eh-event-detail {
+    display: grid;
+    gap: 1rem;
+    grid-template-areas:
+        "head"
+        "action"
+        "poster"
+        "info"
+        "desc";
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.eh-detail-head {
+    grid-area: head;
+}
+
+.eh-detail-action {
+    grid-area: action;
+}
+
+.eh-detail-poster {
+    grid-area: poster;
+}
+
+.eh-detail-info {
+    grid-area: info;
+}
+
+.eh-detail-desc {
+    grid-area: desc;
+}
+
+@media (min-width: 992px) {
+    .eh-event-detail {
+        column-gap: 1.5rem;
+        grid-template-areas:
+            "poster head"
+            "poster info"
+            "poster desc";
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        grid-template-rows: auto auto 1fr;
+    }
+
+    .eh-detail-poster,
+    .eh-detail-desc {
+        align-self: start;
+    }
+}
+
+.eh-detail-poster > img {
+    border: 1px solid var(--eh-garis-default);
+    border-radius: var(--eh-radius-kartu);
+}
+
+.eh-quota-bar {
+    max-width: 15rem;
+    height: .375rem;
+    margin-top: .375rem;
+    overflow: hidden;
+    border-radius: var(--eh-radius-pil);
+    background-color: var(--eh-latar-track);
+}
+
+.eh-quota-bar > span {
+    display: block;
+    height: 100%;
+    background-color: var(--eh-aksi-utama);
+}
+
+/* From 992px the action block sits in the info card under a dashed line */
+.eh-event-action-inline {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px dashed var(--eh-garis-default);
+}
+
+.eh-event-action .alert {
+    margin-bottom: 0;
 }
 
 /* Long forms (P13): the side column with the poster and the save button

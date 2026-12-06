@@ -99,10 +99,12 @@
                     </div>
 
                     <div class="eh-filter-submit">
-                        <span class="form-label d-none d-sm-block" aria-hidden="true">&nbsp;</span>
                         <div class="eh-filter-buttons">
                             <button type="submit" class="btn btn-primary">Terapkan</button>
                             <a class="btn btn-outline-primary d-sm-none" href="{{ route('admin.accounts.index') }}">Hapus filter</a>
+                            @if ($activeFilterCount > 0)
+                                <a class="btn btn-link d-none d-sm-inline-block" href="{{ route('admin.accounts.index') }}">Hapus filter</a>
+                            @endif
                         </div>
                     </div>
                 </div>

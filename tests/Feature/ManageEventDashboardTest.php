@@ -498,3 +498,19 @@ it('loads the admin list without lazy loading', function () {
         ->get(route('manage.events.index'))
         ->assertOk();
 });
+
+it('shows the wide-screen clear-filters link only when a filter is active', function (string $state, array $query, bool $shown) {
+    $user = User::factory()->{$state}()->create();
+    dashboardEvent($state === 'organizer' ? $user : User::factory()->organizer()->create(), 'upcoming');
+
+    $link = '<a class="btn btn-link d-none d-sm-inline-block" href="'.route('manage.events.index').'">Hapus filter</a>';
+    $response = $this->actingAs($user)->get(route('manage.events.index', $query))->assertOk();
+
+    $shown ? $response->assertSee($link, false) : $response->assertDontSee($link, false);
+})->with([
+    'organizer without filters' => ['organizer', [], false],
+    'organizer with a search' => ['organizer', ['search' => 'Seminar'], true],
+    'organizer with a status' => ['organizer', ['status' => 'upcoming'], true],
+    'admin without filters' => ['admin', [], false],
+    'admin with a category' => ['admin', ['category' => 'seminar'], true],
+]);

@@ -44,6 +44,27 @@ final class IndonesianDate
     }
 
     /**
+     * Month of the date block on posters: "Des".
+     */
+    public static function shortMonth(CarbonInterface $date): string
+    {
+        return $date->copy()->locale('id')->translatedFormat('M');
+    }
+
+    /**
+     * Cards and the detail page: "13.00–16.00 WIB" on one day, otherwise
+     * "13.00 WIB sampai 17 Des 2026 12.00 WIB".
+     */
+    public static function timeRange(CarbonInterface $start, CarbonInterface $end): string
+    {
+        if ($start->isSameDay($end)) {
+            return $start->format('H.i').'–'.$end->format('H.i').' WIB';
+        }
+
+        return self::time($start).' sampai '.self::short($end).' '.self::time($end);
+    }
+
+    /**
      * "Sabtu, 5 Desember 2026 08.00–20.00 WIB" on one day, otherwise
      * "Sabtu, 5 Desember 2026 08.00 WIB sampai Minggu, 6 Desember 2026 12.00 WIB".
      */

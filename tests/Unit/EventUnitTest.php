@@ -121,3 +121,40 @@ it('explains which management actions are not available', function (string $now,
     'cancelled without registrations' => ['2026-12-10 10:00:00', '2026-12-09 10:00:00', false, 'Kegiatan sudah dibatalkan, jadi tidak bisa diubah atau dibatalkan lagi.'],
     'cancelled with registrations' => ['2026-12-10 10:00:00', '2026-12-09 10:00:00', true, 'Kegiatan sudah dibatalkan, jadi tidak bisa diubah atau dibatalkan lagi. Kegiatan yang punya pendaftar juga tidak bisa dihapus.'],
 ]);
+
+it('knows whether registration is open', function (string $now, ?string $cancelledAt, string $closesAt, bool $open) {
+    Carbon::setTestNow($now);
+
+    expect(unitEvent(['cancelled_at' => $cancelledAt, 'registration_closes_at' => $closesAt])->registrationOpen())->toBe($open);
+})->with([
+    'before the deadline' => ['2026-12-10 10:00:00', null, '2026-12-15 23:59:00', true],
+    'at the deadline' => ['2026-12-15 23:59:00', null, '2026-12-15 23:59:00', false],
+    'after the deadline' => ['2026-12-16 08:00:00', null, '2026-12-15 23:59:00', false],
+    'deadline after the start' => ['2026-12-16 13:00:00', null, '2026-12-16 15:00:00', false],
+    'cancelled' => ['2026-12-10 10:00:00', '2026-12-09 10:00:00', '2026-12-15 23:59:00', false],
+]);
+
+it('summarizes the seats of an event card', function (string $now, ?string $cancelledAt, int $registered, int $waitlisted, ?array $summary) {
+    Carbon::setTestNow($now);
+
+    $event = unitEvent([
+        'cancelled_at' => $cancelledAt,
+        'registration_closes_at' => '2026-12-15 23:59:00',
+        'quota' => 20,
+        'registered_count' => $registered,
+        'waitlisted_count' => $waitlisted,
+    ]);
+
+    expect($event->seatSummary())->toBe($summary);
+})->with([
+    'plenty left' => ['2026-12-10 10:00:00', null, 4, 0, ['text' => '16 kursi tersisa', 'tone' => 'tersedia']],
+    '6 left' => ['2026-12-10 10:00:00', null, 14, 0, ['text' => '6 kursi tersisa', 'tone' => 'tersedia']],
+    '5 left' => ['2026-12-10 10:00:00', null, 15, 0, ['text' => '5 kursi tersisa', 'tone' => 'menipis']],
+    '1 left' => ['2026-12-10 10:00:00', null, 19, 2, ['text' => '1 kursi tersisa', 'tone' => 'menipis']],
+    'full' => ['2026-12-10 10:00:00', null, 20, 0, ['text' => 'Penuh', 'tone' => 'penuh']],
+    'full with a waitlist' => ['2026-12-10 10:00:00', null, 20, 3, ['text' => 'Penuh, antrean 3', 'tone' => 'penuh']],
+    'registration closed' => ['2026-12-16 08:00:00', null, 4, 0, ['text' => 'Pendaftaran ditutup', 'tone' => 'ditutup']],
+    'ongoing' => ['2026-12-16 14:00:00', null, 4, 0, null],
+    'finished' => ['2026-12-17 10:00:00', null, 4, 0, null],
+    'cancelled' => ['2026-12-10 10:00:00', '2026-12-09 10:00:00', 4, 0, null],
+]);

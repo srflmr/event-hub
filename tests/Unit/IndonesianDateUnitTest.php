@@ -33,3 +33,26 @@ it('formats a range over two days with "sampai"', function () {
     expect(IndonesianDate::range($start, $end))
         ->toBe('Sabtu, 5 Desember 2026 08.00 WIB sampai Minggu, 6 Desember 2026 12.00 WIB');
 });
+
+it('formats a time range on one day with an en dash', function () {
+    $start = Carbon::create(2026, 12, 16, 13, 0);
+    $end = Carbon::create(2026, 12, 16, 16, 0);
+
+    expect(IndonesianDate::timeRange($start, $end))->toBe('13.00–16.00 WIB');
+});
+
+it('formats a time range over two days with the end date', function () {
+    $start = Carbon::create(2026, 12, 16, 13, 0);
+    $end = Carbon::create(2026, 12, 17, 12, 0);
+
+    expect(IndonesianDate::timeRange($start, $end))->toBe('13.00 WIB sampai 17 Des 2026 12.00 WIB');
+});
+
+it('formats the short month of the date block', function (int $month, string $label) {
+    expect(IndonesianDate::shortMonth(Carbon::create(2026, $month, 16)))->toBe($label);
+})->with([
+    [1, 'Jan'],
+    [5, 'Mei'],
+    [8, 'Agt'],
+    [12, 'Des'],
+]);

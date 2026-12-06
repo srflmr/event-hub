@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'title',
@@ -259,6 +260,61 @@ class Event extends Model
         return Attribute::make(
             get: fn (): string => 'tel:'.$this->contact_phone,
         );
+    }
+
+    /**
+     * Get the poster URL, or the default poster when none was uploaded.
+     */
+    protected function posterUrl(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => $this->poster
+                ? Storage::disk('public')->url($this->poster)
+                : asset('images/poster-default.svg'),
+        );
+    }
+
+    /**
+     * Whether participants can still register: not cancelled, before the
+     * registration deadline and before the start.
+     */
+    public function registrationOpen(): bool
+    {
+        $now = Carbon::now();
+
+        return $this->cancelled_at === null
+            && $now->lt($this->registration_closes_at)
+            && $now->lt($this->starts_at);
+    }
+
+    /**
+     * Get the seat text of an event card with its tone, or null once the
+     * event has started or was cancelled.
+     *
+     * Reads registered_count and waitlisted_count, so load them first.
+     *
+     * @return array{text: string, tone: string}|null
+     */
+    public function seatSummary(): ?array
+    {
+        if ($this->status !== 'upcoming') {
+            return null;
+        }
+
+        if (! $this->registrationOpen()) {
+            return ['text' => 'Pendaftaran ditutup', 'tone' => 'ditutup'];
+        }
+
+        $registered = (int) $this->registered_count;
+        $waitlisted = (int) $this->waitlisted_count;
+
+        if ($registered >= $this->quota) {
+            return ['text' => 'Penuh'.($waitlisted > 0 ? ', antrean '.$waitlisted : ''), 'tone' => 'penuh'];
+        }
+
+        $left = $this->quota - $registered;
+
+        return ['text' => $left.' kursi tersisa', 'tone' => $left <= 5 ? 'menipis' : 'tersedia'];
     }
 
     /**
