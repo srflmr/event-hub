@@ -13,7 +13,7 @@ use Illuminate\Notifications\Notification;
 /**
  * N1: tells eligible participants about a new event.
  *
- * The action points to Beranda until feature/event-browsing adds the public detail page.
+ * The action points to Beranda until the public event page exists.
  */
 class EventPublished extends Notification implements ShouldQueue
 {

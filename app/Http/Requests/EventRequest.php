@@ -132,7 +132,7 @@ class EventRequest extends FormRequest
             $data['location'] = null;
         }
 
-        // The detailed audience comes in stage 7.
+        // The detailed audience fields are not built yet, so they stay empty.
         $data['target_faculty_id'] = null;
         $data['target_study_program_id'] = null;
         $data['target_batch_year'] = null;
