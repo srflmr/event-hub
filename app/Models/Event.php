@@ -159,7 +159,7 @@ class Event extends Model
         return Attribute::make(
             get: fn (): string => match ($this->status) {
                 'upcoming' => 'info',
-                'ongoing' => 'sukses',
+                'ongoing' => 'peringatan',
                 'finished', 'cancelled' => 'netral',
             },
         );

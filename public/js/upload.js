@@ -13,8 +13,18 @@ document.querySelectorAll('.eh-upload-input').forEach((input) => {
             return;
         }
 
-        const size = (file.size / 1024 / 1024).toLocaleString('id-ID', { maximumFractionDigits: 1 });
-        text.textContent = `${file.name} (${size} MB)`;
+        text.textContent = `${file.name} (${formatSize(file.size)})`;
         icon.className = 'bi bi-image';
     });
 });
+
+// Small files read better in KB: 8 KB instead of 0 MB.
+function formatSize(bytes) {
+    const mb = bytes / 1024 / 1024;
+
+    if (mb < 1) {
+        return `${Math.max(1, Math.round(bytes / 1024)).toLocaleString('id-ID')} KB`;
+    }
+
+    return `${mb.toLocaleString('id-ID', { maximumFractionDigits: 1 })} MB`;
+}

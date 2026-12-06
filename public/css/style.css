@@ -874,6 +874,11 @@ h4, .h4, h5, .h5, h6, .h6 {
 }
 
 /* Table date cells: date and time on two lines in tables, one line in cards */
+.eh-table .eh-date,
+.eh-table .eh-time {
+    white-space: nowrap;
+}
+
 @media (min-width: 992px) {
     .eh-table .eh-num {
         text-align: end;
@@ -932,6 +937,8 @@ h4, .h4, h5, .h5, h6, .h6 {
 .eh-tabs {
     display: flex;
     overflow-x: auto;
+    /* overflow-x: auto also makes the y axis scrollable, as in .eh-table-card */
+    overflow-y: hidden;
     border-bottom: 1px solid var(--eh-garis-default);
 }
 
