@@ -73,3 +73,13 @@ it('gives reviews only to attended registrations inside the review window', func
             ->and($review->created_at->lte($opensAt->copy()->addDays($event->review_period_days)))->toBeTrue();
     });
 });
+
+it('seeds enough upcoming events for a second page on Beranda', function () {
+    $upcoming = Event::query()->status('upcoming')
+        ->withCount(['registrations as registered_count' => fn ($query) => $query->where('status', 'registered')])
+        ->get();
+
+    expect($upcoming)->toHaveCount(15)
+        ->and($upcoming->filter(fn (Event $event) => ! $event->registrationOpen()))->toHaveCount(1)
+        ->and($upcoming->filter(fn (Event $event) => $event->seatSummary()['tone'] === 'menipis'))->toHaveCount(1);
+});

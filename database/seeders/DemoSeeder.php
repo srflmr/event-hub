@@ -162,6 +162,138 @@ class DemoSeeder extends Seeder
         ]);
         $this->register($webinar, [$agus, $andi]);
 
+        // More upcoming events, so Beranda has a second page.
+        $this->event($career, 2, 9, 4, [
+            'title' => 'Seminar Nasional Kewirausahaan Digital',
+            'description' => "Seminar bersama pelaku usaha rintisan tentang membangun bisnis digital dari nol.\nSesi tanya jawab dibuka di akhir acara.",
+            'category' => 'seminar',
+            'format' => 'hybrid',
+            'location' => 'Auditorium Utama',
+            'online_url' => 'https://meet.example.com/kewirausahaan-digital',
+            'quota' => 150,
+            'audience' => 'public',
+        ]);
+
+        // Five or fewer seats left.
+        $mentalHealth = $this->event($bem, 4, 13, 3, [
+            'title' => 'Seminar Kesehatan Mental Mahasiswa',
+            'description' => 'Diskusi bersama psikolog kampus tentang mengelola stres selama kuliah.',
+            'category' => 'seminar',
+            'format' => 'offline',
+            'location' => 'Aula Fakultas Ekonomi dan Bisnis',
+            'quota' => 7,
+            'audience' => 'students',
+        ]);
+        $this->register($mentalHealth, [$budi, $siti, $agus, $nadia]);
+
+        // Registration has closed, but the event has not started.
+        $motherDayPoster = $this->event($bem, 6, 9, 6, [
+            'title' => 'Lomba Desain Poster Hari Ibu',
+            'description' => 'Lomba desain poster digital untuk memperingati Hari Ibu. Karya dikirim dan dinilai secara daring.',
+            'category' => 'competition',
+            'format' => 'online',
+            'online_url' => 'https://meet.example.com/lomba-poster-hari-ibu',
+            'quota' => 40,
+            'audience' => 'campus',
+            'registration_closes_at' => now()->subDay(),
+        ]);
+        $this->register($motherDayPoster, [$nadia, $rina]);
+
+        $this->event($bem, 9, 7, 8, [
+            'title' => 'Bakti Sosial Mahasiswa',
+            'description' => 'Kegiatan bersih lingkungan dan pembagian sembako bersama warga sekitar kampus.',
+            'category' => 'other',
+            'format' => 'offline',
+            'location' => 'Balai Warga Kelurahan Sukamaju',
+            'quota' => 30,
+            'audience' => 'students',
+        ]);
+
+        $this->event($hmif, 12, 9, 4, [
+            'title' => 'Workshop UI/UX dengan Figma',
+            'description' => 'Praktik merancang tampilan aplikasi seluler, dari wireframe sampai prototipe interaktif di Figma.',
+            'category' => 'workshop',
+            'format' => 'offline',
+            'location' => 'Laboratorium Komputer 2',
+            'quota' => 25,
+            'audience' => 'campus',
+            'requirements' => "Membawa laptop.\nSudah membuat akun Figma.",
+        ]);
+
+        $this->event($bem, 16, 8, 6, [
+            'title' => 'Donor Darah Kampus',
+            'description' => 'Donor darah bekerja sama dengan Palang Merah Indonesia. Terbuka untuk warga kampus dan masyarakat umum.',
+            'category' => 'other',
+            'format' => 'offline',
+            'location' => 'Lobi Gedung A',
+            'quota' => 120,
+            'audience' => 'public',
+            'requirements' => 'Berusia 17 sampai 60 tahun dan dalam kondisi sehat.',
+        ]);
+
+        $this->event($career, 18, 8, 9, [
+            'title' => 'Lomba Karya Tulis Ilmiah',
+            'description' => 'Lomba karya tulis ilmiah bertema inovasi untuk pembangunan berkelanjutan. Presentasi final dilakukan secara daring.',
+            'category' => 'competition',
+            'format' => 'online',
+            'online_url' => 'https://meet.example.com/lomba-karya-tulis',
+            'quota' => 60,
+            'audience' => 'students',
+            'requirements' => 'Tim terdiri dari dua sampai tiga mahasiswa aktif.',
+        ]);
+
+        $this->event($hmif, 21, 19, 2, [
+            'title' => 'Kelas Git untuk Pemula',
+            'description' => 'Belajar dasar Git: commit, branch, merge, dan bekerja sama lewat GitHub.',
+            'category' => 'workshop',
+            'format' => 'online',
+            'online_url' => 'https://meet.example.com/kelas-git',
+            'quota' => 50,
+            'audience' => 'public',
+        ]);
+
+        $this->event($career, 24, 13, 3, [
+            'title' => 'Talkshow Wirausaha Muda',
+            'description' => 'Alumni yang sudah merintis usaha berbagi pengalaman jatuh bangun membangun bisnis.',
+            'category' => 'other',
+            'format' => 'hybrid',
+            'location' => 'Aula Fakultas Ekonomi dan Bisnis',
+            'online_url' => 'https://meet.example.com/talkshow-wirausaha',
+            'quota' => 80,
+            'audience' => 'public',
+        ]);
+
+        $this->event($career, 27, 10, 2, [
+            'title' => 'Seminar Karier: Menjadi Data Analyst',
+            'description' => 'Mengenal pekerjaan data analyst, keterampilan yang dibutuhkan, dan cara menyusun portofolio.',
+            'category' => 'seminar',
+            'format' => 'online',
+            'online_url' => 'https://meet.example.com/karier-data-analyst',
+            'quota' => 200,
+            'audience' => 'public',
+        ]);
+
+        $this->event($hmif, 30, 8, 8, [
+            'title' => 'Kompetisi Pemrograman Antarmahasiswa',
+            'description' => 'Kompetisi menyelesaikan soal algoritma secara beregu dalam lima jam.',
+            'category' => 'competition',
+            'format' => 'offline',
+            'location' => 'Laboratorium Komputer 1',
+            'quota' => 45,
+            'audience' => 'students',
+            'requirements' => 'Tim terdiri dari tiga mahasiswa dari program studi yang sama.',
+        ]);
+
+        $this->event($bem, 35, 13, 4, [
+            'title' => 'Pelatihan Pertolongan Pertama',
+            'description' => 'Pelatihan pertolongan pertama pada kecelakaan ringan dan resusitasi jantung paru.',
+            'category' => 'workshop',
+            'format' => 'offline',
+            'location' => 'Gedung A Lantai 3',
+            'quota' => 35,
+            'audience' => 'campus',
+        ]);
+
         // Past events.
         $securitySeminar = $this->event($hmif, -20, 9, 3, [
             'title' => 'Seminar Keamanan Siber',
