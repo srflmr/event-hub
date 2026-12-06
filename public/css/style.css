@@ -634,6 +634,10 @@ h4, .h4, h5, .h5, h6, .h6 {
    every row becomes its own card, as in the P7 phone mockup. */
 .eh-table-card {
     overflow-x: auto;
+    /* overflow-x: auto also makes the y axis scrollable, and the table can be
+       a fraction of a pixel taller than the card, which drew a vertical
+       scrollbar on Windows */
+    overflow-y: hidden;
     background-color: var(--eh-latar-permukaan);
     border: 1px solid var(--eh-garis-default);
     border-radius: var(--eh-radius-kartu);
@@ -688,7 +692,7 @@ h4, .h4, h5, .h5, h6, .h6 {
 
 @media (max-width: 991.98px) {
     .eh-table-card {
-        overflow-x: visible;
+        overflow: visible;
         background-color: transparent;
         border: 0;
         border-radius: 0;
