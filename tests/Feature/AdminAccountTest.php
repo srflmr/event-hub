@@ -98,7 +98,7 @@ it('lists every account with its role, type and status', function () {
 });
 
 it('searches accounts by name and email', function (string $search) {
-    $admin = User::factory()->admin()->create(['email' => 'admin@dummyuniversity.ac.id']);
+    $admin = User::factory()->admin()->create(['name' => 'Admin Kemahasiswaan', 'email' => 'admin@dummyuniversity.ac.id']);
     User::factory()->staff()->create(['name' => 'Budi Santoso', 'email' => 'budi.santoso@dummyuniversity.ac.id']);
     User::factory()->staff()->create(['name' => 'Rina Kusuma', 'email' => 'rina.kusuma@dummyuniversity.ac.id']);
 
