@@ -3,6 +3,14 @@
         <a class="navbar-brand" href="{{ route('home') }}">
             <i class="bi bi-calendar-event me-1" aria-hidden="true"></i>Event Hub
         </a>
+        <form method="GET" action="{{ route('home') }}" class="eh-navbar-search d-none d-lg-flex" role="search">
+            <div class="eh-search-field">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <label for="navbar-search" class="visually-hidden">Cari kegiatan</label>
+                <input id="navbar-search" class="form-control" type="search" name="search" maxlength="100"
+                    placeholder="Cari kegiatan" value="{{ request()->routeIs('home') ? request('search') : '' }}">
+            </div>
+        </form>
         <ul class="navbar-nav ms-auto align-items-center gap-2">
             @guest
                 @if (Route::has('login'))
