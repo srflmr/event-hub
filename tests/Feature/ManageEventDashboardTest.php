@@ -135,8 +135,10 @@ it('shows the figures of a finished event', function () {
         'Hadir' => '1',
         'Tanpa pendaftaran' => '2',
         'Rating' => '4,0',
-        'Aksi' => 'Kelola',
     ]);
+
+    $response->assertSee('<div class="eh-table-actions">', false)
+        ->assertSee('<a class="btn btn-sm btn-outline-primary" href="'.route('manage.events.show', $event).'">Kelola</a>', false);
 });
 
 it('shows dashes for figures of an event that has not started', function (string $status, string $label) {

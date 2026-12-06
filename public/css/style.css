@@ -678,6 +678,16 @@ h4, .h4, h5, .h5, h6, .h6 {
     white-space: nowrap;
 }
 
+/* Links in a table's first column: semibold like the mockup, underlined on hover */
+.eh-table-title a {
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.eh-table-title a:hover {
+    text-decoration: underline;
+}
+
 /* From 1200px the action buttons stay on one line, as in the mockup */
 @media (min-width: 1200px) {
     .eh-table-actions {
@@ -847,6 +857,19 @@ h4, .h4, h5, .h5, h6, .h6 {
     .eh-card-fit {
         width: fit-content;
         max-width: 100%;
+    }
+
+    .eh-card-fit .eh-form-row {
+        flex-wrap: nowrap;
+    }
+
+    .eh-card-fit .eh-form-row > .eh-filter-search {
+        flex: 0 0 26.25rem;
+        max-width: none;
+    }
+
+    .eh-card-fit .eh-form-row > .eh-filter-select {
+        flex: 0 0 16.25rem;
     }
 }
 

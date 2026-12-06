@@ -118,8 +118,10 @@
                             <td data-label="Hadir" class="eh-num">{{ $started ? $event->attended_count : '–' }}</td>
                             <td data-label="Tanpa pendaftaran" class="eh-num">{{ $started ? $event->walk_in_count : '–' }}</td>
                             <td data-label="Rating" class="eh-num">{{ $rating ?? '–' }}</td>
-                            <td data-label="Aksi">
-                                <a class="btn btn-sm btn-outline-primary" href="{{ route('manage.events.show', $event) }}">Kelola</a>
+                            <td>
+                                <div class="eh-table-actions">
+                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('manage.events.show', $event) }}">Kelola</a>
+                                </div>
                             </td>
                         </tr>
                     @endforeach
