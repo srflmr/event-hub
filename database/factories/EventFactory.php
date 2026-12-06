@@ -39,7 +39,7 @@ class EventFactory extends Factory
             ...$this->schedule(fake()->numberBetween(3, 30)),
             'quota' => fake()->numberBetween(20, 200),
             'contact_name' => fake()->name(),
-            'contact_phone' => '08'.fake()->numerify('##########'),
+            'contact_phone' => '+628'.fake()->numerify('#########'),
             'requirements' => fake()->optional()->sentence(),
             'audience' => fake()->randomElement(['public', 'campus', 'students']),
             'target_faculty_id' => null,

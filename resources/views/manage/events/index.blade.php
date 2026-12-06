@@ -1,0 +1,143 @@
+@extends('layout.default')
+
+@section('title', 'Kegiatan yang dikelola - Event Hub')
+
+@section('content')
+    <x-page-header title="Kegiatan yang dikelola" :subtitle="'Akun penyelenggara: '.auth()->user()->name">
+        @can('create', \App\Models\Event::class)
+            <x-slot:actions>
+                <a class="btn btn-primary" href="{{ route('manage.events.create') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Buat kegiatan</a>
+            </x-slot:actions>
+        @endcan
+    </x-page-header>
+
+    <section class="eh-summary mb-4" aria-label="Rekap kegiatan">
+        <div class="eh-summary-item">
+            <div class="eh-summary-label">Total kegiatan</div>
+            <div class="eh-summary-value">{{ $summary['events'] }}</div>
+        </div>
+        <div class="eh-summary-item">
+            <div class="eh-summary-label">Total pendaftar</div>
+            <div class="eh-summary-value">{{ $summary['registered'] }}</div>
+        </div>
+        <div class="eh-summary-item">
+            <div class="eh-summary-label">Total hadir</div>
+            <div class="eh-summary-value">{{ $summary['attended'] }}</div>
+        </div>
+        <div class="eh-summary-item">
+            <div class="eh-summary-label">Rata-rata rating</div>
+            <div class="eh-summary-value">{{ $summary['rating'] ? $summary['rating'].' / 5' : '–' }}</div>
+        </div>
+    </section>
+
+    <form method="GET" action="{{ route('manage.events.index') }}" class="card eh-card-fit mb-4" role="search"
+        aria-label="Cari kegiatan">
+        <details class="eh-filter" @if ($activeFilterCount > 0) open @endif>
+            <summary>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                <span>Cari dan filter</span>
+                @if ($activeFilterCount > 0)
+                    <span class="ms-auto small fw-normal text-body-secondary">{{ $activeFilterCount }} aktif</span>
+                @endif
+            </summary>
+
+            <div class="eh-filter-body">
+                <div class="eh-form-row">
+                    <div class="eh-filter-search">
+                        <x-form.label for="search">Cari</x-form.label>
+                        <x-form.input name="search" type="search" :value="$filters['search'] ?? ''" maxlength="100"
+                            placeholder="Judul kegiatan" />
+                        <x-form.error name="search" />
+                    </div>
+
+                    <div class="eh-filter-select">
+                        <x-form.label for="status">Status</x-form.label>
+                        <select id="status" name="status" @class(['form-select', 'is-invalid' => $errors->has('status')])>
+                            <option value="">Semua status</option>
+                            @foreach (['upcoming' => 'Akan datang', 'ongoing' => 'Berlangsung', 'finished' => 'Selesai', 'cancelled' => 'Dibatalkan'] as $value => $label)
+                                <option value="{{ $value }}" @selected(($filters['status'] ?? '') === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        <x-form.error name="status" />
+                    </div>
+
+                    <div class="eh-filter-submit">
+                        <span class="form-label d-none d-sm-block" aria-hidden="true">&nbsp;</span>
+                        <div class="eh-filter-buttons">
+                            <button type="submit" class="btn btn-primary">Terapkan</button>
+                            <a class="btn btn-outline-primary d-sm-none" href="{{ route('manage.events.index') }}">Hapus filter</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </details>
+    </form>
+
+    @if ($events->isEmpty())
+        <div class="card">
+            <div class="card-body text-center py-5 px-4">
+                @if ($activeFilterCount > 0)
+                    <i class="bi bi-search fs-2 text-body-secondary" aria-hidden="true"></i>
+                    <h2 class="h5 mt-3 mb-2">Tidak ada kegiatan yang cocok</h2>
+                    <p class="text-body-secondary mb-3">Coba kata kunci lain atau hapus sebagian filter.</p>
+                    <a class="btn btn-outline-primary" href="{{ route('manage.events.index') }}">Hapus filter</a>
+                @else
+                    <i class="bi bi-calendar-event fs-2 text-body-secondary" aria-hidden="true"></i>
+                    <h2 class="h5 mt-3 mb-2">Belum ada kegiatan</h2>
+                    <p class="text-body-secondary mb-3">Kegiatan yang Anda buat akan tampil di sini.</p>
+                    @can('create', \App\Models\Event::class)
+                        <a class="btn btn-primary" href="{{ route('manage.events.create') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Buat kegiatan</a>
+                    @endcan
+                @endif
+            </div>
+        </div>
+    @else
+        <div class="eh-table-card">
+            <table class="table eh-table">
+                <caption class="visually-hidden">Daftar kegiatan yang dikelola</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Kegiatan</th>
+                        <th scope="col">Waktu</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="eh-num">Pendaftar</th>
+                        <th scope="col" class="eh-num">Antrean</th>
+                        <th scope="col" class="eh-num">Hadir</th>
+                        <th scope="col" class="eh-num">Tanpa pendaftaran</th>
+                        <th scope="col" class="eh-num">Rating</th>
+                        <th scope="col">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($events as $event)
+                        @php
+                            $started = $event->hasStarted();
+                            $rating = $started ? \App\Models\Event::formatRating($event->reviews_avg_rating) : null;
+                        @endphp
+                        <tr>
+                            <td class="eh-table-title"><a href="{{ route('manage.events.show', $event) }}">{{ $event->title }}</a></td>
+                            <td data-label="Waktu">
+                                <time datetime="{{ $event->starts_at->toAtomString() }}"><span class="eh-date">{{ \App\Support\IndonesianDate::short($event->starts_at) }}</span> <span class="eh-time">{{ \App\Support\IndonesianDate::time($event->starts_at) }}</span></time>
+                            </td>
+                            <td data-label="Status">
+                                <x-status-label :tone="$event->status_tone">{{ $event->status_label }}</x-status-label>
+                            </td>
+                            <td data-label="Pendaftar" class="eh-num">{{ $event->registered_count }} / {{ $event->quota }}</td>
+                            <td data-label="Antrean" class="eh-num">{{ $event->waitlisted_count }}</td>
+                            <td data-label="Hadir" class="eh-num">{{ $started ? $event->attended_count : '–' }}</td>
+                            <td data-label="Tanpa pendaftaran" class="eh-num">{{ $started ? $event->walk_in_count : '–' }}</td>
+                            <td data-label="Rating" class="eh-num">{{ $rating ?? '–' }}</td>
+                            <td>
+                                <div class="eh-table-actions">
+                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('manage.events.show', $event) }}">Kelola</a>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mt-4">{{ $events->onEachSide(1)->links() }}</div>
+    @endif
+@endsection

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Manage\EventController as ManageEventController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -53,6 +54,21 @@ Route::middleware(['auth', 'verified'])
         Route::post('/{account}/setup-link', 'sendSetupLink')
             ->middleware('throttle:admin-accounts')
             ->name('setup-link');
+    });
+
+Route::middleware(['auth', 'verified'])
+    ->prefix('manage/events')
+    ->name('manage.events.')
+    ->controller(ManageEventController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/create', 'create')->name('create');
+        Route::post('/', 'store')->middleware('throttle:manage-events')->name('store');
+        Route::get('/{event}', 'show')->name('show');
+        Route::get('/{event}/edit', 'edit')->name('edit');
+        Route::put('/{event}', 'update')->middleware('throttle:manage-events')->name('update');
+        Route::post('/{event}/cancel', 'cancel')->middleware('throttle:manage-events')->name('cancel');
+        Route::delete('/{event}', 'destroy')->middleware('throttle:manage-events')->name('destroy');
     });
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');

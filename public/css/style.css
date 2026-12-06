@@ -678,6 +678,16 @@ h4, .h4, h5, .h5, h6, .h6 {
     white-space: nowrap;
 }
 
+/* Links in a table's first column: semibold like the mockup, underlined on hover */
+.eh-table-title a {
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.eh-table-title a:hover {
+    text-decoration: underline;
+}
+
 /* From 1200px the action buttons stay on one line, as in the mockup */
 @media (min-width: 1200px) {
     .eh-table-actions {
@@ -779,4 +789,356 @@ h4, .h4, h5, .h5, h6, .h6 {
     .eh-table-actions .btn {
         width: 100%;
     }
+}
+
+/* Summary figures (Ringkasan item in the mockup): label over a large number,
+   separated by thin rules; two columns on phones */
+.eh-summary {
+    display: flex;
+    flex-wrap: wrap;
+    width: fit-content;
+    max-width: 100%;
+    padding: 1.25rem 1.5rem;
+    background-color: var(--eh-latar-permukaan);
+    border: 1px solid var(--eh-garis-default);
+    border-radius: var(--eh-radius-kartu);
+}
+
+.eh-summary-item {
+    padding-inline: 1.5rem;
+}
+
+.eh-summary-item:first-child {
+    padding-left: 0;
+}
+
+.eh-summary-item:last-child {
+    padding-right: 0;
+}
+
+.eh-summary-item + .eh-summary-item {
+    border-left: 1px solid var(--eh-garis-default);
+}
+
+.eh-summary-label {
+    color: var(--eh-teks-sekunder);
+    font-size: .875rem;
+    line-height: 1.45;
+}
+
+.eh-summary-value {
+    margin-top: .125rem;
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+@media (max-width: 575.98px) {
+    .eh-summary {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        width: 100%;
+    }
+
+    .eh-summary-item,
+    .eh-summary-item:first-child,
+    .eh-summary-item:last-child {
+        padding-inline: 0;
+    }
+
+    .eh-summary-item + .eh-summary-item {
+        border-left: 0;
+    }
+}
+
+/* Cards that fit their content on wide screens, as the filter card in P12 */
+@media (min-width: 992px) {
+    .eh-card-fit {
+        width: fit-content;
+        max-width: 100%;
+    }
+
+    .eh-card-fit .eh-form-row {
+        flex-wrap: nowrap;
+    }
+
+    .eh-card-fit .eh-form-row > .eh-filter-search {
+        flex: 0 0 26.25rem;
+        max-width: none;
+    }
+
+    .eh-card-fit .eh-form-row > .eh-filter-select {
+        flex: 0 0 16.25rem;
+    }
+}
+
+/* Table date cells: date and time on two lines in tables, one line in cards */
+@media (min-width: 992px) {
+    .eh-table .eh-num {
+        text-align: end;
+    }
+
+    .eh-table .eh-date {
+        display: block;
+    }
+
+    .eh-table .eh-time {
+        display: block;
+        color: var(--eh-teks-sekunder);
+        font-size: .875rem;
+    }
+}
+
+/* Kelola kegiatan header: identity on the left, actions on the right;
+   the actions wrap under the identity when they do not fit */
+.eh-event-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+}
+
+.eh-label-category {
+    display: inline-block;
+    padding: .125rem .5rem;
+    border-radius: var(--eh-radius-kecil);
+    background-color: var(--eh-aksi-lembut);
+    color: var(--eh-aksi-lembut-teks);
+    font-size: .8125rem;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.eh-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--eh-teks-sekunder);
+    font-size: .875rem;
+}
+
+.eh-meta li {
+    display: flex;
+    align-items: center;
+    gap: .375rem;
+}
+
+/* Tabs from the mockup: links with a 3px bar under the current one */
+.eh-tabs {
+    display: flex;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--eh-garis-default);
+}
+
+.eh-tabs a {
+    margin-bottom: -1px;
+    padding: .5rem .75rem;
+    border-bottom: 3px solid transparent;
+    color: var(--eh-teks-sekunder);
+    font-size: .9375rem;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.eh-tabs a:hover {
+    color: var(--eh-teks-utama);
+}
+
+.eh-tabs a.active {
+    border-bottom-color: var(--eh-aksi-utama);
+    color: var(--eh-aksi-utama);
+}
+
+.eh-detail-card {
+    max-width: 47.5rem;
+}
+
+/* Info rows (Baris info): a 10rem term column on wider screens; on phones
+   the term sits above its value */
+.eh-info {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+}
+
+.eh-info-row {
+    display: grid;
+    grid-template-columns: 10rem 1fr;
+    gap: 1rem;
+}
+
+.eh-info dt {
+    color: var(--eh-teks-sekunder);
+    font-size: .875rem;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.eh-info dd {
+    margin: 0;
+}
+
+@media (max-width: 575.98px) {
+    .eh-info-row {
+        grid-template-columns: 1fr;
+        gap: .125rem;
+    }
+}
+
+/* Long forms (P13): one 760px column of cards */
+.eh-form-column {
+    max-width: 47.5rem;
+}
+
+.eh-field-narrow {
+    max-width: 12.5rem;
+}
+
+/* Save above Back, full width, on phones; side by side from 576px */
+.eh-form-actions {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+}
+
+@media (min-width: 576px) {
+    .eh-form-actions {
+        flex-direction: row;
+    }
+}
+
+/* Upload area (Unggah berkas): a transparent file input covers the dashed
+   box, so clicking and dropping a file work without JavaScript */
+.eh-upload {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    padding: 1.5rem 1rem;
+    background-color: var(--eh-latar-papan);
+    border: 1px dashed var(--eh-garis-default);
+    border-radius: var(--bs-border-radius);
+    color: var(--eh-aksi-utama);
+    font-weight: 600;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.eh-upload:hover {
+    border-color: var(--eh-aksi-utama);
+}
+
+.eh-upload:focus-within {
+    outline: 2px solid var(--eh-garis-fokus);
+    outline-offset: 2px;
+}
+
+.eh-upload.is-invalid {
+    border-color: var(--eh-garis-galat);
+}
+
+.eh-upload-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.eh-poster-current {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.eh-poster-current img {
+    width: 6rem;
+    height: 7.5rem;
+    object-fit: cover;
+    border: 1px solid var(--eh-garis-default);
+    border-radius: var(--bs-border-radius);
+}
+
+/* Danger buttons use the danger token instead of Bootstrap's red */
+.btn-danger {
+    --bs-btn-bg: var(--eh-aksi-bahaya);
+    --bs-btn-border-color: var(--eh-aksi-bahaya);
+    --bs-btn-hover-bg: var(--eh-merah-800);
+    --bs-btn-hover-border-color: var(--eh-merah-800);
+    --bs-btn-active-bg: var(--eh-merah-800);
+    --bs-btn-active-border-color: var(--eh-merah-800);
+    --bs-btn-disabled-bg: var(--eh-aksi-bahaya);
+    --bs-btn-disabled-border-color: var(--eh-aksi-bahaya);
+}
+
+.btn-outline-danger {
+    --bs-btn-color: var(--eh-aksi-bahaya);
+    --bs-btn-border-color: var(--eh-aksi-bahaya);
+    --bs-btn-hover-bg: var(--eh-aksi-bahaya);
+    --bs-btn-hover-border-color: var(--eh-aksi-bahaya);
+    --bs-btn-active-bg: var(--eh-merah-800);
+    --bs-btn-active-border-color: var(--eh-merah-800);
+    --bs-btn-disabled-color: var(--eh-aksi-bahaya);
+    --bs-btn-disabled-border-color: var(--eh-aksi-bahaya);
+}
+
+/* Disabled buttons at 50% opacity, as the "Nonaktif" button state in the mockup */
+.btn {
+    --bs-btn-disabled-opacity: .5;
+}
+
+/* Alerts use the status tokens of the "Pesan" component */
+.alert {
+    --bs-alert-padding-x: 1rem;
+    --bs-alert-padding-y: .75rem;
+    --bs-alert-border-radius: .625rem;
+}
+
+.alert-success {
+    --bs-alert-bg: var(--eh-status-sukses-latar);
+    --bs-alert-border-color: var(--eh-status-sukses-garis);
+    --bs-alert-color: var(--eh-status-sukses-teks);
+}
+
+.alert-danger {
+    --bs-alert-bg: var(--eh-status-galat-latar);
+    --bs-alert-border-color: var(--eh-status-galat-garis);
+    --bs-alert-color: var(--eh-status-galat-teks);
+}
+
+.alert-warning {
+    --bs-alert-bg: var(--eh-status-peringatan-latar);
+    --bs-alert-border-color: var(--eh-status-peringatan-latar);
+    --bs-alert-color: var(--eh-status-peringatan-teks);
+}
+
+.alert-info {
+    --bs-alert-bg: var(--eh-status-info-latar);
+    --bs-alert-border-color: var(--eh-status-info-garis);
+    --bs-alert-color: var(--eh-status-info-teks);
+}
+
+/* Modal spacing from the mockup; the title sits close to the body text,
+   so the header has no rule under it */
+.eh-modal .modal-header {
+    padding: 1rem 1.5rem .5rem;
+    border-bottom: 0;
+}
+
+.eh-modal .modal-body {
+    padding: 0 1.5rem 1rem;
+}
+
+.eh-modal .modal-footer {
+    padding: .75rem 1.5rem 1rem;
 }

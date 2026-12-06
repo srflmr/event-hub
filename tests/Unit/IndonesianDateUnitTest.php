@@ -1,0 +1,35 @@
+<?php
+
+use App\Support\IndonesianDate;
+use Illuminate\Support\Carbon;
+
+it('formats the long date', function () {
+    expect(IndonesianDate::long(Carbon::create(2026, 12, 16, 13, 0)))->toBe('Rabu, 16 Desember 2026');
+});
+
+it('formats the short date', function () {
+    expect(IndonesianDate::short(Carbon::create(2026, 12, 16, 13, 0)))->toBe('16 Des 2026');
+});
+
+it('formats the time with a dot and WIB', function () {
+    expect(IndonesianDate::time(Carbon::create(2026, 12, 16, 13, 0)))->toBe('13.00 WIB');
+});
+
+it('joins the long date and the time with a space', function () {
+    expect(IndonesianDate::longWithTime(Carbon::create(2026, 12, 15, 23, 59)))->toBe('Selasa, 15 Desember 2026 23.59 WIB');
+});
+
+it('formats a range on one day with an en dash', function () {
+    $start = Carbon::create(2026, 12, 16, 13, 0);
+    $end = Carbon::create(2026, 12, 16, 16, 0);
+
+    expect(IndonesianDate::range($start, $end))->toBe('Rabu, 16 Desember 2026 13.00–16.00 WIB');
+});
+
+it('formats a range over two days with "sampai"', function () {
+    $start = Carbon::create(2026, 12, 5, 8, 0);
+    $end = Carbon::create(2026, 12, 6, 12, 0);
+
+    expect(IndonesianDate::range($start, $end))
+        ->toBe('Sabtu, 5 Desember 2026 08.00 WIB sampai Minggu, 6 Desember 2026 12.00 WIB');
+});

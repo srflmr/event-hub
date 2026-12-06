@@ -2,13 +2,19 @@
 
 namespace App\Models;
 
+use App\Support\IndonesianDate;
+use App\Support\PhoneNumber;
 use Database\Factories\EventFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Support\Carbon;
 
 #[Fillable([
     'title',
@@ -103,5 +109,216 @@ class Event extends Model
     public function walkInAttendees(): HasMany
     {
         return $this->hasMany(WalkInAttendee::class);
+    }
+
+    /**
+     * Get the reviews of the event.
+     *
+     * @return HasManyThrough<Review, Registration, $this>
+     */
+    public function reviews(): HasManyThrough
+    {
+        return $this->hasManyThrough(Review::class, Registration::class);
+    }
+
+    /**
+     * Get the status key: cancelled, upcoming, ongoing or finished.
+     */
+    protected function status(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => match (true) {
+                $this->cancelled_at !== null => 'cancelled',
+                Carbon::now()->lt($this->starts_at) => 'upcoming',
+                Carbon::now()->lt($this->ends_at) => 'ongoing',
+                default => 'finished',
+            },
+        );
+    }
+
+    /**
+     * Get the status as shown in the interface.
+     */
+    protected function statusLabel(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => match ($this->status) {
+                'upcoming' => 'Akan datang',
+                'ongoing' => 'Berlangsung',
+                'finished' => 'Selesai',
+                'cancelled' => 'Dibatalkan',
+            },
+        );
+    }
+
+    /**
+     * Get the tone of the status label.
+     */
+    protected function statusTone(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => match ($this->status) {
+                'upcoming' => 'info',
+                'ongoing' => 'sukses',
+                'finished', 'cancelled' => 'netral',
+            },
+        );
+    }
+
+    /**
+     * Get the category as shown in the interface.
+     */
+    protected function categoryLabel(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): ?string => match ($this->category) {
+                'seminar' => 'Seminar',
+                'workshop' => 'Workshop',
+                'competition' => 'Kompetisi',
+                'other' => 'Kegiatan lainnya',
+                default => null,
+            },
+        );
+    }
+
+    /**
+     * Get the event format (Bentuk kegiatan) as shown in the interface.
+     */
+    protected function formatLabel(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): ?string => match ($this->format) {
+                'offline' => 'Onsite',
+                'online' => 'Online',
+                'hybrid' => 'Hybrid',
+                default => null,
+            },
+        );
+    }
+
+    /**
+     * Get the audience (Terbuka untuk) as shown in the interface.
+     */
+    protected function audienceLabel(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): ?string => match ($this->audience) {
+                'public' => 'Umum',
+                'campus' => 'Warga kampus',
+                'students' => 'Mahasiswa saja',
+                default => null,
+            },
+        );
+    }
+
+    /**
+     * Get the start and end of the event as one line.
+     */
+    protected function scheduleLabel(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => IndonesianDate::range($this->starts_at, $this->ends_at),
+        );
+    }
+
+    /**
+     * Get the time reviews open: 24 hours after the event ends.
+     */
+    protected function reviewOpensAt(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): Carbon => $this->ends_at->copy()->addDay(),
+        );
+    }
+
+    /**
+     * Get the time reviews close: the review period after they open.
+     */
+    protected function reviewClosesAt(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): Carbon => $this->review_opens_at->copy()->addDays($this->review_period_days),
+        );
+    }
+
+    /**
+     * Get the contact phone in local form, such as "0813-2222-1111".
+     */
+    protected function contactPhoneDisplay(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => PhoneNumber::display((string) $this->contact_phone),
+        );
+    }
+
+    /**
+     * Get the tel: link of the contact phone.
+     */
+    protected function contactPhoneUri(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => 'tel:'.$this->contact_phone,
+        );
+    }
+
+    /**
+     * Whether attendance and rating numbers are meaningful yet.
+     */
+    public function hasStarted(): bool
+    {
+        return in_array($this->status, ['ongoing', 'finished'], true);
+    }
+
+    /**
+     * Get the warning Kelola kegiatan shows when an action is not available, or null.
+     */
+    public function managementNotice(bool $hasRegistrations): ?string
+    {
+        return match ($this->status) {
+            'cancelled' => 'Kegiatan sudah dibatalkan, jadi tidak bisa diubah atau dibatalkan lagi.'
+                .($hasRegistrations ? ' Kegiatan yang punya pendaftar juga tidak bisa dihapus.' : ''),
+            'finished' => 'Kegiatan sudah selesai, jadi tidak bisa dibatalkan atau dihapus.',
+            default => $hasRegistrations
+                ? 'Kegiatan yang sudah punya pendaftar atau antrean tidak bisa dihapus. Batalkan kegiatan jika tidak jadi diadakan; pendaftar dan antrean akan diberi tahu.'
+                : null,
+        };
+    }
+
+    /**
+     * Format an average rating with one decimal and a comma, such as "4,6".
+     */
+    public static function formatRating(?float $average): ?string
+    {
+        return $average === null ? null : number_format($average, 1, ',', '');
+    }
+
+    /**
+     * Limit the query to events with the given status key.
+     *
+     * Callers validate the status first.
+     */
+    public function scopeStatus(Builder $query, string $status): void
+    {
+        $now = Carbon::now();
+
+        match ($status) {
+            'cancelled' => $query->whereNotNull('cancelled_at'),
+            'upcoming' => $query->whereNull('cancelled_at')->where('starts_at', '>', $now),
+            'ongoing' => $query->whereNull('cancelled_at')->where('starts_at', '<=', $now)->where('ends_at', '>', $now),
+            'finished' => $query->whereNull('cancelled_at')->where('ends_at', '<=', $now),
+        };
+    }
+
+    /**
+     * Add the registration, waitlist, attendance and walk-in counts and the average rating.
+     */
+    public function scopeWithSummary(Builder $query): void
+    {
+        $query->withCount([
+            'registrations as registered_count' => fn (Builder $query) => $query->where('status', 'registered'),
+            'registrations as waitlisted_count' => fn (Builder $query) => $query->where('status', 'waitlisted'),
+            'registrations as attended_count' => fn (Builder $query) => $query->whereNotNull('attended_at'),
+            'walkInAttendees as walk_in_count',
+        ])->withAvg('reviews', 'rating');
     }
 }
