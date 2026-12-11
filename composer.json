@@ -11,7 +11,7 @@
     "require": {
         "php": "^8.3",
         "gregwar/captcha": "^2.1",
-        "laravel/framework": "^13.44.1",
+        "laravel/framework": "^13.46.0",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^3.0"
     },
