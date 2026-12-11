@@ -6,6 +6,7 @@ use App\Models\Registration;
 use App\Models\Review;
 use App\Models\StudyProgram;
 use App\Models\User;
+use App\Services\RegistrationService;
 
 beforeEach(function () {
     $this->seed();
@@ -79,7 +80,49 @@ it('seeds enough upcoming events for a second page on Beranda', function () {
         ->withCount(['registrations as registered_count' => fn ($query) => $query->where('status', 'registered')])
         ->get();
 
-    expect($upcoming)->toHaveCount(15)
+    expect($upcoming)->toHaveCount(16)
         ->and($upcoming->filter(fn (Event $event) => ! $event->registrationOpen()))->toHaveCount(1)
         ->and($upcoming->filter(fn (Event $event) => $event->seatSummary()['tone'] === 'menipis'))->toHaveCount(1);
+});
+
+it('seeds an open event that conflicts with a registration of Budi', function () {
+    $budi = User::where('email', 'budi.santoso@student.dummyuniversity.ac.id')->firstOrFail();
+    $event = Event::where('title', 'Kuliah Umum Kecerdasan Buatan')->firstOrFail();
+    $service = app(RegistrationService::class);
+
+    expect($event->registrationOpen())->toBeTrue()
+        ->and($event->registrations()->count())->toBe(0)
+        ->and($service->conflictFor($budi, $event)?->title)->toBe('Seminar Karier: Siap Kerja di Era Digital')
+        ->and($service->actionFor($budi, $event)['state'])->toBe('conflict');
+});
+
+it('seeds every attendance state in the Riwayat of Budi', function () {
+    $budi = User::where('email', 'budi.santoso@student.dummyuniversity.ac.id')->firstOrFail();
+
+    $this->actingAs($budi)
+        ->get(route('my-events.index', ['tab' => 'riwayat']))
+        ->assertSee('Kegiatan dibatalkan')
+        ->assertSee('Belum tercatat')
+        ->assertSee('Hadir');
+
+    $registrations = $budi->registrations()->with('event')->get()->keyBy('event.title');
+
+    expect($registrations['Webinar Kewirausahaan Mahasiswa']->event->cancelled_at)->not->toBeNull()
+        ->and($registrations['Workshop Public Speaking']->event->status)->toBe('finished')
+        ->and($registrations['Workshop Public Speaking']->attended_at)->toBeNull();
+});
+
+it('seeds a participant who has not verified the email', function () {
+    $dewi = User::where('email', 'dewi.anggraini@example.com')->firstOrFail();
+
+    expect($dewi->role)->toBe('participant')
+        ->and($dewi->participant_type)->toBe('public')
+        ->and($dewi->email_verified_at)->toBeNull()
+        ->and($dewi->registrations()->count())->toBe(0);
+});
+
+it('never registers more participants than the quota', function () {
+    Event::withSummary()->get()->each(
+        fn (Event $event) => expect($event->registered_count)->toBeLessThanOrEqual($event->quota),
+    );
 });

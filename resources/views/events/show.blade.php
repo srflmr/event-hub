@@ -62,7 +62,11 @@
                             {{ $event->format === 'online' ? 'Online' : $event->location }}
                             @if ($event->format !== 'offline')
                                 {{-- The link itself is only for registered participants --}}
-                                <div class="small text-body-secondary">Tautan kegiatan dibagikan kepada peserta terdaftar.</div>
+                                @if (in_array($action['state'], ['registered', 'registered_started'], true))
+                                    <div><a href="{{ $event->online_url }}" class="text-break" rel="noopener noreferrer">{{ $event->online_url }}</a></div>
+                                @else
+                                    <div class="small text-body-secondary">Tautan kegiatan dibagikan kepada peserta terdaftar.</div>
+                                @endif
                             @endif
                         </dd>
                     </div>
@@ -109,4 +113,9 @@
             </div>
         </section>
     </div>
+
+    {{-- The action partial renders twice, so its buttons share this one modal --}}
+    @if ($action['state'] === 'registered')
+        @include('registrations.partials.cancel-modal', ['id' => 'cancel-registration-modal', 'event' => $event])
+    @endif
 @endsection

@@ -134,16 +134,16 @@
                         @if ($all)
                             <th scope="col">Penyelenggara</th>
                         @endif
-                        <th scope="col">Waktu</th>
-                        <th scope="col">Status</th>
-                        <th scope="col" class="eh-num">Pendaftar</th>
-                        <th scope="col" class="eh-num">Antrean</th>
-                        <th scope="col" class="eh-num">Hadir</th>
+                        <th scope="col" class="eh-col-fit">Waktu</th>
+                        <th scope="col" class="eh-col-fit">Status</th>
+                        <th scope="col" class="eh-num eh-col-fit">Pendaftar</th>
+                        <th scope="col" class="eh-num eh-col-fit">Antrean</th>
+                        <th scope="col" class="eh-num eh-col-fit">Hadir</th>
                         @unless ($all)
-                            <th scope="col" class="eh-num">Tanpa pendaftaran</th>
+                            <th scope="col" class="eh-num eh-col-fit">Tanpa pendaftaran</th>
                         @endunless
-                        <th scope="col" class="eh-num">Rating</th>
-                        <th scope="col">Aksi</th>
+                        <th scope="col" class="eh-num eh-col-fit">Rating</th>
+                        <th scope="col" class="eh-col-fit">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -157,23 +157,23 @@
                             @if ($all)
                                 <td data-label="Penyelenggara">{{ $event->organizer->name }}</td>
                             @endif
-                            <td data-label="Waktu">
+                            <td data-label="Waktu" class="eh-col-fit">
                                 <time datetime="{{ $event->starts_at->toAtomString() }}"><span class="eh-date">{{ \App\Support\IndonesianDate::short($event->starts_at) }}</span> <span class="eh-time">{{ \App\Support\IndonesianDate::time($event->starts_at) }}</span></time>
                             </td>
-                            <td data-label="Status">
+                            <td data-label="Status" class="eh-col-fit">
                                 <x-status-label :tone="$event->status_tone">{{ $event->status_label }}</x-status-label>
                             </td>
-                            <td data-label="Pendaftar" class="eh-num">{{ $event->registered_count }} / {{ $event->quota }}</td>
-                            <td data-label="Antrean" class="eh-num">{{ $event->waitlisted_count }}</td>
+                            <td data-label="Pendaftar" class="eh-num eh-col-fit">{{ $event->registered_count }} / {{ $event->quota }}</td>
+                            <td data-label="Antrean" class="eh-num eh-col-fit">{{ $event->waitlisted_count }}</td>
                             @if ($all)
                                 {{-- Admins see one attendance total: registered plus walk-in --}}
-                                <td data-label="Hadir" class="eh-num">{{ $started ? $event->attended_count + $event->walk_in_count : '–' }}</td>
+                                <td data-label="Hadir" class="eh-num eh-col-fit">{{ $started ? $event->attended_count + $event->walk_in_count : '–' }}</td>
                             @else
-                                <td data-label="Hadir" class="eh-num">{{ $started ? $event->attended_count : '–' }}</td>
-                                <td data-label="Tanpa pendaftaran" class="eh-num">{{ $started ? $event->walk_in_count : '–' }}</td>
+                                <td data-label="Hadir" class="eh-num eh-col-fit">{{ $started ? $event->attended_count : '–' }}</td>
+                                <td data-label="Tanpa pendaftaran" class="eh-num eh-col-fit">{{ $started ? $event->walk_in_count : '–' }}</td>
                             @endif
-                            <td data-label="Rating" class="eh-num">{{ $rating ?? '–' }}</td>
-                            <td>
+                            <td data-label="Rating" class="eh-num eh-col-fit">{{ $rating ?? '–' }}</td>
+                            <td class="eh-col-fit">
                                 <div class="eh-table-actions">
                                     <a class="btn btn-sm btn-outline-primary" href="{{ route('manage.events.show', $event) }}">Kelola</a>
                                 </div>

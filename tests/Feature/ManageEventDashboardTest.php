@@ -316,7 +316,7 @@ it('keeps the organizer view without the admin filters and columns', function ()
         ->assertOk()
         ->assertSessionHasNoErrors()
         ->assertSee('Pameran Foto Kampus')
-        ->assertSee('<th scope="col" class="eh-num">Tanpa pendaftaran</th>', false)
+        ->assertSee('<th scope="col" class="eh-num eh-col-fit">Tanpa pendaftaran</th>', false)
         ->assertDontSee('name="organizer"', false)
         ->assertDontSee('name="category"', false)
         ->assertDontSee('<th scope="col">Penyelenggara</th>', false);
@@ -339,7 +339,7 @@ it('shows events from every organizer to admins', function () {
         ->assertDontSee('Akun penyelenggara:')
         ->assertSee('Pameran Foto Kampus')
         ->assertSee('Seminar Karier Digital')
-        ->assertSeeInOrder(['<th scope="col">Kegiatan</th>', '<th scope="col">Penyelenggara</th>', '<th scope="col">Waktu</th>'], false)
+        ->assertSeeInOrder(['<th scope="col">Kegiatan</th>', '<th scope="col">Penyelenggara</th>', '<th scope="col" class="eh-col-fit">Waktu</th>'], false)
         ->assertDontSee('Tanpa pendaftaran')
         ->assertSee('<td data-label="Penyelenggara">UKM Fotografi</td>', false)
         ->assertSee('<td data-label="Penyelenggara">Pusat Karier</td>', false);
@@ -514,3 +514,23 @@ it('shows the wide-screen clear-filters link only when a filter is active', func
     'admin without filters' => ['admin', [], false],
     'admin with a category' => ['admin', ['category' => 'seminar'], true],
 ]);
+
+it('fits the short columns to their content and leaves the names flexible', function (string $role) {
+    $user = User::factory()->{$role}()->create();
+    dashboardEvent($role === 'admin' ? User::factory()->organizer()->create() : $user, 'upcoming');
+
+    $html = $this->actingAs($user)->get(route('manage.events.index'))->assertOk()->getContent();
+
+    preg_match('/<thead>(.*?)<\/thead>/s', $html, $head);
+    preg_match('/<tbody>(.*?)<\/tr>/s', $html, $row);
+    preg_match_all('/<th scope="col"([^>]*)>([^<]+)<\/th>/', $head[1], $headers);
+    preg_match_all('/<td([^>]*)>/', $row[1], $cells);
+
+    $fits = fn (array $attributes): array => array_map(fn (string $value): bool => str_contains($value, 'eh-col-fit'), $attributes);
+    $expected = array_map(fn (string $label): bool => ! in_array($label, ['Kegiatan', 'Penyelenggara'], true), $headers[2]);
+
+    expect($headers[2])->toContain('Kegiatan', 'Waktu', 'Aksi')
+        ->and(in_array('Penyelenggara', $headers[2], true))->toBe($role === 'admin')
+        ->and($fits($headers[1]))->toBe($expected)
+        ->and($fits($cells[1]))->toBe($expected);
+})->with(['organizer', 'admin']);

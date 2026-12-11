@@ -46,6 +46,13 @@
                                 @if (request()->routeIs('profile.edit')) aria-current="page" @endif
                                 href="{{ route('profile.edit') }}">Profil</a>
                         </li>
+                        @can('viewAny', \App\Models\Registration::class)
+                            <li>
+                                <a @class(['dropdown-item', 'active' => request()->routeIs('my-events.*')])
+                                    @if (request()->routeIs('my-events.*')) aria-current="page" @endif
+                                    href="{{ route('my-events.index') }}">Kegiatan saya</a>
+                            </li>
+                        @endcan
                         @can('viewAny', \App\Models\Event::class)
                             <li>
                                 <a @class(['dropdown-item', 'active' => request()->routeIs('manage.events.*')])

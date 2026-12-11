@@ -5,8 +5,11 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Manage\EventController as ManageEventController;
+use App\Http\Controllers\Manage\RegistrationController as ManageRegistrationController;
+use App\Http\Controllers\MyEventController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RegistrationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -44,6 +47,17 @@ Route::middleware('auth')->group(function () {
         ->name('profile.password.update');
 });
 
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/my-events', [MyEventController::class, 'index'])->name('my-events.index');
+
+    Route::post('/events/{event}/registration', [RegistrationController::class, 'store'])
+        ->middleware('throttle:registrations')
+        ->name('events.registration.store');
+    Route::delete('/events/{event}/registration', [RegistrationController::class, 'destroy'])
+        ->middleware('throttle:registrations')
+        ->name('events.registration.destroy');
+});
+
 Route::middleware(['auth', 'verified'])
     ->prefix('admin/accounts')
     ->name('admin.accounts.')
@@ -67,6 +81,7 @@ Route::middleware(['auth', 'verified'])
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->middleware('throttle:manage-events')->name('store');
         Route::get('/{event}', 'show')->name('show');
+        Route::get('/{event}/registrations', [ManageRegistrationController::class, 'index'])->name('registrations');
         Route::get('/{event}/edit', 'edit')->name('edit');
         Route::put('/{event}', 'update')->middleware('throttle:manage-events')->name('update');
         Route::post('/{event}/cancel', 'cancel')->middleware('throttle:manage-events')->name('cancel');
