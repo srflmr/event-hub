@@ -160,12 +160,12 @@ The demo accounts are listed in [README.md](README.md#demo-accounts). To reset t
 Use three terminals:
 
 ```bash
-php artisan serve          # app at http://localhost:8000
-php artisan queue:work     # sends queued email and notifications
-php artisan schedule:work  # runs scheduled tasks such as event reminders
+php artisan serve                               # app at http://localhost:8000
+php artisan queue:work --tries=3 --backoff=10   # sends queued email and notifications
+php artisan schedule:work                       # runs scheduled tasks such as event reminders
 ```
 
-Emails (verification, password reset and notifications) are sent only while `php artisan queue:work` runs. Open the app at the `APP_URL` address (`http://localhost:8000`), because the links in emails use it. A failed send is recorded in the `failed_jobs` table; retry it with `php artisan queue:retry all`.
+Emails (verification, password reset and notifications) are sent only while `php artisan queue:work` runs. Open the app at the `APP_URL` address (`http://localhost:8000`), because the links in emails use it. Mailtrap's free sandbox refuses more than a few emails per second, so a send can fail at first; the worker retries it up to three times, 10 seconds apart. A failed send is recorded in the `failed_jobs` table; retry it with `php artisan queue:retry all`.
 
 ## 6. Run the tests
 
