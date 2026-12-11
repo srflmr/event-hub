@@ -21,7 +21,7 @@ Development features, built after the core features: account deactivation, detai
 
 | Layer | Technology |
 | --- | --- |
-| Framework | Laravel 13 (`laravel/framework` 13.44.1 or newer) |
+| Framework | Laravel 13 (`laravel/framework` 13.46.0 or newer) |
 | Language | PHP 8.5 |
 | Database | MySQL 9.7 LTS (Docker or native) |
 | Frontend | Blade, CSS, JavaScript, Bootstrap 5.3.9, Bootstrap Icons 1.13.2 |

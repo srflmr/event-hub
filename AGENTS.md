@@ -21,7 +21,7 @@ The person running the assistant is responsible for every change it makes.
 | Part | Version |
 | --- | --- |
 | PHP | 8.5 |
-| Laravel | 13 (`laravel/framework` 13.44.1 or newer) |
+| Laravel | 13 (`laravel/framework` 13.46.0 or newer) |
 | Database | MySQL 9.7 LTS, test database `<DB_DATABASE>_testing` |
 | Frontend | Blade, Bootstrap 5.3.9, Bootstrap Icons 1.13.2 |
 | API auth | Laravel Sanctum |
