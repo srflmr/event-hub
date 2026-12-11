@@ -72,6 +72,7 @@ docker-compose.override.yml
 # AI coding assistants: local settings, history and caches.
 # Shared project rules live in AGENTS.md and CLAUDE.md, which ARE committed.
 # ---------------------------------------------------------------------------
+AGENTS.local.md
 # Claude Code
 /.claude/
 CLAUDE.local.md
