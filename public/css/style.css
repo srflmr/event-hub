@@ -812,6 +812,14 @@ h4, .h4, h5, .h5, h6, .h6 {
     }
 }
 
+/* Short table columns take their content width from 992px; the first column gets the remaining space */
+@media (min-width: 992px) {
+    .eh-table .eh-col-fit {
+        width: 1%;
+        white-space: nowrap;
+    }
+}
+
 /* Long emails wrap only where x-email-address allows it (after "@" and ".") */
 .eh-table-subtitle {
     overflow-wrap: break-word;

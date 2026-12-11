@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Manage\EventController as ManageEventController;
+use App\Http\Controllers\MyEventController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -42,6 +43,10 @@ Route::middleware('auth')->group(function () {
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
         ->middleware('throttle:profile-password')
         ->name('profile.password.update');
+});
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/my-events', [MyEventController::class, 'index'])->name('my-events.index');
 });
 
 Route::middleware(['auth', 'verified'])
