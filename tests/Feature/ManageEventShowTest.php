@@ -274,3 +274,13 @@ it('returns 404 for an unknown event', function () {
         ->get(route('manage.events.show', 999999))
         ->assertNotFound();
 });
+
+it('links to the Pendaftar tab with the number of registrants', function () {
+    $organizer = User::factory()->organizer()->create();
+    $event = showEvent($organizer);
+    Registration::factory()->count(2)->for($event)->create();
+
+    $this->actingAs($organizer)
+        ->get(route('manage.events.show', $event))
+        ->assertSee('href="'.route('manage.events.registrations', $event).'">Pendaftar (2)</a>', false);
+});

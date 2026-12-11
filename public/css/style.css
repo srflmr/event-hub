@@ -747,6 +747,39 @@ h4, .h4, h5, .h5, h6, .h6 {
     }
 }
 
+/* Pendaftar tab: search and result count on one line from 576px, search first on phones */
+.eh-list-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+}
+
+.eh-list-search {
+    display: flex;
+    gap: .5rem;
+}
+
+.eh-list-search > .form-control {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.eh-list-search > .btn {
+    flex: 0 0 auto;
+}
+
+@media (min-width: 576px) {
+    .eh-list-toolbar {
+        flex-direction: row-reverse;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .eh-list-search {
+        flex: 0 1 26.25rem;
+    }
+}
+
 /* Data tables: a bordered card from 992px. Below 992px (phones and tablets)
    every row becomes its own card, as in the P7 phone mockup. */
 .eh-table-card {
