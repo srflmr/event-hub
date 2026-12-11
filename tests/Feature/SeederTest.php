@@ -113,7 +113,7 @@ it('seeds every attendance state in the Riwayat of Budi', function () {
 });
 
 it('seeds a participant who has not verified the email', function () {
-    $dewi = User::where('email', 'dewi.lestari@example.com')->firstOrFail();
+    $dewi = User::where('email', 'dewi.anggraini@example.com')->firstOrFail();
 
     expect($dewi->role)->toBe('participant')
         ->and($dewi->participant_type)->toBe('public')

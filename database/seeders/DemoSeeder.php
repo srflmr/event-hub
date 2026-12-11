@@ -114,11 +114,6 @@ class DemoSeeder extends Seeder
             'institution' => null,
             'email_verified_at' => null,
         ]));
-        User::factory()->publicParticipant()->state($account([
-            'name' => 'Dewi Lestari',
-            'email' => 'dewi.lestari@example.com',
-            'institution' => null,
-        ]))->unverified()->create();
 
         // Upcoming events.
         $careerSeminar = $this->event($career, 7, 9, 3, [
@@ -140,7 +135,7 @@ class DemoSeeder extends Seeder
             'description' => 'Kuliah umum tentang cara kerja kecerdasan buatan dan penerapannya di kehidupan sehari-hari.',
             'category' => 'seminar',
             'format' => 'offline',
-            'location' => 'Auditorium Utama',
+            'location' => 'Gedung Inovasi',
             'quota' => 60,
             'audience' => 'public',
         ]);
