@@ -31,20 +31,47 @@ function mailEvent(array $attributes = []): Event
 
 it('renders the confirmation email', function () {
     $event = mailEvent();
-    $mail = new RegistrationConfirmedMail(User::factory()->make(['name' => 'Budi Santoso']), $event);
+    $mail = new RegistrationConfirmedMail(User::factory()->make(), $event);
 
     $mail->assertHasSubject('Pendaftaran berhasil: Seminar Karier');
     $mail->assertSeeInOrderInHtml([
-        'Halo Budi Santoso,',
-        'Pendaftaran Anda berhasil untuk kegiatan berikut:',
-        '<strong>Seminar Karier</strong>',
+        'Halo!',
+        'Pendaftaran Anda berhasil untuk kegiatan berikut.',
+        'Seminar Karier</strong>',
         'Rabu, 16 Desember 2026 13.00–16.00 WIB',
         'Auditorium Utama',
-        '<a href="'.route('events.show', $event).'">Lihat kegiatan</a>',
+        'Lihat kegiatan',
         'Pendaftaran bisa dibatalkan sampai kegiatan dimulai lewat halaman Kegiatan saya.',
+        'Salam,',
         'Event Hub',
+        'Jika tombol "Lihat kegiatan" tidak berfungsi',
+        route('events.show', $event).'</a>',
     ], false);
     $mail->assertDontSeeInHtml('Tautan kegiatan ada di halaman detail kegiatan.');
+});
+
+it('uses the same layout as the notification emails', function () {
+    $event = mailEvent();
+    $participant = User::factory()->make();
+
+    $confirmed = (new RegistrationConfirmedMail($participant, $event))->render();
+    $received = (string) (new RegistrationReceived($event, $participant))->toMail(new User)->render();
+
+    // Everything outside the body text, with the button label and URLs left out.
+    $parts = function (string $html, string $label, string $url): array {
+        $html = str_replace([$url, $label], ['URL', 'LABEL'], $html);
+
+        preg_match('/^.*?<h1[^>]*>.*?<\/h1>/s', $html, $head);
+        preg_match('/<a href="URL" class="button[^>]*>LABEL<\/a>/', $html, $button);
+        preg_match('/<p[^>]*>Salam,.*$/s', $html, $end);
+
+        return [$head[0] ?? null, $button[0] ?? null, $end[0] ?? null];
+    };
+
+    $expected = $parts($received, 'Lihat pendaftar', route('manage.events.registrations', $event));
+
+    expect($expected)->not->toContain(null)
+        ->and($parts($confirmed, 'Lihat kegiatan', route('events.show', $event)))->toBe($expected);
 });
 
 it('mentions the online link without printing it', function (string $format, ?string $location, string $line) {
@@ -62,15 +89,28 @@ it('mentions the online link without printing it', function (string $format, ?st
     'hybrid' => ['hybrid', 'Aula Barat', 'Aula Barat'],
 ]);
 
-it('escapes user text in the confirmation email', function () {
+it('escapes HTML in the confirmation email', function () {
     $script = '<script>alert(1)</script>';
     $mail = new RegistrationConfirmedMail(
-        User::factory()->make(['name' => $script]),
+        User::factory()->make(),
         mailEvent(['title' => $script, 'location' => $script]),
     );
 
-    expect(substr_count($mail->render(), '&lt;script&gt;alert(1)&lt;/script&gt;'))->toBe(3);
+    expect(substr_count($mail->render(), '&lt;script&gt;alert(1)&lt;/script&gt;'))->toBe(2);
     $mail->assertDontSeeInHtml($script, false);
+});
+
+it('prints Markdown in user text as plain text', function () {
+    $mail = new RegistrationConfirmedMail(User::factory()->make(), mailEvent([
+        'title' => '[klik](https://evil.example) dan **tebal**',
+        'location' => '**Aula** [peta](https://evil.example)',
+    ]));
+
+    $mail->assertSeeInHtml('[klik](https://evil.example) dan **tebal**</strong>', false);
+    $mail->assertSeeInHtml('**Aula** [peta](https://evil.example)', false);
+    $mail->assertDontSeeInHtml('href="https://evil.example"', false);
+    // Only the title line itself is bold.
+    expect(substr_count($mail->render(), '<strong'))->toBe(1);
 });
 
 it('builds the organizer email with escaped user text and a link to the Pendaftar tab', function () {
