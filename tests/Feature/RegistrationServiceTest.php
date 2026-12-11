@@ -4,13 +4,17 @@ use App\Exceptions\RegistrationRefused;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Models\User;
+use App\Notifications\RegistrationConfirmed;
+use App\Notifications\RegistrationReceived;
 use App\Services\RegistrationService;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
+    Notification::fake();
     $this->travelTo(Carbon::parse('2026-12-06 10:00:00'));
     $this->service = app(RegistrationService::class);
 });
@@ -32,12 +36,16 @@ function serviceEvent(array $attributes = []): Event
 
 /**
  * Run the action and return its refusal, or fail when nothing was refused.
+ *
+ * No refusal may notify anyone, so that is checked here for all of them.
  */
 function refusalOf(Closure $action): RegistrationRefused
 {
     try {
         $action();
     } catch (RegistrationRefused $refusal) {
+        Notification::assertNothingSent();
+
         return $refusal;
     }
 
@@ -60,6 +68,18 @@ describe('register', function () {
             'status' => 'registered',
             'attended_at' => null,
         ]);
+    });
+
+    it('notifies the participant and the organizer', function () {
+        $user = User::factory()->student()->create();
+        $event = serviceEvent();
+
+        $this->service->register($user, $event);
+
+        Notification::assertCount(2);
+        Notification::assertSentTo($user, fn (RegistrationConfirmed $notification) => $notification->event->is($event));
+        Notification::assertSentTo($event->organizer, fn (RegistrationReceived $notification) => $notification->event->is($event)
+            && $notification->participant->is($user));
     });
 
     it('refuses based on the event or the account', function (string $actor, array $userAttributes, array $eventAttributes, string $reason, string $message) {
@@ -214,6 +234,15 @@ describe('register', function () {
 });
 
 describe('cancel', function () {
+    it('notifies nobody', function () {
+        $registration = Registration::factory()->for(serviceEvent())->create();
+
+        $this->service->cancel($registration->user, $registration->event);
+
+        $this->assertModelMissing($registration);
+        Notification::assertNothingSent();
+    });
+
     it('deletes the registration and allows registering again', function () {
         $user = User::factory()->student()->create();
         $event = serviceEvent();

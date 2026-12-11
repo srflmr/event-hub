@@ -6,6 +6,8 @@ use App\Exceptions\RegistrationRefused;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Models\User;
+use App\Notifications\RegistrationConfirmed;
+use App\Notifications\RegistrationReceived;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 class RegistrationService
 {
     /**
-     * Register the user for the event.
+     * Register the user for the event, then tell the participant (N2) and the organizer (N3).
      *
      * @throws RegistrationRefused
      */
@@ -40,7 +42,7 @@ class RegistrationService
             });
         }
 
-        return DB::transaction(function () use ($user, $event): Registration {
+        $registration = DB::transaction(function () use ($user, $event): Registration {
             // The user lock stops two overlapping events from being registered at
             // the same time, because an event lock only covers one event. The
             // event lock stops two requests from taking the same last seat.
@@ -73,15 +75,22 @@ class RegistrationService
                 throw $this->alreadyRegistered();
             }
 
-            return $registration;
+            return $registration->setRelation('event', $lockedEvent);
         });
+
+        // Sent after the commit, so a rolled back registration notifies nobody.
+        $user->notify(new RegistrationConfirmed($registration->event));
+        User::findOrFail($registration->event->user_id)
+            ->notify(new RegistrationReceived($registration->event, $user));
+
+        return $registration;
     }
 
     /**
      * Cancel the user's registration for the event.
      *
      * The row is deleted, because the unique index would otherwise block
-     * registering again.
+     * registering again. Nobody is notified.
      *
      * @throws RegistrationRefused
      */
