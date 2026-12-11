@@ -5,6 +5,8 @@ use App\Models\Event;
 use App\Models\Registration;
 use App\Models\User;
 use App\Services\RegistrationService;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -109,6 +111,57 @@ describe('register', function () {
         $refusal = refusalOf(fn () => $this->service->register($user, $event));
 
         expect($refusal->reason)->toBe('already_registered');
+    });
+
+    it('rechecks the event under the lock', function (array $changes, string $reason) {
+        $user = User::factory()->student()->create();
+        $event = serviceEvent();
+
+        // Change only the row, so the model in memory is stale.
+        DB::table('events')->where('id', $event->id)->update($changes);
+
+        $refusal = refusalOf(fn () => $this->service->register($user, $event));
+
+        expect($event->registrationOpen())->toBeTrue()
+            ->and($refusal->reason)->toBe($reason);
+        $this->assertDatabaseEmpty('registrations');
+    })->with([
+        'cancelled meanwhile' => [['cancelled_at' => '2026-12-06 09:59:00'], 'cancelled'],
+        'deadline moved to the past' => [['registration_closes_at' => '2026-12-06 09:59:00'], 'closed'],
+    ]);
+
+    it('tells a double submit for the last seat that the user is registered', function () {
+        $user = User::factory()->student()->create();
+        $event = serviceEvent(['quota' => 1]);
+
+        // Insert the first click's row after the first check, just before the locks.
+        app('events')->listen(TransactionBeginning::class, function () use ($user, $event) {
+            DB::table('registrations')->insert([
+                'event_id' => $event->id,
+                'user_id' => $user->id,
+                'status' => 'registered',
+            ]);
+        });
+
+        $refusal = refusalOf(fn () => $this->service->register($user, $event));
+
+        expect($refusal->reason)->toBe('already_registered');
+    });
+
+    it('locks the user before the event', function () {
+        $user = User::factory()->student()->create();
+        $event = serviceEvent();
+        $locks = [];
+
+        DB::listen(function (QueryExecuted $query) use (&$locks) {
+            if (preg_match('/from `(\w+)`.* for update$/', $query->sql, $matches)) {
+                $locks[] = $matches[1];
+            }
+        });
+
+        $this->service->register($user, $event);
+
+        expect($locks)->toBe(['users', 'events']);
     });
 
     it('refuses when registered participants fill the quota', function () {

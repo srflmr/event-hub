@@ -22,17 +22,7 @@ class RegistrationService
      */
     public function register(User $user, Event $event): Registration
     {
-        if ($event->cancelled_at !== null) {
-            throw $this->eventCancelled();
-        }
-
-        if ($event->registrations()->whereBelongsTo($user)->exists()) {
-            throw $this->alreadyRegistered();
-        }
-
-        if (! $event->registrationOpen()) {
-            throw new RegistrationRefused('closed', 'Pendaftaran sudah ditutup.');
-        }
+        $this->ensureOpenFor($user, $event);
 
         if ($user->role !== 'participant') {
             throw new RegistrationRefused('not_participant', 'Akun penyelenggara dan admin tidak bisa mendaftar kegiatan.');
@@ -51,9 +41,16 @@ class RegistrationService
         }
 
         return DB::transaction(function () use ($user, $event): Registration {
-            // Requests for the same event wait here, so two of them cannot
-            // both count the last free seat and exceed the quota.
+            // The user lock stops two overlapping events from being registered at
+            // the same time, because an event lock only covers one event. The
+            // event lock stops two requests from taking the same last seat.
+            // Always lock the user first, so requests cannot deadlock.
+            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
             $lockedEvent = Event::whereKey($event->id)->lockForUpdate()->firstOrFail();
+
+            // The event or the user's registration may have changed while this
+            // request waited for the locks, so the first checks may be outdated.
+            $this->ensureOpenFor($user, $lockedEvent);
 
             if ($lockedEvent->registrations()->where('status', 'registered')->count() >= $lockedEvent->quota) {
                 throw new RegistrationRefused('full', 'Kuota kegiatan sudah penuh.');
@@ -71,8 +68,8 @@ class RegistrationService
             try {
                 $registration->save();
             } catch (UniqueConstraintViolationException) {
-                // A double submit passes the first check twice, because that
-                // check runs before the lock. The unique index stops the second.
+                // The unique index still stops a duplicate row written by code
+                // that does not take the locks above.
                 throw $this->alreadyRegistered();
             }
 
@@ -126,6 +123,26 @@ class RegistrationService
             ->orderBy('starts_at')
             ->orderBy('id')
             ->first();
+    }
+
+    /**
+     * Refuse when the event is cancelled, already has the user or is closed.
+     *
+     * @throws RegistrationRefused
+     */
+    private function ensureOpenFor(User $user, Event $event): void
+    {
+        if ($event->cancelled_at !== null) {
+            throw $this->eventCancelled();
+        }
+
+        if ($event->registrations()->whereBelongsTo($user)->exists()) {
+            throw $this->alreadyRegistered();
+        }
+
+        if (! $event->registrationOpen()) {
+            throw new RegistrationRefused('closed', 'Pendaftaran sudah ditutup.');
+        }
     }
 
     private function eventCancelled(): RegistrationRefused
