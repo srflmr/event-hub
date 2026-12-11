@@ -3,9 +3,13 @@
 use App\Models\Event;
 use App\Models\Registration;
 use App\Models\User;
+use App\Notifications\RegistrationConfirmed;
+use App\Notifications\RegistrationReceived;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
+    Notification::fake();
     $this->travelTo(Carbon::parse('2026-12-06 10:00:00'));
     $this->user = User::factory()->student()->create();
 });
@@ -36,6 +40,10 @@ describe('store', function () {
 
         $this->assertDatabaseCount('registrations', 1);
         $this->assertDatabaseHas('registrations', ['event_id' => $event->id, 'user_id' => $this->user->id, 'status' => 'registered']);
+        Notification::assertCount(2);
+        Notification::assertSentTo($this->user, fn (RegistrationConfirmed $notification) => $notification->event->is($event));
+        Notification::assertSentTo($event->organizer, fn (RegistrationReceived $notification) => $notification->event->is($event)
+            && $notification->participant->is($this->user));
     });
 
     it('returns back with the refusal and writes nothing', function (string $actor, array $attributes, string $message) {
@@ -49,6 +57,7 @@ describe('store', function () {
             ->assertSessionMissing('success');
 
         $this->assertDatabaseEmpty('registrations');
+        Notification::assertNothingSent();
     })->with([
         'cancelled' => ['student', ['cancelled_at' => '2026-12-05 10:00:00'], 'Kegiatan ini dibatalkan oleh penyelenggara.'],
         'closed' => ['student', ['registration_closes_at' => '2026-12-06 09:59:00'], 'Pendaftaran sudah ditutup.'],
@@ -67,6 +76,7 @@ describe('store', function () {
             ->assertSessionHas('error', 'Anda sudah terdaftar di kegiatan ini.');
 
         $this->assertDatabaseCount('registrations', 1);
+        Notification::assertNothingSent();
     });
 
     it('refuses a full event', function () {
@@ -80,6 +90,7 @@ describe('store', function () {
             ->assertSessionHas('error', 'Kuota kegiatan sudah penuh.');
 
         $this->assertDatabaseMissing('registrations', ['user_id' => $this->user->id]);
+        Notification::assertNothingSent();
     });
 
     it('refuses an overlapping event', function () {
@@ -93,6 +104,7 @@ describe('store', function () {
             ->assertSessionHas('error', 'Jadwal kegiatan ini bentrok dengan Workshop Fotografi yang sudah Anda daftar.');
 
         $this->assertDatabaseMissing('registrations', ['event_id' => $event->id]);
+        Notification::assertNothingSent();
     });
 
     it('forbids organizers and admins', function (string $role) {
@@ -101,6 +113,7 @@ describe('store', function () {
             ->assertForbidden();
 
         $this->assertDatabaseEmpty('registrations');
+        Notification::assertNothingSent();
     })->with(['organizer', 'admin']);
 });
 
@@ -116,6 +129,7 @@ describe('destroy', function () {
             ->assertSessionHas('success', 'Pendaftaran dibatalkan.');
 
         $this->assertDatabaseEmpty('registrations');
+        Notification::assertNothingSent();
     });
 
     it('returns back with the refusal and keeps the registration', function (array $attributes, string $message) {
@@ -130,6 +144,7 @@ describe('destroy', function () {
             ->assertSessionMissing('success');
 
         $this->assertModelExists($registration);
+        Notification::assertNothingSent();
     })->with([
         'cancelled' => [['cancelled_at' => '2026-12-05 10:00:00'], 'Kegiatan ini dibatalkan oleh penyelenggara.'],
         'started' => [['starts_at' => '2026-12-06 09:00:00', 'ends_at' => '2026-12-06 12:00:00'], 'Kegiatan sudah dimulai, jadi pendaftaran tidak bisa dibatalkan.'],
@@ -146,6 +161,7 @@ describe('destroy', function () {
             ->assertSessionHas('error', 'Anda belum terdaftar di kegiatan ini.');
 
         $this->assertModelExists($other);
+        Notification::assertNothingSent();
     })->with(['student', 'organizer', 'admin']);
 });
 
