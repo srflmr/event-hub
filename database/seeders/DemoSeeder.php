@@ -23,7 +23,8 @@ class DemoSeeder extends Seeder
      * Seed demo accounts, events, registrations and reviews.
      *
      * Every event falls on a different day, so no participant has two
-     * registrations whose event times overlap.
+     * registrations whose event times overlap. The one exception overlaps
+     * another event on purpose and has no registrations.
      */
     public function run(): void
     {
@@ -113,6 +114,11 @@ class DemoSeeder extends Seeder
             'institution' => null,
             'email_verified_at' => null,
         ]));
+        User::factory()->publicParticipant()->state($account([
+            'name' => 'Dewi Lestari',
+            'email' => 'dewi.lestari@example.com',
+            'institution' => null,
+        ]))->unverified()->create();
 
         // Upcoming events.
         $careerSeminar = $this->event($career, 7, 9, 3, [
@@ -126,6 +132,18 @@ class DemoSeeder extends Seeder
             'audience' => 'public',
         ]);
         $this->register($careerSeminar, [$budi, $rina, $andi, $maya]);
+
+        // Overlaps the seminar above, so its participants see the schedule
+        // conflict. Nobody is registered, because the app would refuse that.
+        $this->event($hmif, 7, 10, 2, [
+            'title' => 'Kuliah Umum Kecerdasan Buatan',
+            'description' => 'Kuliah umum tentang cara kerja kecerdasan buatan dan penerapannya di kehidupan sehari-hari.',
+            'category' => 'seminar',
+            'format' => 'offline',
+            'location' => 'Auditorium Utama',
+            'quota' => 60,
+            'audience' => 'public',
+        ]);
 
         $laravelWorkshop = $this->event($hmif, 10, 13, 3, [
             'title' => 'Workshop Laravel untuk Pemula',
@@ -160,7 +178,7 @@ class DemoSeeder extends Seeder
             'audience' => 'public',
             'cancelled_at' => now()->subDay(),
         ]);
-        $this->register($webinar, [$agus, $andi]);
+        $this->register($webinar, [$budi, $agus, $andi]);
 
         // More upcoming events, so Beranda has a second page.
         $this->event($career, 2, 9, 4, [
@@ -316,7 +334,7 @@ class DemoSeeder extends Seeder
             'quota' => 40,
             'audience' => 'campus',
         ]);
-        $this->register($publicSpeaking, [$agus, $nadia, $rina, $hendra], attended: [$agus, $rina, $hendra], reviewed: [$agus, $hendra]);
+        $this->register($publicSpeaking, [$budi, $agus, $nadia, $rina, $hendra], attended: [$agus, $rina, $hendra], reviewed: [$agus, $hendra]);
 
         $posterContest = $this->event($hmif, -5, 13, 3, [
             'title' => 'Kompetisi Desain Poster',
@@ -331,7 +349,7 @@ class DemoSeeder extends Seeder
     }
 
     /**
-     * Create an event on its own day with consistent times.
+     * Create an event with consistent times.
      *
      * @param  array<string, mixed>  $attributes
      */

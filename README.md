@@ -37,7 +37,7 @@ cp .env.example .env && php artisan key:generate
 docker compose up -d          # or a native MySQL, see SETUP.md
 php artisan migrate --seed
 php artisan serve
-php artisan queue:work        # in a second terminal; sends emails
+php artisan queue:work --tries=3 --backoff=10   # in a second terminal; sends emails
 ```
 
 Full instructions for Docker and native MySQL on Linux, WSL, Windows and macOS are in **[SETUP.md](SETUP.md)**.
@@ -61,6 +61,7 @@ Full instructions for Docker and native MySQL on Linux, WSL, Windows and macOS a
 | `andi.pratama@example.com` | Participant, public |
 | `maya.kusuma@example.net` | Participant, public |
 | `dewi.anggraini@example.com` | Participant, public, email not verified |
+| `dewi.lestari@example.com` | Participant, public, email not verified |
 
 These accounts are for local demos only. Never create them on a server that others can reach.
 
