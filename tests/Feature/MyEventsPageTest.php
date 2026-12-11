@@ -208,3 +208,41 @@ it('does not lazy load', function () {
         ->get(route('my-events.index'))
         ->assertOk();
 });
+
+it('offers cancelling only for events that have not started', function () {
+    $upcoming = myEvent($this->user, 'Upcoming', '2026-12-16 13:00:00');
+    $started = myEvent($this->user, 'Started', '2026-12-06 09:00:00');
+
+    $response = $this->actingAs($this->user)->get(route('my-events.index'))
+        ->assertSee('<th scope="col" class="eh-col-fit">Aksi</th>', false)
+        ->assertSee('data-bs-target="#cancel-registration-'.$upcoming->id.'"', false)
+        ->assertSee('action="'.route('events.registration.destroy', $upcoming->event).'"', false)
+        ->assertSee('<span class="eh-table-empty">–</span>', false)
+        ->assertDontSee('cancel-registration-'.$started->id);
+
+    expect(substr_count($response->getContent(), 'id="cancel-registration-'.$upcoming->id.'"'))->toBe(1);
+});
+
+it('has no actions in Riwayat', function () {
+    myEvent($this->user, 'Finished', '2026-12-01 13:00:00');
+    myEvent($this->user, 'Cancelled', '2026-12-17 13:00:00', ['cancelled_at' => '2026-12-05 10:00:00']);
+
+    $this->actingAs($this->user)->get(route('my-events.index', ['tab' => 'riwayat']))
+        ->assertOk()
+        ->assertDontSee('>Aksi</th>', false)
+        ->assertDontSee('cancel-registration-');
+});
+
+it('returns to Kegiatan saya after cancelling there', function () {
+    $registration = myEvent($this->user, 'Seminar Karier', '2026-12-16 13:00:00');
+
+    $this->actingAs($this->user)
+        ->from(route('my-events.index'))
+        ->followingRedirects()
+        ->delete(route('events.registration.destroy', $registration->event))
+        ->assertViewIs('registrations.index')
+        ->assertSee('Pendaftaran dibatalkan.')
+        ->assertSee('Belum ada pendaftaran');
+
+    $this->assertModelMissing($registration);
+});

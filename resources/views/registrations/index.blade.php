@@ -36,6 +36,9 @@
                         <th scope="col" class="eh-col-fit">Waktu</th>
                         <th scope="col" class="eh-col-fit">Status</th>
                         <th scope="col" class="eh-col-fit">Kehadiran</th>
+                        @if ($tab === 'terdaftar')
+                            <th scope="col" class="eh-col-fit">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -47,7 +50,7 @@
                         <tr>
                             <td class="eh-table-title">
                                 <a href="{{ route('events.show', $event) }}">{{ $event->title }}</a>
-                                <div class="small text-body-secondary">{{ $event->organizer->name }}</div>
+                                <div class="small fw-normal text-body-secondary">{{ $event->organizer->name }}</div>
                             </td>
                             <td data-label="Waktu" class="eh-col-fit">
                                 <time datetime="{{ $event->starts_at->toAtomString() }}"><span class="eh-date">{{ \App\Support\IndonesianDate::short($event->starts_at) }}</span> <span class="eh-time">{{ \App\Support\IndonesianDate::time($event->starts_at) }}</span></time>
@@ -66,6 +69,17 @@
                                     {{ $registration->attended_at ? 'Hadir' : 'Belum tercatat' }}
                                 @endif
                             </td>
+                            @if ($tab === 'terdaftar')
+                                <td class="eh-col-fit">
+                                    @if ($event->hasStarted())
+                                        <span class="eh-table-empty">–</span>
+                                    @else
+                                        <div class="eh-table-actions">
+                                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancel-registration-{{ $registration->id }}">Batalkan pendaftaran</button>
+                                        </div>
+                                    @endif
+                                </td>
+                            @endif
                         </tr>
                     @endforeach
                 </tbody>
@@ -73,5 +87,13 @@
         </div>
 
         <div class="mt-4">{{ $registrations->onEachSide(1)->links() }}</div>
+
+        @if ($tab === 'terdaftar')
+            @foreach ($registrations as $registration)
+                @unless ($registration->event->hasStarted())
+                    @include('registrations.partials.cancel-modal', ['id' => 'cancel-registration-'.$registration->id, 'event' => $registration->event])
+                @endunless
+            @endforeach
+        @endif
     @endif
 @endsection

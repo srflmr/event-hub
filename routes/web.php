@@ -8,6 +8,7 @@ use App\Http\Controllers\Manage\EventController as ManageEventController;
 use App\Http\Controllers\MyEventController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RegistrationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -47,6 +48,13 @@ Route::middleware('auth')->group(function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/my-events', [MyEventController::class, 'index'])->name('my-events.index');
+
+    Route::post('/events/{event}/registration', [RegistrationController::class, 'store'])
+        ->middleware('throttle:registrations')
+        ->name('events.registration.store');
+    Route::delete('/events/{event}/registration', [RegistrationController::class, 'destroy'])
+        ->middleware('throttle:registrations')
+        ->name('events.registration.destroy');
 });
 
 Route::middleware(['auth', 'verified'])

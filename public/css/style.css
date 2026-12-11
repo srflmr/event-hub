@@ -1315,6 +1315,69 @@ h4, .h4, h5, .h5, h6, .h6 {
     }
 }
 
+/* Ticket: the participant's status on Detail kegiatan. The stamp sits beside
+   both lines; below 576px it moves to the title line so the text gets the
+   full width */
+.eh-ticket {
+    display: grid;
+    grid-template-areas:
+        "icon title stamp"
+        "icon text stamp";
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: .75rem;
+    align-items: center;
+    padding: .875rem 1rem;
+    border: 1px solid var(--eh-garis-default);
+    border-radius: var(--eh-radius-kartu);
+    background-color: var(--eh-latar-permukaan);
+}
+
+.eh-ticket > .bi {
+    grid-area: icon;
+    color: var(--eh-teks-sekunder);
+    font-size: 1.25rem;
+}
+
+.eh-ticket-title {
+    grid-area: title;
+    font-weight: 700;
+}
+
+.eh-ticket-text {
+    grid-area: text;
+    color: var(--eh-teks-sekunder);
+    font-size: .875rem;
+}
+
+.eh-ticket > .eh-stamp {
+    grid-area: stamp;
+}
+
+@media (max-width: 575.98px) {
+    .eh-ticket {
+        grid-template-areas:
+            "icon title stamp"
+            "icon text text";
+        row-gap: .25rem;
+    }
+
+    .eh-ticket > .bi {
+        align-self: start;
+    }
+}
+
+/* The stamp is tilted like a rubber stamp; its text always says the status */
+.eh-stamp {
+    padding: .125rem .5rem;
+    border: 1.5px solid currentColor;
+    border-radius: var(--eh-radius-kecil);
+    color: var(--eh-status-sukses-teks);
+    font-size: .8125rem;
+    font-weight: 600;
+    transform: rotate(-4deg);
+    white-space: nowrap;
+}
+
 .eh-detail-poster > img {
     border: 1px solid var(--eh-garis-default);
     border-radius: var(--eh-radius-kartu);

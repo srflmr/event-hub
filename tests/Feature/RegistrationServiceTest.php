@@ -295,3 +295,93 @@ it('gives the same eligibility as the eligibleFor scope', function (string $audi
     'unverified participant' => ['student', ['email_verified_at' => null]],
     'deactivated participant' => ['student', ['deactivated_at' => '2026-12-05 10:00:00']],
 ]);
+
+describe('actionFor', function () {
+    it('returns the state of the visitor', function (string $state, ?string $actor, array $userAttributes, array $eventAttributes) {
+        $user = $actor === null ? null : User::factory()->{$actor}()->create($userAttributes);
+
+        expect($this->service->actionFor($user, serviceEvent($eventAttributes)))->toBe([
+            'state' => $state,
+            'registration' => null,
+            'conflict' => null,
+            'seatsLeft' => 20,
+        ]);
+    })->with([
+        'cancelled' => ['cancelled', 'student', [], ['cancelled_at' => '2026-12-05 10:00:00']],
+        'closed' => ['closed', 'student', [], ['registration_closes_at' => '2026-12-06 09:59:00']],
+        'guest' => ['guest', null, [], []],
+        'organizer' => ['not_participant', 'organizer', [], []],
+        'admin' => ['not_participant', 'admin', [], []],
+        'unverified' => ['unverified', 'student', ['email_verified_at' => null], []],
+        'not eligible' => ['not_eligible', 'staff', [], ['audience' => 'students']],
+        'open' => ['open', 'student', [], []],
+        'cancelled before closed' => ['cancelled', null, [], ['cancelled_at' => '2026-12-05 10:00:00', 'registration_closes_at' => '2026-12-06 09:59:00']],
+        'closed before guest' => ['closed', null, [], ['registration_closes_at' => '2026-12-06 09:59:00']],
+        'closed before not participant' => ['closed', 'organizer', [], ['registration_closes_at' => '2026-12-06 09:59:00']],
+        'not participant before unverified' => ['not_participant', 'organizer', ['email_verified_at' => null], []],
+        'unverified before not eligible' => ['unverified', 'staff', ['email_verified_at' => null], ['audience' => 'students']],
+    ]);
+
+    it('returns the state of a registered participant', function (string $state, array $eventAttributes) {
+        $registration = Registration::factory()->for(serviceEvent($eventAttributes))->create();
+
+        $action = $this->service->actionFor($registration->user, $registration->event);
+
+        expect($action['state'])->toBe($state)
+            ->and($action['registration']->is($registration))->toBeTrue();
+    })->with([
+        'before the start' => ['registered', []],
+        'registered before closed' => ['registered', ['registration_closes_at' => '2026-12-06 09:59:00']],
+        'registered before full' => ['registered', ['quota' => 1]],
+        'at the start' => ['registered_started', ['starts_at' => '2026-12-06 10:00:00', 'ends_at' => '2026-12-06 12:00:00']],
+        'finished' => ['registered_started', ['starts_at' => '2026-12-05 10:00:00', 'ends_at' => '2026-12-05 12:00:00']],
+        'cancelled before registered' => ['cancelled', ['cancelled_at' => '2026-12-05 10:00:00']],
+    ]);
+
+    it('returns the conflicting event', function () {
+        $user = User::factory()->student()->create();
+        $other = serviceEvent();
+        Registration::factory()->for($other)->for($user)->create();
+
+        $action = $this->service->actionFor($user, serviceEvent());
+
+        expect($action['state'])->toBe('conflict')
+            ->and($action['conflict']->is($other))->toBeTrue();
+    });
+
+    it('checks eligibility before the quota and the quota before a conflict', function (string $audience, string $state) {
+        $user = User::factory()->staff()->create();
+        Registration::factory()->for(serviceEvent())->for($user)->create();
+        $event = serviceEvent(['quota' => 1, 'audience' => $audience]);
+        Registration::factory()->for($event)->create();
+
+        $action = $this->service->actionFor($user, $event);
+
+        expect($action['state'])->toBe($state)
+            ->and($action['conflict'])->toBeNull();
+    })->with([
+        'not eligible before full' => ['students', 'not_eligible'],
+        'full before conflict' => ['public', 'full'],
+    ]);
+
+    it('counts the seats left without waitlisted rows and never below zero', function (int $quota, int $seatsLeft) {
+        $event = serviceEvent(['quota' => $quota]);
+        Registration::factory()->count(2)->for($event)->create();
+        Registration::factory()->for($event)->create(['status' => 'waitlisted']);
+
+        expect($this->service->actionFor(null, $event)['seatsLeft'])->toBe($seatsLeft);
+    })->with([
+        'seats left' => [5, 3],
+        'full' => [2, 0],
+        'over the quota' => [1, 0],
+    ]);
+
+    it('uses one query each for the registration, the seats and the conflict', function () {
+        $user = User::factory()->student()->create();
+        $event = serviceEvent();
+
+        $this->expectsDatabaseQueryCount(3);
+
+        $this->service->actionFor($user, $event);
+    });
+});

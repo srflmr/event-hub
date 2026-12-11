@@ -126,6 +126,42 @@ class RegistrationService
     }
 
     /**
+     * Get the registration state the event detail page shows to the visitor.
+     *
+     * The first match wins, in the same order as the checks in register(). An
+     * existing registration is split by the start, because it can only be
+     * cancelled before then.
+     *
+     * @return array{state: string, registration: ?Registration, conflict: ?Event, seatsLeft: int}
+     */
+    public function actionFor(?User $user, Event $event): array
+    {
+        $registration = $user === null ? null : $event->registrations()->whereBelongsTo($user)->first();
+        $seatsLeft = max(0, $event->quota - $event->registrations()->where('status', 'registered')->count());
+        $conflict = null;
+
+        $state = match (true) {
+            $event->cancelled_at !== null => 'cancelled',
+            $registration?->status === 'registered' => $event->hasStarted() ? 'registered_started' : 'registered',
+            ! $event->registrationOpen() => 'closed',
+            $user === null => 'guest',
+            $user->role !== 'participant' => 'not_participant',
+            $user->email_verified_at === null => 'unverified',
+            ! $user->isEligibleFor($event) => 'not_eligible',
+            $seatsLeft === 0 => 'full',
+            ($conflict = $this->conflictFor($user, $event)) !== null => 'conflict',
+            default => 'open',
+        };
+
+        return [
+            'state' => $state,
+            'registration' => $registration,
+            'conflict' => $conflict,
+            'seatsLeft' => $seatsLeft,
+        ];
+    }
+
+    /**
      * Refuse when the event is cancelled, already has the user or is closed.
      *
      * @throws RegistrationRefused
