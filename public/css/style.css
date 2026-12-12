@@ -1578,3 +1578,20 @@ h4, .h4, h5, .h5, h6, .h6 {
 .eh-modal .modal-footer {
     padding: .75rem 1.5rem 1rem;
 }
+
+/* Attendance code card (P14c): large letter-spaced code beside its action button */
+.eh-attendance-code-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem 1rem;
+}
+
+.eh-attendance-code {
+    color: var(--eh-teks-utama);
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: .12em;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}

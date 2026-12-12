@@ -3,4 +3,6 @@
         href="{{ route('manage.events.show', $event) }}">Ringkasan</a>
     <a @class(['active' => $active === 'pendaftar']) @if ($active === 'pendaftar') aria-current="page" @endif
         href="{{ route('manage.events.registrations', $event) }}">Pendaftar ({{ $event->registered_count }})</a>
+    <a @class(['active' => $active === 'kehadiran']) @if ($active === 'kehadiran') aria-current="page" @endif
+        href="{{ route('manage.events.attendance', $event) }}">Kehadiran ({{ $event->attended_count }})</a>
 </nav>
