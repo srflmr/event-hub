@@ -65,6 +65,9 @@ it('checks each event ability by actor and status', function (string $ability, s
         'update' => ['upcoming', 'ongoing', 'finished'],
         'cancel' => ['upcoming', 'ongoing'],
         'delete' => ['upcoming', 'ongoing', 'cancelled'],
+        'manageAttendance' => ['upcoming', 'ongoing', 'finished', 'cancelled'],
+        'regenerateAttendanceCode' => ['upcoming', 'ongoing'],
+        'cancelAttendance' => ['ongoing'],
     ];
 
     $cases = [];
@@ -97,4 +100,25 @@ it('blocks deleting an event with registrations', function (string $actor, ?stri
     'admin, registered' => ['admin', 'registered', false],
     'owner, only waitlisted' => ['owner', 'waitlisted', false],
     'admin, only waitlisted' => ['admin', 'waitlisted', false],
+]);
+
+it('allows cancelling attendance until 24 hours after the event ends and blocks 1 minute later', function (string $now, ?string $cancelledAt, string $actor, bool $allowed) {
+    $owner = User::factory()->organizer()->create();
+    $event = Event::factory()->for($owner, 'organizer')->create([
+        'starts_at' => '2026-12-16 13:00:00',
+        'ends_at' => '2026-12-16 16:00:00',
+        'cancelled_at' => $cancelledAt,
+    ]);
+
+    $this->travelTo($now);
+
+    expect(Gate::forUser(policyActor($actor, $owner))->allows('cancelAttendance', $event))->toBe($allowed);
+})->with([
+    'owner at 24h boundary' => ['2026-12-17 16:00:00', null, 'owner', true],
+    'admin at 24h boundary' => ['2026-12-17 16:00:00', null, 'admin', true],
+    'other organizer at 24h boundary' => ['2026-12-17 16:00:00', null, 'other organizer', false],
+    'participant at 24h boundary' => ['2026-12-17 16:00:00', null, 'participant', false],
+    'owner 1 minute after 24h' => ['2026-12-17 16:01:00', null, 'owner', false],
+    'admin 1 minute after 24h' => ['2026-12-17 16:01:00', null, 'admin', false],
+    'owner when cancelled after start' => ['2026-12-16 14:00:00', '2026-12-16 13:30:00', 'owner', false],
 ]);

@@ -45,6 +45,11 @@ class Event extends Model
     use HasFactory;
 
     /**
+     * Characters used in attendance codes; omits 0, O, 1 and I so codes are easy to read aloud.
+     */
+    public const ATTENDANCE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -275,6 +280,22 @@ class Event extends Model
     }
 
     /**
+     * Get the attendance code grouped with a dash (such as "K7Q-2PX"), or null when none exists.
+     */
+    protected function attendanceCodeDisplay(): Attribute
+    {
+        return Attribute::make(
+            get: function (): ?string {
+                if ($this->attendance_code === null || $this->attendance_code === '') {
+                    return null;
+                }
+
+                return substr($this->attendance_code, 0, 3).'-'.substr($this->attendance_code, 3);
+            },
+        );
+    }
+
+    /**
      * Whether participants can still register: not cancelled, before the
      * registration deadline and before the start.
      */
@@ -346,6 +367,22 @@ class Event extends Model
     public static function formatRating(?float $average): ?string
     {
         return $average === null ? null : number_format($average, 1, ',', '');
+    }
+
+    /**
+     * Generate a random 6-character attendance code from the readable alphabet.
+     */
+    public static function generateAttendanceCode(): string
+    {
+        $alphabet = self::ATTENDANCE_CODE_ALPHABET;
+        $maxIndex = strlen($alphabet) - 1;
+        $code = '';
+
+        for ($i = 0; $i < 6; $i++) {
+            $code .= $alphabet[random_int(0, $maxIndex)];
+        }
+
+        return $code;
     }
 
     /**

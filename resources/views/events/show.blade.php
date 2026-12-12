@@ -26,7 +26,7 @@
 
         <section class="card eh-detail-action d-lg-none" aria-label="Pendaftaran">
             <div class="card-body">
-                @include('events.partials.action')
+                @include('events.partials.action', ['placement' => 'top'])
             </div>
         </section>
 
@@ -62,7 +62,7 @@
                             {{ $event->format === 'online' ? 'Online' : $event->location }}
                             @if ($event->format !== 'offline')
                                 {{-- The link itself is only for registered participants --}}
-                                @if (in_array($action['state'], ['registered', 'registered_started'], true))
+                                @if (in_array($action['state'], ['registered', 'attended', 'attendance_open', 'not_attended'], true))
                                     <div><a href="{{ $event->online_url }}" class="text-break" rel="noopener noreferrer">{{ $event->online_url }}</a></div>
                                 @else
                                     <div class="small text-body-secondary">Tautan kegiatan dibagikan kepada peserta terdaftar.</div>
@@ -97,7 +97,7 @@
                 </dl>
 
                 <div class="eh-event-action-inline d-none d-lg-block">
-                    @include('events.partials.action')
+                    @include('events.partials.action', ['placement' => 'inline'])
                 </div>
             </div>
         </section>

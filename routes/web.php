@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\Admin\AccountController;
+use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Manage\AttendanceController as ManageAttendanceController;
 use App\Http\Controllers\Manage\EventController as ManageEventController;
 use App\Http\Controllers\Manage\RegistrationController as ManageRegistrationController;
 use App\Http\Controllers\MyEventController;
@@ -56,6 +58,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/events/{event}/registration', [RegistrationController::class, 'destroy'])
         ->middleware('throttle:registrations')
         ->name('events.registration.destroy');
+    Route::post('/events/{event}/attendance', [AttendanceController::class, 'store'])
+        ->middleware('throttle:attendance')
+        ->name('events.attendance.store');
 });
 
 Route::middleware(['auth', 'verified'])
@@ -82,6 +87,14 @@ Route::middleware(['auth', 'verified'])
         Route::post('/', 'store')->middleware('throttle:manage-events')->name('store');
         Route::get('/{event}', 'show')->name('show');
         Route::get('/{event}/registrations', [ManageRegistrationController::class, 'index'])->name('registrations');
+        Route::get('/{event}/attendance', [ManageAttendanceController::class, 'index'])->name('attendance');
+        Route::post('/{event}/attendance-code', [ManageAttendanceController::class, 'regenerateCode'])
+            ->middleware('throttle:manage-events')
+            ->name('attendance-code');
+        Route::delete('/{event}/attendance/{registration}', [ManageAttendanceController::class, 'destroy'])
+            ->middleware('throttle:manage-events')
+            ->scopeBindings()
+            ->name('attendance.destroy');
         Route::get('/{event}/edit', 'edit')->name('edit');
         Route::put('/{event}', 'update')->middleware('throttle:manage-events')->name('update');
         Route::post('/{event}/cancel', 'cancel')->middleware('throttle:manage-events')->name('cancel');

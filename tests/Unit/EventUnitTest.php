@@ -158,3 +158,21 @@ it('summarizes the seats of an event card', function (string $now, ?string $canc
     'finished' => ['2026-12-17 10:00:00', null, 4, 0, null],
     'cancelled' => ['2026-12-10 10:00:00', '2026-12-09 10:00:00', 4, 0, null],
 ]);
+
+it('generates 6-character attendance codes from the readable alphabet', function () {
+    for ($i = 0; $i < 50; $i++) {
+        $code = Event::generateAttendanceCode();
+
+        expect($code)->toHaveLength(6)
+            ->and($code)->toMatch('/^['.Event::ATTENDANCE_CODE_ALPHABET.']{6}$/')
+            ->and($code)->not->toMatch('/[0O1I]/');
+    }
+});
+
+it('formats the attendance code with a dash for display', function (?string $code, ?string $display) {
+    expect(unitEvent(['attendance_code' => $code])->attendance_code_display)->toBe($display);
+})->with([
+    'present' => ['K7Q2PX', 'K7Q-2PX'],
+    'missing' => [null, null],
+    'empty string' => ['', null],
+]);

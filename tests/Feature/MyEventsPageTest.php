@@ -67,7 +67,7 @@ it('shows upcoming and ongoing events by default, soonest first', function () {
         ->assertSee('<time datetime="2026-12-16T13:00:00+07:00">', false);
 
     expect(myEventRows($response))->toBe([
-        'Workshop Fotografi' => ['Waktu' => '6 Des 2026 09.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => '–'],
+        'Workshop Fotografi' => ['Waktu' => '6 Des 2026 09.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => 'Hadir'],
         'Seminar Karier' => ['Waktu' => '16 Des 2026 13.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => '–'],
         'Lomba Poster' => ['Waktu' => '20 Des 2026 08.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => '–'],
     ]);
@@ -246,3 +246,33 @@ it('returns to Kegiatan saya after cancelling there', function () {
 
     $this->assertModelMissing($registration);
 });
+
+it('shows the attendance status in the Kehadiran cell on each tab', function (string $tab, array $expected) {
+    myEvent($this->user, 'Ongoing Attended', '2026-12-06 09:00:00', [], ['attended_at' => '2026-12-06 09:15:00']);
+    myEvent($this->user, 'Ongoing Not Attended', '2026-12-06 09:30:00');
+    myEvent($this->user, 'Upcoming Event', '2026-12-16 13:00:00');
+    myEvent($this->user, 'Finished Attended', '2026-12-02 13:00:00', [], ['attended_at' => '2026-12-02 13:30:00']);
+    myEvent($this->user, 'Finished Not Attended', '2026-12-01 13:00:00');
+    myEvent($this->user, 'Cancelled With Timestamp', '2026-12-17 13:00:00', ['cancelled_at' => '2026-12-05 10:00:00'], ['attended_at' => '2026-12-17 13:15:00']);
+
+    $response = $this->actingAs($this->user)
+        ->get(route('my-events.index', $tab === 'riwayat' ? ['tab' => 'riwayat'] : []))
+        ->assertOk();
+
+    $attendanceByTitle = collect(myEventRows($response))
+        ->map(fn (array $cells) => $cells['Kehadiran'])
+        ->all();
+
+    expect($attendanceByTitle)->toBe($expected);
+})->with([
+    'Terdaftar' => ['terdaftar', [
+        'Ongoing Attended' => 'Hadir',
+        'Ongoing Not Attended' => '–',
+        'Upcoming Event' => '–',
+    ]],
+    'Riwayat' => ['riwayat', [
+        'Cancelled With Timestamp' => '–',
+        'Finished Attended' => 'Hadir',
+        'Finished Not Attended' => 'Belum tercatat',
+    ]],
+]);

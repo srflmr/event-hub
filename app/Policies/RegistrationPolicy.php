@@ -31,4 +31,12 @@ class RegistrationPolicy
     {
         return $registration->user_id === $user->id;
     }
+
+    /**
+     * Participants record attendance only on their own registration.
+     */
+    public function attend(User $user, Registration $registration): bool
+    {
+        return $user->role === 'participant' && $registration->user_id === $user->id;
+    }
 }

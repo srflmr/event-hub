@@ -59,4 +59,33 @@ class EventPolicy
             && $event->status !== 'finished'
             && ! $event->registrations()->exists();
     }
+
+    /**
+     * Admins and the event organizer open and manage attendance for an event.
+     */
+    public function manageAttendance(User $user, Event $event): bool
+    {
+        return $user->role === 'admin' || $event->user_id === $user->id;
+    }
+
+    /**
+     * Admins and the event organizer create or replace the attendance code while the event is neither cancelled nor finished.
+     */
+    public function regenerateAttendanceCode(User $user, Event $event): bool
+    {
+        return $this->manageAttendance($user, $event)
+            && $event->cancelled_at === null
+            && $event->status !== 'finished';
+    }
+
+    /**
+     * Admins and the event organizer cancel a recorded attendance from the start of the event until 24 hours after it ends.
+     */
+    public function cancelAttendance(User $user, Event $event): bool
+    {
+        return $this->manageAttendance($user, $event)
+            && $event->cancelled_at === null
+            && $event->hasStarted()
+            && now()->lessThanOrEqualTo($event->ends_at->copy()->addDay());
+    }
 }

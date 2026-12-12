@@ -63,10 +63,14 @@
                                 @endif
                             </td>
                             <td data-label="Kehadiran" class="eh-col-fit">
-                                @if ($tab === 'terdaftar' || $cancelled)
+                                @if ($cancelled)
+                                    –
+                                @elseif ($registration->attended_at !== null)
+                                    Hadir
+                                @elseif ($tab === 'terdaftar')
                                     –
                                 @else
-                                    {{ $registration->attended_at ? 'Hadir' : 'Belum tercatat' }}
+                                    Belum tercatat
                                 @endif
                             </td>
                             @if ($tab === 'terdaftar')

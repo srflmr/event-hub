@@ -247,15 +247,53 @@ it('shows the ticket and one cancel modal to a registered participant', function
         ->and(substr_count($response->getContent(), '<input type="hidden" name="_method" value="DELETE">'))->toBe(1);
 });
 
-it('shows the ticket without a cancel button once the event has started', function () {
+it('shows the attendance code form while an event is ongoing without duplicate ids', function () {
     $event = publicEvent(['starts_at' => '2026-12-06 09:00:00', 'ends_at' => '2026-12-06 12:00:00', 'registration_closes_at' => '2026-12-06 08:00:00']);
     $registration = Registration::factory()->for($event)->create();
 
+    $response = $this->actingAs($registration->user)
+        ->get(route('events.show', $event))
+        ->assertOk()
+        ->assertSee('Anda terdaftar')
+        ->assertSee('Kode hadir dibacakan panitia saat kegiatan.')
+        ->assertSee('Kode dari panitia')
+        ->assertSee('Kirim kode')
+        ->assertSee('Hanya aktif selama jam kegiatan, untuk peserta terdaftar. Dibatasi 5 kali per menit.')
+        ->assertDontSee('Batalkan pendaftaran')
+        ->assertDontSee('cancel-registration-modal');
+
+    preg_match_all('/\bid="([^"]+)"/', $response->getContent(), $matches);
+
+    expect($matches[1])->toContain('attendance-code-top', 'attendance-code-inline')
+        ->and(count($matches[1]))->toBe(count(array_unique($matches[1])));
+});
+
+it('shows the recorded attendance state once attendance is recorded', function () {
+    $event = publicEvent(['starts_at' => '2026-12-06 09:00:00', 'ends_at' => '2026-12-06 12:00:00', 'registration_closes_at' => '2026-12-06 08:00:00']);
+    $registration = Registration::factory()->for($event)->create(['attended_at' => '2026-12-06 09:15:00']);
+
     $this->actingAs($registration->user)
         ->get(route('events.show', $event))
+        ->assertOk()
+        ->assertSee('Kehadiran tercatat')
+        ->assertSee('Kehadiran Anda tercatat.')
+        ->assertSee('<span class="eh-stamp">Hadir</span>', false)
+        ->assertSee('eh-ticket-attended')
+        ->assertDontSee('Kirim kode')
+        ->assertDontSee('cancel-registration-modal');
+});
+
+it('shows the missed attendance state after the event finishes without attendance', function () {
+    $event = publicEvent(['starts_at' => '2026-12-05 09:00:00', 'ends_at' => '2026-12-05 12:00:00', 'registration_closes_at' => '2026-12-05 08:00:00']);
+    $registration = Registration::factory()->for($event)->create(['attended_at' => null]);
+
+    $this->actingAs($registration->user)
+        ->get(route('events.show', $event))
+        ->assertOk()
         ->assertSee('Anda terdaftar')
-        ->assertSee('Kegiatan sudah dimulai, jadi pendaftaran tidak bisa dibatalkan.')
-        ->assertDontSee('Batalkan pendaftaran')
+        ->assertSee('Kehadiran Anda tidak tercatat.')
+        ->assertSee('<span class="eh-stamp">Terdaftar</span>', false)
+        ->assertDontSee('Kirim kode')
         ->assertDontSee('cancel-registration-modal');
 });
 
@@ -265,13 +303,13 @@ it('has no cancel modal for visitors without a registration', function () {
         ->assertDontSee('cancel-registration-modal');
 });
 
-it('shows the escaped online link to registered participants', function (string $format, array $attributes) {
+it('shows the escaped online link to registered participants', function (string $format, array $eventAttributes, array $registrationAttributes = []) {
     $event = publicEvent([
         'format' => $format,
         'online_url' => 'https://meet.example.com/a?x=1&y="><b>',
-        ...$attributes,
+        ...$eventAttributes,
     ]);
-    $registration = Registration::factory()->for($event)->create();
+    $registration = Registration::factory()->for($event)->create($registrationAttributes);
     $url = 'https://meet.example.com/a?x=1&amp;y=&quot;&gt;&lt;b&gt;';
 
     $this->actingAs($registration->user)
@@ -281,7 +319,9 @@ it('shows the escaped online link to registered participants', function (string 
 })->with([
     'online' => ['online', ['location' => null]],
     'hybrid' => ['hybrid', []],
-    'started' => ['online', ['starts_at' => '2026-12-06 09:00:00', 'ends_at' => '2026-12-06 12:00:00']],
+    'attendance open' => ['online', ['location' => null, 'starts_at' => '2026-12-06 09:00:00', 'ends_at' => '2026-12-06 12:00:00']],
+    'attended' => ['online', ['location' => null, 'starts_at' => '2026-12-06 09:00:00', 'ends_at' => '2026-12-06 12:00:00'], ['attended_at' => '2026-12-06 09:15:00']],
+    'not attended' => ['online', ['location' => null, 'starts_at' => '2026-12-05 09:00:00', 'ends_at' => '2026-12-05 12:00:00']],
 ]);
 
 it('hides the online link from waitlisted participants and after a cancellation', function (string $status, ?string $cancelledAt) {
