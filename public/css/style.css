@@ -1579,7 +1579,7 @@ h4, .h4, h5, .h5, h6, .h6 {
     padding: .75rem 1.5rem 1rem;
 }
 
-/* Attendance code card (P14c): large letter-spaced code beside its action button */
+/* Attendance code card in Kelola kegiatan: large letter-spaced code beside its action button */
 .eh-attendance-code-row {
     display: flex;
     flex-wrap: wrap;
@@ -1594,4 +1594,21 @@ h4, .h4, h5, .h5, h6, .h6 {
     letter-spacing: .12em;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
+}
+
+/* Attendance code form on the event detail page: input and button side by side, stacked on narrow screens */
+.eh-attendance-form-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.eh-attendance-form-row > .form-control {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+/* A recorded attendance uses the success colour for its icon */
+.eh-ticket-attended > .bi {
+    color: var(--eh-status-sukses-teks);
 }

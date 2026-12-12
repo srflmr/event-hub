@@ -137,9 +137,10 @@ class RegistrationService
     /**
      * Get the registration state the event detail page shows to the visitor.
      *
-     * The first match wins, in the same order as the checks in register(). An
-     * existing registration is split by the start, because it can only be
-     * cancelled before then.
+     * The first match wins, in the same order as the checks in register():
+     * cancelled, registered (before the start), attended, attendance_open
+     * (while ongoing), not_attended (after the end), closed, guest,
+     * not_participant, unverified, not_eligible, full, conflict, open.
      *
      * @return array{state: string, registration: ?Registration, conflict: ?Event, seatsLeft: int}
      */
@@ -151,7 +152,10 @@ class RegistrationService
 
         $state = match (true) {
             $event->cancelled_at !== null => 'cancelled',
-            $registration?->status === 'registered' => $event->hasStarted() ? 'registered_started' : 'registered',
+            $registration?->status === 'registered' && ! $event->hasStarted() => 'registered',
+            $registration?->status === 'registered' && $registration->attended_at !== null => 'attended',
+            $registration?->status === 'registered' && $event->status === 'ongoing' => 'attendance_open',
+            $registration?->status === 'registered' => 'not_attended',
             ! $event->registrationOpen() => 'closed',
             $user === null => 'guest',
             $user->role !== 'participant' => 'not_participant',

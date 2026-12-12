@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AccountController;
+use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\HomeController;
@@ -57,6 +58,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/events/{event}/registration', [RegistrationController::class, 'destroy'])
         ->middleware('throttle:registrations')
         ->name('events.registration.destroy');
+    Route::post('/events/{event}/attendance', [AttendanceController::class, 'store'])
+        ->middleware('throttle:attendance')
+        ->name('events.attendance.store');
 });
 
 Route::middleware(['auth', 'verified'])

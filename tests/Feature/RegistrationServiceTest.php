@@ -351,8 +351,8 @@ describe('actionFor', function () {
         'unverified before not eligible' => ['unverified', 'staff', ['email_verified_at' => null], ['audience' => 'students']],
     ]);
 
-    it('returns the state of a registered participant', function (string $state, array $eventAttributes) {
-        $registration = Registration::factory()->for(serviceEvent($eventAttributes))->create();
+    it('returns the state of a registered participant', function (string $state, array $eventAttributes, array $registrationAttributes = []) {
+        $registration = Registration::factory()->for(serviceEvent($eventAttributes))->create($registrationAttributes);
 
         $action = $this->service->actionFor($registration->user, $registration->event);
 
@@ -362,8 +362,10 @@ describe('actionFor', function () {
         'before the start' => ['registered', []],
         'registered before closed' => ['registered', ['registration_closes_at' => '2026-12-06 09:59:00']],
         'registered before full' => ['registered', ['quota' => 1]],
-        'at the start' => ['registered_started', ['starts_at' => '2026-12-06 10:00:00', 'ends_at' => '2026-12-06 12:00:00']],
-        'finished' => ['registered_started', ['starts_at' => '2026-12-05 10:00:00', 'ends_at' => '2026-12-05 12:00:00']],
+        'at the start' => ['attendance_open', ['starts_at' => '2026-12-06 10:00:00', 'ends_at' => '2026-12-06 12:00:00']],
+        'attended while ongoing' => ['attended', ['starts_at' => '2026-12-06 10:00:00', 'ends_at' => '2026-12-06 12:00:00'], ['attended_at' => '2026-12-06 10:05:00']],
+        'attended after finish' => ['attended', ['starts_at' => '2026-12-05 10:00:00', 'ends_at' => '2026-12-05 12:00:00'], ['attended_at' => '2026-12-05 10:05:00']],
+        'finished' => ['not_attended', ['starts_at' => '2026-12-05 10:00:00', 'ends_at' => '2026-12-05 12:00:00']],
         'cancelled before registered' => ['cancelled', ['cancelled_at' => '2026-12-05 10:00:00']],
     ]);
 
