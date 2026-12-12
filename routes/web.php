@@ -91,6 +91,10 @@ Route::middleware(['auth', 'verified'])
         Route::post('/{event}/attendance-code', [ManageAttendanceController::class, 'regenerateCode'])
             ->middleware('throttle:manage-events')
             ->name('attendance-code');
+        Route::delete('/{event}/attendance/{registration}', [ManageAttendanceController::class, 'destroy'])
+            ->middleware('throttle:manage-events')
+            ->scopeBindings()
+            ->name('attendance.destroy');
         Route::get('/{event}/edit', 'edit')->name('edit');
         Route::put('/{event}', 'update')->middleware('throttle:manage-events')->name('update');
         Route::post('/{event}/cancel', 'cancel')->middleware('throttle:manage-events')->name('cancel');

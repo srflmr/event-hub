@@ -77,4 +77,15 @@ class EventPolicy
             && $event->cancelled_at === null
             && $event->status !== 'finished';
     }
+
+    /**
+     * Admins and the event organizer cancel a recorded attendance from the start of the event until 24 hours after it ends.
+     */
+    public function cancelAttendance(User $user, Event $event): bool
+    {
+        return $this->manageAttendance($user, $event)
+            && $event->cancelled_at === null
+            && $event->hasStarted()
+            && now()->lessThanOrEqualTo($event->ends_at->copy()->addDay());
+    }
 }
