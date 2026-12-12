@@ -62,6 +62,8 @@ Full instructions for Docker and native MySQL on Linux, WSL, Windows and macOS a
 | `maya.kusuma@example.net` | Participant, public |
 | `dewi.anggraini@example.com` | Participant, public, email not verified |
 
+The demo data has one event in progress, Workshop Docker untuk Pemula by Himpunan Mahasiswa Informatika, from one hour before seeding until three hours after it. Budi Santoso is registered but not yet recorded as present, so he can enter the attendance code shown to the organizer in the Kehadiran tab. Run `php artisan migrate:fresh --seed` again to reset it.
+
 These accounts are for local demos only. Never create them on a server that others can reach.
 
 ## Testing

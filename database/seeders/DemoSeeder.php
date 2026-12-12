@@ -24,7 +24,8 @@ class DemoSeeder extends Seeder
      *
      * Every event falls on a different day, so no participant has two
      * registrations whose event times overlap. The one exception overlaps
-     * another event on purpose and has no registrations.
+     * another event on purpose and has no registrations. One event is in
+     * progress for three hours after seeding.
      */
     public function run(): void
     {
@@ -316,6 +317,7 @@ class DemoSeeder extends Seeder
             'location' => 'Auditorium Utama',
             'quota' => 80,
             'audience' => 'public',
+            'attendance_code' => Event::generateAttendanceCode(),
         ]);
         $this->register($securitySeminar, [$budi, $siti, $rina, $andi, $maya], attended: [$budi, $siti, $rina, $andi], reviewed: [$budi, $rina, $andi]);
 
@@ -328,6 +330,7 @@ class DemoSeeder extends Seeder
             'online_url' => 'https://meet.example.com/public-speaking',
             'quota' => 40,
             'audience' => 'campus',
+            'attendance_code' => Event::generateAttendanceCode(),
         ]);
         $this->register($publicSpeaking, [$budi, $agus, $nadia, $rina, $hendra], attended: [$agus, $rina, $hendra], reviewed: [$agus, $hendra]);
 
@@ -339,8 +342,26 @@ class DemoSeeder extends Seeder
             'location' => 'Gedung A Lantai 3',
             'quota' => 30,
             'audience' => 'students',
+            'attendance_code' => Event::generateAttendanceCode(),
         ]);
         $this->register($posterContest, [$budi, $siti, $nadia], attended: [$budi, $nadia], reviewed: [$budi]);
+
+        // In progress from one hour before seeding until three hours after it, so the attendance code can be tried by hand.
+        $startsAt = now()->subHour()->startOfMinute();
+        $dockerWorkshop = $this->event($hmif, 0, 0, 4, [
+            'title' => 'Workshop Docker untuk Pemula',
+            'description' => 'Pengenalan Docker untuk menjalankan aplikasi web di komputer sendiri: image, container, dan volume.',
+            'category' => 'workshop',
+            'format' => 'offline',
+            'location' => 'Lab Komputer 2, Gedung B',
+            'quota' => 40,
+            'audience' => 'campus',
+            'starts_at' => $startsAt,
+            'ends_at' => $startsAt->copy()->addHours(4),
+            'registration_closes_at' => $startsAt->copy()->subDay(),
+            'attendance_code' => Event::generateAttendanceCode(),
+        ]);
+        $this->register($dockerWorkshop, [$budi, $siti, $agus], attended: [$siti]);
     }
 
     /**
@@ -388,7 +409,7 @@ class DemoSeeder extends Seeder
                 'event_id' => $event->id,
                 'user_id' => $participant->id,
                 'attended_at' => $attendedIds->contains($participant->id)
-                    ? $this->between($event->starts_at, $event->ends_at)
+                    ? $this->between($event->starts_at, $event->ends_at->copy()->min(now()))
                     : null,
                 'created_at' => $createdAt,
                 'updated_at' => $createdAt,

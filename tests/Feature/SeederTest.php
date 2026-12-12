@@ -126,3 +126,53 @@ it('never registers more participants than the quota', function () {
         fn (Event $event) => expect($event->registered_count)->toBeLessThanOrEqual($event->quota),
     );
 });
+
+it('gives an attendance code to every event with attended registrations', function () {
+    $events = Event::whereHas('registrations', fn ($query) => $query->whereNotNull('attended_at'))->get();
+
+    expect($events)->not->toBeEmpty();
+
+    $events->each(fn (Event $event) => expect($event->attendance_code)->not->toBeNull());
+});
+
+it('gives no attendance code to upcoming events', function () {
+    $upcoming = Event::query()->status('upcoming')->get();
+
+    expect($upcoming)->not->toBeEmpty();
+
+    $upcoming->each(fn (Event $event) => expect($event->attendance_code)->toBeNull());
+});
+
+it('keeps every attended timestamp within the event schedule and not in the future', function () {
+    $now = now();
+    $attended = Registration::with('event')->whereNotNull('attended_at')->get();
+
+    expect($attended)->not->toBeEmpty();
+
+    $attended->each(function (Registration $registration) use ($now) {
+        expect($registration->attended_at->lte($now))->toBeTrue()
+            ->and($registration->attended_at->gte($registration->event->starts_at))->toBeTrue()
+            ->and($registration->attended_at->lte($registration->event->ends_at))->toBeTrue();
+    });
+});
+
+it('seeds one ongoing event with an attendance code for Budi and Siti', function () {
+    $ongoing = Event::query()->status('ongoing')->get();
+
+    expect($ongoing)->toHaveCount(1);
+
+    $event = $ongoing->first();
+    $budi = User::where('email', 'budi.santoso@student.dummyuniversity.ac.id')->firstOrFail();
+    $siti = User::where('email', 'siti.rahma@student.dummyuniversity.ac.id')->firstOrFail();
+
+    $budiRegistration = $event->registrations()->whereBelongsTo($budi)->first();
+    $sitiRegistration = $event->registrations()->whereBelongsTo($siti)->first();
+
+    expect($event->attendance_code)->not->toBeNull()
+        ->and($budiRegistration)->not->toBeNull()
+        ->and($budiRegistration->status)->toBe('registered')
+        ->and($budiRegistration->attended_at)->toBeNull()
+        ->and($sitiRegistration)->not->toBeNull()
+        ->and($sitiRegistration->status)->toBe('registered')
+        ->and($sitiRegistration->attended_at)->not->toBeNull();
+});
