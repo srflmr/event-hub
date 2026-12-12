@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use App\Models\Event;
+use App\Models\Registration;
 use App\Models\User;
 use App\Policies\EventPolicy;
+use App\Policies\RegistrationPolicy;
 use App\Policies\UserPolicy;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -37,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
         Paginator::useBootstrapFive();
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(Event::class, EventPolicy::class);
+        Gate::policy(Registration::class, RegistrationPolicy::class);
 
         Model::preventLazyLoading(! app()->isProduction());
         Model::preventSilentlyDiscardingAttributes(! app()->isProduction());
@@ -66,6 +69,10 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('manage-events', function (Request $request) {
+            return Limit::perMinute(10)->by((string) $request->user()->id);
+        });
+
+        RateLimiter::for('registrations', function (Request $request) {
             return Limit::perMinute(10)->by((string) $request->user()->id);
         });
 

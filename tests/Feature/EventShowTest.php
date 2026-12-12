@@ -108,7 +108,7 @@ it('shows the action for each visitor', function (string $actor, array $attribut
     'organizer' => ['organizer', [], 0, 'Akun penyelenggara dan admin tidak bisa mendaftar kegiatan.'],
     'admin' => ['admin', [], 0, 'Akun penyelenggara dan admin tidak bisa mendaftar kegiatan.'],
     'participant with seats' => ['student', ['quota' => 5], 2, 'Sisa 3 kursi.'],
-    'participant when full' => ['student', ['quota' => 2], 2, 'Kuota penuh.'],
+    'participant when full' => ['student', ['quota' => 2], 2, 'disabled>Kuota penuh</button>'],
     'registration closed' => ['guest', ['registration_closes_at' => '2026-12-05 23:59:00'], 0, 'Batas pendaftaran sudah lewat (Sabtu, 5 Desember 2026 23.59 WIB).'],
     'started' => ['student', ['starts_at' => '2026-12-06 09:00:00', 'ends_at' => '2026-12-06 12:00:00', 'registration_closes_at' => '2026-12-06 09:00:00'], 0, 'Pendaftaran ditutup</button>'],
     'cancelled' => ['guest', ['cancelled_at' => '2026-12-05 10:00:00'], 0, 'Kegiatan ini dibatalkan oleh penyelenggara. Pendaftar sudah diberi tahu.'],
@@ -157,3 +157,142 @@ it('shows the uploaded poster', function () {
     $this->get(route('events.show', $event))
         ->assertSee('<img src="'.Storage::disk('public')->url('posters/data-analyst.jpg').'" alt="Poster Seminar Karier: Menjadi Data Analyst"', false);
 });
+
+it('shows the register form when registration is open', function () {
+    $event = publicEvent(['quota' => 5]);
+
+    $response = $this->actingAs(User::factory()->student()->create())
+        ->get(route('events.show', $event))
+        ->assertSee('Sisa 5 kursi.')
+        ->assertSee('name="_token"', false);
+
+    expect(substr_count($response->getContent(), '<form method="POST" action="'.route('events.registration.store', $event).'">'))->toBe(2)
+        ->and(substr_count($response->getContent(), '<button type="submit" class="btn btn-primary">Daftar kegiatan</button>'))->toBe(2);
+});
+
+it('has no register form in any other state', function (?string $actor, array $userAttributes, array $attributes) {
+    if ($actor !== null) {
+        $this->actingAs(User::factory()->{$actor}()->create($userAttributes));
+    }
+
+    $event = publicEvent($attributes);
+
+    $this->get(route('events.show', $event))
+        ->assertOk()
+        ->assertDontSee(route('events.registration.store', $event));
+})->with([
+    'cancelled' => ['student', [], ['cancelled_at' => '2026-12-05 10:00:00']],
+    'closed' => ['student', [], ['registration_closes_at' => '2026-12-05 23:59:00']],
+    'guest' => [null, [], []],
+    'organizer' => ['organizer', [], []],
+    'unverified' => ['student', ['email_verified_at' => null], []],
+    'not eligible' => ['staff', [], ['audience' => 'students']],
+    'full' => ['student', [], ['quota' => 0]],
+]);
+
+it('asks unverified participants to verify their email', function () {
+    $this->actingAs(User::factory()->student()->unverified()->create())
+        ->get(route('events.show', publicEvent()))
+        ->assertSee('Verifikasi email Anda dulu untuk mendaftar kegiatan.')
+        ->assertSee('<a class="btn btn-outline-primary mt-3" href="'.route('verification.notice').'">Verifikasi email</a>', false);
+});
+
+it('explains why a participant is not eligible', function (string $actor, array $userAttributes, string $audience, string $message) {
+    $this->actingAs(User::factory()->{$actor}()->create($userAttributes))
+        ->get(route('events.show', publicEvent(['audience' => $audience])))
+        ->assertSee($message)
+        ->assertSee('<button type="button" class="btn btn-primary mt-3" disabled>Daftar kegiatan</button>', false);
+})->with([
+    'students only' => ['staff', [], 'students', 'Kegiatan ini khusus mahasiswa.'],
+    'campus only' => ['publicParticipant', [], 'campus', 'Kegiatan ini khusus warga kampus.'],
+    'deactivated' => ['student', ['deactivated_at' => '2026-12-05 10:00:00'], 'public', 'Akun Anda tidak bisa mendaftar kegiatan ini.'],
+]);
+
+it('says that all seats are taken', function () {
+    $event = publicEvent(['quota' => 1]);
+    Registration::factory()->for($event)->create();
+
+    $this->actingAs(User::factory()->student()->create())
+        ->get(route('events.show', $event))
+        ->assertSee('<button type="button" class="btn btn-primary" disabled>Kuota penuh</button>', false)
+        ->assertSee('Semua kursi sudah terisi.');
+});
+
+it('links the conflicting event and escapes its title', function () {
+    $user = User::factory()->student()->create();
+    $other = publicEvent(['title' => 'Workshop <b>Foto</b>']);
+    Registration::factory()->for($other)->for($user)->create();
+
+    $this->actingAs($user)
+        ->get(route('events.show', publicEvent()))
+        ->assertSee('bentrok dengan <a href="'.route('events.show', $other).'">Workshop &lt;b&gt;Foto&lt;/b&gt;</a> yang sudah Anda daftar.', false)
+        ->assertSee('<button type="button" class="btn btn-primary mt-3" disabled>Daftar kegiatan</button>', false);
+});
+
+it('shows the ticket and one cancel modal to a registered participant', function () {
+    $event = publicEvent();
+    $registration = Registration::factory()->for($event)->create();
+
+    $response = $this->actingAs($registration->user)
+        ->get(route('events.show', $event))
+        ->assertSee('Anda terdaftar')
+        ->assertSee('<span class="eh-stamp">Terdaftar</span>', false)
+        ->assertSee('Kegiatan ini tercatat di <a href="'.route('my-events.index').'">Kegiatan saya</a>.', false)
+        ->assertSee('Bisa dibatalkan sampai kegiatan dimulai (Rabu, 16 Desember 2026 13.00 WIB).')
+        ->assertSee('Kursi Anda di Seminar Karier: Menjadi Data Analyst akan dilepas.');
+
+    expect(substr_count($response->getContent(), 'data-bs-target="#cancel-registration-modal"'))->toBe(2)
+        ->and(substr_count($response->getContent(), 'id="cancel-registration-modal"'))->toBe(1)
+        ->and(substr_count($response->getContent(), 'action="'.route('events.registration.destroy', $event).'"'))->toBe(1)
+        ->and(substr_count($response->getContent(), '<input type="hidden" name="_method" value="DELETE">'))->toBe(1);
+});
+
+it('shows the ticket without a cancel button once the event has started', function () {
+    $event = publicEvent(['starts_at' => '2026-12-06 09:00:00', 'ends_at' => '2026-12-06 12:00:00', 'registration_closes_at' => '2026-12-06 08:00:00']);
+    $registration = Registration::factory()->for($event)->create();
+
+    $this->actingAs($registration->user)
+        ->get(route('events.show', $event))
+        ->assertSee('Anda terdaftar')
+        ->assertSee('Kegiatan sudah dimulai, jadi pendaftaran tidak bisa dibatalkan.')
+        ->assertDontSee('Batalkan pendaftaran')
+        ->assertDontSee('cancel-registration-modal');
+});
+
+it('has no cancel modal for visitors without a registration', function () {
+    $this->actingAs(User::factory()->student()->create())
+        ->get(route('events.show', publicEvent()))
+        ->assertDontSee('cancel-registration-modal');
+});
+
+it('shows the escaped online link to registered participants', function (string $format, array $attributes) {
+    $event = publicEvent([
+        'format' => $format,
+        'online_url' => 'https://meet.example.com/a?x=1&y="><b>',
+        ...$attributes,
+    ]);
+    $registration = Registration::factory()->for($event)->create();
+    $url = 'https://meet.example.com/a?x=1&amp;y=&quot;&gt;&lt;b&gt;';
+
+    $this->actingAs($registration->user)
+        ->get(route('events.show', $event))
+        ->assertSee('<div><a href="'.$url.'" class="text-break" rel="noopener noreferrer">'.$url.'</a></div>', false)
+        ->assertDontSee('Tautan kegiatan dibagikan kepada peserta terdaftar.');
+})->with([
+    'online' => ['online', ['location' => null]],
+    'hybrid' => ['hybrid', []],
+    'started' => ['online', ['starts_at' => '2026-12-06 09:00:00', 'ends_at' => '2026-12-06 12:00:00']],
+]);
+
+it('hides the online link from waitlisted participants and after a cancellation', function (string $status, ?string $cancelledAt) {
+    $event = publicEvent(['format' => 'online', 'online_url' => 'https://meet.example.com/rahasia-xyz', 'cancelled_at' => $cancelledAt]);
+    $registration = Registration::factory()->for($event)->create(['status' => $status]);
+
+    $this->actingAs($registration->user)
+        ->get(route('events.show', $event))
+        ->assertSee('Tautan kegiatan dibagikan kepada peserta terdaftar.')
+        ->assertDontSee('rahasia-xyz');
+})->with([
+    'waitlisted' => ['waitlisted', null],
+    'cancelled event' => ['registered', '2026-12-05 10:00:00'],
+]);

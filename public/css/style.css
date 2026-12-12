@@ -747,6 +747,39 @@ h4, .h4, h5, .h5, h6, .h6 {
     }
 }
 
+/* Pendaftar tab: search and result count on one line from 576px, search first on phones */
+.eh-list-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+}
+
+.eh-list-search {
+    display: flex;
+    gap: .5rem;
+}
+
+.eh-list-search > .form-control {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.eh-list-search > .btn {
+    flex: 0 0 auto;
+}
+
+@media (min-width: 576px) {
+    .eh-list-toolbar {
+        flex-direction: row-reverse;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .eh-list-search {
+        flex: 0 1 26.25rem;
+    }
+}
+
 /* Data tables: a bordered card from 992px. Below 992px (phones and tablets)
    every row becomes its own card, as in the P7 phone mockup. */
 .eh-table-card {
@@ -809,6 +842,14 @@ h4, .h4, h5, .h5, h6, .h6 {
 @media (min-width: 1200px) {
     .eh-table-actions {
         flex-wrap: nowrap;
+    }
+}
+
+/* Short table columns take their content width from 992px; the first column gets the remaining space */
+@media (min-width: 992px) {
+    .eh-table .eh-col-fit {
+        width: 1%;
+        white-space: nowrap;
     }
 }
 
@@ -1305,6 +1346,69 @@ h4, .h4, h5, .h5, h6, .h6 {
     .eh-detail-desc {
         align-self: start;
     }
+}
+
+/* Ticket: the participant's status on Detail kegiatan. The stamp sits beside
+   both lines; below 576px it moves to the title line so the text gets the
+   full width */
+.eh-ticket {
+    display: grid;
+    grid-template-areas:
+        "icon title stamp"
+        "icon text stamp";
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: .75rem;
+    align-items: center;
+    padding: .875rem 1rem;
+    border: 1px solid var(--eh-garis-default);
+    border-radius: var(--eh-radius-kartu);
+    background-color: var(--eh-latar-permukaan);
+}
+
+.eh-ticket > .bi {
+    grid-area: icon;
+    color: var(--eh-teks-sekunder);
+    font-size: 1.25rem;
+}
+
+.eh-ticket-title {
+    grid-area: title;
+    font-weight: 700;
+}
+
+.eh-ticket-text {
+    grid-area: text;
+    color: var(--eh-teks-sekunder);
+    font-size: .875rem;
+}
+
+.eh-ticket > .eh-stamp {
+    grid-area: stamp;
+}
+
+@media (max-width: 575.98px) {
+    .eh-ticket {
+        grid-template-areas:
+            "icon title stamp"
+            "icon text text";
+        row-gap: .25rem;
+    }
+
+    .eh-ticket > .bi {
+        align-self: start;
+    }
+}
+
+/* The stamp is tilted like a rubber stamp; its text always says the status */
+.eh-stamp {
+    padding: .125rem .5rem;
+    border: 1.5px solid currentColor;
+    border-radius: var(--eh-radius-kecil);
+    color: var(--eh-status-sukses-teks);
+    font-size: .8125rem;
+    font-weight: 600;
+    transform: rotate(-4deg);
+    white-space: nowrap;
 }
 
 .eh-detail-poster > img {

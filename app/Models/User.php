@@ -194,6 +194,23 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Whether this user may register for the event, judged by account and audience only.
+     *
+     * Mirrors scopeEligibleFor() without a query. Change both together.
+     */
+    public function isEligibleFor(Event $event): bool
+    {
+        return $this->role === 'participant'
+            && $this->email_verified_at !== null
+            && $this->deactivated_at === null
+            && match ($event->audience) {
+                'campus' => in_array($this->participant_type, ['student', 'staff'], true),
+                'students' => $this->participant_type === 'student',
+                default => true,
+            };
+    }
+
+    /**
      * Queue the email verification notification.
      */
     public function sendEmailVerificationNotification(): void

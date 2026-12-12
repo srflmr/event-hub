@@ -1,0 +1,416 @@
+<?php
+
+use App\Exceptions\RegistrationRefused;
+use App\Models\Event;
+use App\Models\Registration;
+use App\Models\User;
+use App\Notifications\RegistrationConfirmed;
+use App\Notifications\RegistrationReceived;
+use App\Services\RegistrationService;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Events\TransactionBeginning;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+
+beforeEach(function () {
+    Notification::fake();
+    $this->travelTo(Carbon::parse('2026-12-06 10:00:00'));
+    $this->service = app(RegistrationService::class);
+});
+
+/**
+ * Create an event open for registration, on 16 December 2026 at 13.00–16.00.
+ */
+function serviceEvent(array $attributes = []): Event
+{
+    return Event::factory()->create([
+        'audience' => 'public',
+        'quota' => 20,
+        'starts_at' => '2026-12-16 13:00:00',
+        'ends_at' => '2026-12-16 16:00:00',
+        'registration_closes_at' => '2026-12-15 23:59:00',
+        ...$attributes,
+    ]);
+}
+
+/**
+ * Run the action and return its refusal, or fail when nothing was refused.
+ *
+ * No refusal may notify anyone, so that is checked here for all of them.
+ */
+function refusalOf(Closure $action): RegistrationRefused
+{
+    try {
+        $action();
+    } catch (RegistrationRefused $refusal) {
+        Notification::assertNothingSent();
+
+        return $refusal;
+    }
+
+    test()->fail('Expected the action to be refused.');
+}
+
+describe('register', function () {
+    it('registers the participant', function () {
+        $user = User::factory()->student()->create();
+        $event = serviceEvent();
+
+        $registration = $this->service->register($user, $event);
+
+        expect($registration)->toBeInstanceOf(Registration::class);
+        $this->assertDatabaseCount('registrations', 1);
+        $this->assertDatabaseHas('registrations', [
+            'id' => $registration->id,
+            'event_id' => $event->id,
+            'user_id' => $user->id,
+            'status' => 'registered',
+            'attended_at' => null,
+        ]);
+    });
+
+    it('notifies the participant and the organizer', function () {
+        $user = User::factory()->student()->create();
+        $event = serviceEvent();
+
+        $this->service->register($user, $event);
+
+        Notification::assertCount(2);
+        Notification::assertSentTo($user, fn (RegistrationConfirmed $notification) => $notification->event->is($event));
+        Notification::assertSentTo($event->organizer, fn (RegistrationReceived $notification) => $notification->event->is($event)
+            && $notification->participant->is($user));
+    });
+
+    it('refuses based on the event or the account', function (string $actor, array $userAttributes, array $eventAttributes, string $reason, string $message) {
+        $user = User::factory()->{$actor}()->create($userAttributes);
+        $event = serviceEvent($eventAttributes);
+
+        $refusal = refusalOf(fn () => $this->service->register($user, $event));
+
+        expect($refusal->reason)->toBe($reason)
+            ->and($refusal->getMessage())->toBe($message);
+        $this->assertDatabaseEmpty('registrations');
+    })->with([
+        'cancelled' => ['student', [], ['cancelled_at' => '2026-12-05 10:00:00'], 'cancelled', 'Kegiatan ini dibatalkan oleh penyelenggara.'],
+        'deadline passed' => ['student', [], ['registration_closes_at' => '2026-12-06 09:59:00'], 'closed', 'Pendaftaran sudah ditutup.'],
+        'event started' => ['student', [], ['starts_at' => '2026-12-06 09:00:00', 'ends_at' => '2026-12-06 12:00:00', 'registration_closes_at' => '2026-12-06 11:00:00'], 'closed', 'Pendaftaran sudah ditutup.'],
+        'organizer' => ['organizer', [], [], 'not_participant', 'Akun penyelenggara dan admin tidak bisa mendaftar kegiatan.'],
+        'admin' => ['admin', [], [], 'not_participant', 'Akun penyelenggara dan admin tidak bisa mendaftar kegiatan.'],
+        'unverified' => ['student', ['email_verified_at' => null], [], 'unverified', 'Verifikasi email Anda dulu untuk mendaftar kegiatan.'],
+        'staff at a students event' => ['staff', [], ['audience' => 'students'], 'not_eligible', 'Kegiatan ini khusus mahasiswa.'],
+        'public at a campus event' => ['publicParticipant', [], ['audience' => 'campus'], 'not_eligible', 'Kegiatan ini khusus warga kampus.'],
+        'deactivated at a public event' => ['student', ['deactivated_at' => '2026-12-05 10:00:00'], [], 'not_eligible', 'Akun Anda tidak bisa mendaftar kegiatan ini.'],
+    ]);
+
+    it('refuses a second registration whatever the status of the first', function (string $status) {
+        $user = User::factory()->student()->create();
+        $event = serviceEvent();
+        Registration::factory()->for($event)->for($user)->create(['status' => $status]);
+
+        $refusal = refusalOf(fn () => $this->service->register($user, $event));
+
+        expect($refusal->reason)->toBe('already_registered')
+            ->and($refusal->getMessage())->toBe('Anda sudah terdaftar di kegiatan ini.');
+        $this->assertDatabaseCount('registrations', 1);
+    })->with(['registered', 'waitlisted']);
+
+    it('refuses when another request registers the user first', function () {
+        $user = User::factory()->student()->create();
+        $event = serviceEvent();
+
+        // Insert the competing row after the first check, just before the save.
+        Registration::creating(function () use ($user, $event) {
+            DB::table('registrations')->insert([
+                'event_id' => $event->id,
+                'user_id' => $user->id,
+                'status' => 'registered',
+            ]);
+        });
+
+        $refusal = refusalOf(fn () => $this->service->register($user, $event));
+
+        expect($refusal->reason)->toBe('already_registered');
+    });
+
+    it('rechecks the event under the lock', function (array $changes, string $reason) {
+        $user = User::factory()->student()->create();
+        $event = serviceEvent();
+
+        // Change only the row, so the model in memory is stale.
+        DB::table('events')->where('id', $event->id)->update($changes);
+
+        $refusal = refusalOf(fn () => $this->service->register($user, $event));
+
+        expect($event->registrationOpen())->toBeTrue()
+            ->and($refusal->reason)->toBe($reason);
+        $this->assertDatabaseEmpty('registrations');
+    })->with([
+        'cancelled meanwhile' => [['cancelled_at' => '2026-12-06 09:59:00'], 'cancelled'],
+        'deadline moved to the past' => [['registration_closes_at' => '2026-12-06 09:59:00'], 'closed'],
+    ]);
+
+    it('tells a double submit for the last seat that the user is registered', function () {
+        $user = User::factory()->student()->create();
+        $event = serviceEvent(['quota' => 1]);
+
+        // Insert the first click's row after the first check, just before the locks.
+        app('events')->listen(TransactionBeginning::class, function () use ($user, $event) {
+            DB::table('registrations')->insert([
+                'event_id' => $event->id,
+                'user_id' => $user->id,
+                'status' => 'registered',
+            ]);
+        });
+
+        $refusal = refusalOf(fn () => $this->service->register($user, $event));
+
+        expect($refusal->reason)->toBe('already_registered');
+    });
+
+    it('locks the user before the event', function () {
+        $user = User::factory()->student()->create();
+        $event = serviceEvent();
+        $locks = [];
+
+        DB::listen(function (QueryExecuted $query) use (&$locks) {
+            if (preg_match('/from `(\w+)`.* for update$/', $query->sql, $matches)) {
+                $locks[] = $matches[1];
+            }
+        });
+
+        $this->service->register($user, $event);
+
+        expect($locks)->toBe(['users', 'events']);
+    });
+
+    it('refuses when registered participants fill the quota', function () {
+        $user = User::factory()->student()->create();
+        $event = serviceEvent(['quota' => 2]);
+        Registration::factory()->count(2)->for($event)->create();
+
+        $refusal = refusalOf(fn () => $this->service->register($user, $event));
+
+        expect($refusal->reason)->toBe('full')
+            ->and($refusal->getMessage())->toBe('Kuota kegiatan sudah penuh.');
+        $this->assertDatabaseCount('registrations', 2);
+    });
+
+    it('does not count waitlisted participants toward the quota', function () {
+        $user = User::factory()->student()->create();
+        $event = serviceEvent(['quota' => 2]);
+        Registration::factory()->for($event)->create();
+        Registration::factory()->count(2)->for($event)->create(['status' => 'waitlisted']);
+
+        expect($this->service->register($user, $event)->status)->toBe('registered');
+    });
+
+    it('refuses an event that overlaps another one of the user', function (string $status) {
+        $user = User::factory()->student()->create();
+        $event = serviceEvent();
+        $other = serviceEvent(['title' => 'Workshop Fotografi', 'starts_at' => '2026-12-16 15:00:00', 'ends_at' => '2026-12-16 18:00:00']);
+        Registration::factory()->for($other)->for($user)->create(['status' => $status]);
+
+        $refusal = refusalOf(fn () => $this->service->register($user, $event));
+
+        expect($refusal->reason)->toBe('conflict')
+            ->and($refusal->getMessage())->toBe('Jadwal kegiatan ini bentrok dengan Workshop Fotografi yang sudah Anda daftar.');
+        $this->assertDatabaseCount('registrations', 1);
+        $this->assertDatabaseMissing('registrations', ['event_id' => $event->id]);
+    })->with(['registered', 'waitlisted']);
+
+    it('allows another event that does not conflict', function (array $attributes) {
+        $user = User::factory()->student()->create();
+        $event = serviceEvent();
+        Registration::factory()->for(serviceEvent($attributes))->for($user)->create();
+
+        expect($this->service->register($user, $event)->event_id)->toBe($event->id);
+        $this->assertDatabaseCount('registrations', 2);
+    })->with([
+        'cancelled' => [['cancelled_at' => '2026-12-05 10:00:00']],
+        'ends exactly at the start' => [['starts_at' => '2026-12-16 10:00:00', 'ends_at' => '2026-12-16 13:00:00']],
+        'starts exactly at the end' => [['starts_at' => '2026-12-16 16:00:00', 'ends_at' => '2026-12-16 18:00:00']],
+    ]);
+});
+
+describe('cancel', function () {
+    it('notifies nobody', function () {
+        $registration = Registration::factory()->for(serviceEvent())->create();
+
+        $this->service->cancel($registration->user, $registration->event);
+
+        $this->assertModelMissing($registration);
+        Notification::assertNothingSent();
+    });
+
+    it('deletes the registration and allows registering again', function () {
+        $user = User::factory()->student()->create();
+        $event = serviceEvent();
+        $other = Registration::factory()->for($event)->create();
+        $this->service->register($user, $event);
+
+        $this->service->cancel($user, $event);
+
+        $this->assertDatabaseMissing('registrations', ['user_id' => $user->id]);
+        $this->assertModelExists($other);
+
+        $this->service->register($user, $event);
+
+        $this->assertDatabaseHas('registrations', ['event_id' => $event->id, 'user_id' => $user->id, 'status' => 'registered']);
+    });
+
+    it('refuses when the user is not registered', function () {
+        $event = serviceEvent();
+        Registration::factory()->for($event)->create();
+
+        $refusal = refusalOf(fn () => $this->service->cancel(User::factory()->student()->create(), $event));
+
+        expect($refusal->reason)->toBe('not_registered')
+            ->and($refusal->getMessage())->toBe('Anda belum terdaftar di kegiatan ini.');
+        $this->assertDatabaseCount('registrations', 1);
+    });
+
+    it('refuses when the event was cancelled or has started', function (array $attributes, string $reason, string $message) {
+        $registration = Registration::factory()->for(serviceEvent($attributes))->create();
+
+        $refusal = refusalOf(fn () => $this->service->cancel($registration->user, $registration->event));
+
+        expect($refusal->reason)->toBe($reason)
+            ->and($refusal->getMessage())->toBe($message);
+        $this->assertModelExists($registration);
+    })->with([
+        'cancelled' => [['cancelled_at' => '2026-12-05 10:00:00'], 'cancelled', 'Kegiatan ini dibatalkan oleh penyelenggara.'],
+        'starting now' => [['starts_at' => '2026-12-06 10:00:00', 'ends_at' => '2026-12-06 12:00:00'], 'started', 'Kegiatan sudah dimulai, jadi pendaftaran tidak bisa dibatalkan.'],
+        'finished' => [['starts_at' => '2026-12-05 10:00:00', 'ends_at' => '2026-12-05 12:00:00'], 'started', 'Kegiatan sudah dimulai, jadi pendaftaran tidak bisa dibatalkan.'],
+    ]);
+});
+
+describe('conflictFor', function () {
+    it('returns the earliest overlapping event', function () {
+        $user = User::factory()->student()->create();
+        $later = serviceEvent(['starts_at' => '2026-12-16 15:00:00', 'ends_at' => '2026-12-16 17:00:00']);
+        $earliest = serviceEvent(['starts_at' => '2026-12-16 12:00:00', 'ends_at' => '2026-12-16 14:00:00']);
+        Registration::factory()->for($later)->for($user)->create();
+        Registration::factory()->for($earliest)->for($user)->create();
+
+        expect($this->service->conflictFor($user, serviceEvent())?->id)->toBe($earliest->id);
+    });
+
+    it('returns null without an overlapping registration of the user', function () {
+        // Another participant's registration at the same time must not count.
+        Registration::factory()->for(serviceEvent())->create();
+
+        expect($this->service->conflictFor(User::factory()->student()->create(), serviceEvent()))->toBeNull();
+    });
+
+    it('ignores the event itself', function () {
+        $registration = Registration::factory()->for(serviceEvent())->create();
+
+        expect($this->service->conflictFor($registration->user, $registration->event))->toBeNull();
+    });
+});
+
+it('gives the same eligibility as the eligibleFor scope', function (string $audience, string $actor, array $attributes) {
+    $user = User::factory()->{$actor}()->create($attributes);
+    $event = serviceEvent(['audience' => $audience]);
+
+    expect($user->isEligibleFor($event))
+        ->toBe(User::query()->eligibleFor($event)->whereKey($user->id)->exists());
+})->with(['public', 'campus', 'students'])->with([
+    'student' => ['student', []],
+    'staff' => ['staff', []],
+    'public participant' => ['publicParticipant', []],
+    'organizer' => ['organizer', []],
+    'unverified participant' => ['student', ['email_verified_at' => null]],
+    'deactivated participant' => ['student', ['deactivated_at' => '2026-12-05 10:00:00']],
+]);
+
+describe('actionFor', function () {
+    it('returns the state of the visitor', function (string $state, ?string $actor, array $userAttributes, array $eventAttributes) {
+        $user = $actor === null ? null : User::factory()->{$actor}()->create($userAttributes);
+
+        expect($this->service->actionFor($user, serviceEvent($eventAttributes)))->toBe([
+            'state' => $state,
+            'registration' => null,
+            'conflict' => null,
+            'seatsLeft' => 20,
+        ]);
+    })->with([
+        'cancelled' => ['cancelled', 'student', [], ['cancelled_at' => '2026-12-05 10:00:00']],
+        'closed' => ['closed', 'student', [], ['registration_closes_at' => '2026-12-06 09:59:00']],
+        'guest' => ['guest', null, [], []],
+        'organizer' => ['not_participant', 'organizer', [], []],
+        'admin' => ['not_participant', 'admin', [], []],
+        'unverified' => ['unverified', 'student', ['email_verified_at' => null], []],
+        'not eligible' => ['not_eligible', 'staff', [], ['audience' => 'students']],
+        'open' => ['open', 'student', [], []],
+        'cancelled before closed' => ['cancelled', null, [], ['cancelled_at' => '2026-12-05 10:00:00', 'registration_closes_at' => '2026-12-06 09:59:00']],
+        'closed before guest' => ['closed', null, [], ['registration_closes_at' => '2026-12-06 09:59:00']],
+        'closed before not participant' => ['closed', 'organizer', [], ['registration_closes_at' => '2026-12-06 09:59:00']],
+        'not participant before unverified' => ['not_participant', 'organizer', ['email_verified_at' => null], []],
+        'unverified before not eligible' => ['unverified', 'staff', ['email_verified_at' => null], ['audience' => 'students']],
+    ]);
+
+    it('returns the state of a registered participant', function (string $state, array $eventAttributes) {
+        $registration = Registration::factory()->for(serviceEvent($eventAttributes))->create();
+
+        $action = $this->service->actionFor($registration->user, $registration->event);
+
+        expect($action['state'])->toBe($state)
+            ->and($action['registration']->is($registration))->toBeTrue();
+    })->with([
+        'before the start' => ['registered', []],
+        'registered before closed' => ['registered', ['registration_closes_at' => '2026-12-06 09:59:00']],
+        'registered before full' => ['registered', ['quota' => 1]],
+        'at the start' => ['registered_started', ['starts_at' => '2026-12-06 10:00:00', 'ends_at' => '2026-12-06 12:00:00']],
+        'finished' => ['registered_started', ['starts_at' => '2026-12-05 10:00:00', 'ends_at' => '2026-12-05 12:00:00']],
+        'cancelled before registered' => ['cancelled', ['cancelled_at' => '2026-12-05 10:00:00']],
+    ]);
+
+    it('returns the conflicting event', function () {
+        $user = User::factory()->student()->create();
+        $other = serviceEvent();
+        Registration::factory()->for($other)->for($user)->create();
+
+        $action = $this->service->actionFor($user, serviceEvent());
+
+        expect($action['state'])->toBe('conflict')
+            ->and($action['conflict']->is($other))->toBeTrue();
+    });
+
+    it('checks eligibility before the quota and the quota before a conflict', function (string $audience, string $state) {
+        $user = User::factory()->staff()->create();
+        Registration::factory()->for(serviceEvent())->for($user)->create();
+        $event = serviceEvent(['quota' => 1, 'audience' => $audience]);
+        Registration::factory()->for($event)->create();
+
+        $action = $this->service->actionFor($user, $event);
+
+        expect($action['state'])->toBe($state)
+            ->and($action['conflict'])->toBeNull();
+    })->with([
+        'not eligible before full' => ['students', 'not_eligible'],
+        'full before conflict' => ['public', 'full'],
+    ]);
+
+    it('counts the seats left without waitlisted rows and never below zero', function (int $quota, int $seatsLeft) {
+        $event = serviceEvent(['quota' => $quota]);
+        Registration::factory()->count(2)->for($event)->create();
+        Registration::factory()->for($event)->create(['status' => 'waitlisted']);
+
+        expect($this->service->actionFor(null, $event)['seatsLeft'])->toBe($seatsLeft);
+    })->with([
+        'seats left' => [5, 3],
+        'full' => [2, 0],
+        'over the quota' => [1, 0],
+    ]);
+
+    it('uses one query each for the registration, the seats and the conflict', function () {
+        $user = User::factory()->student()->create();
+        $event = serviceEvent();
+
+        $this->expectsDatabaseQueryCount(3);
+
+        $this->service->actionFor($user, $event);
+    });
+});
