@@ -62,7 +62,7 @@
                             {{ $event->format === 'online' ? 'Online' : $event->location }}
                             @if ($event->format !== 'offline')
                                 {{-- The link itself is only for registered participants --}}
-                                @if (in_array($action['state'], ['registered', 'attended', 'attendance_open', 'not_attended'], true))
+                                @if (in_array($action['state'], ['registered', 'attended', 'attendance_open', 'not_attended', 'review_pending', 'review_open', 'reviewed', 'review_closed'], true))
                                     <div><a href="{{ $event->online_url }}" class="text-break" rel="noopener noreferrer">{{ $event->online_url }}</a></div>
                                 @else
                                     <div class="small text-body-secondary">Tautan kegiatan dibagikan kepada peserta terdaftar.</div>

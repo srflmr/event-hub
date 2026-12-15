@@ -176,3 +176,17 @@ it('formats the attendance code with a dash for display', function (?string $cod
     'missing' => [null, null],
     'empty string' => ['', null],
 ]);
+
+it('knows whether the review period has not started or has ended', function (string $now, bool $notStarted, bool $ended) {
+    Carbon::setTestNow($now);
+
+    $event = unitEvent();
+
+    expect($event->reviewPeriodNotStarted())->toBe($notStarted)
+        ->and($event->reviewPeriodEnded())->toBe($ended);
+})->with([
+    'one minute before opening' => ['2026-12-17 15:59:00', true, false],
+    'at opening' => ['2026-12-17 16:00:00', false, false],
+    'at closing' => ['2026-12-24 16:00:00', false, false],
+    'one second after closing' => ['2026-12-24 16:00:01', false, true],
+]);

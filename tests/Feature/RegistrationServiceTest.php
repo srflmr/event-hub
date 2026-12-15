@@ -3,6 +3,7 @@
 use App\Exceptions\RegistrationRefused;
 use App\Models\Event;
 use App\Models\Registration;
+use App\Models\Review;
 use App\Models\User;
 use App\Notifications\RegistrationConfirmed;
 use App\Notifications\RegistrationReceived;
@@ -351,8 +352,12 @@ describe('actionFor', function () {
         'unverified before not eligible' => ['unverified', 'staff', ['email_verified_at' => null], ['audience' => 'students']],
     ]);
 
-    it('returns the state of a registered participant', function (string $state, array $eventAttributes, array $registrationAttributes = []) {
+    it('returns the state of a registered participant', function (string $state, array $eventAttributes, array $registrationAttributes = [], bool $reviewed = false) {
         $registration = Registration::factory()->for(serviceEvent($eventAttributes))->create($registrationAttributes);
+
+        if ($reviewed) {
+            Review::factory()->for($registration)->create();
+        }
 
         $action = $this->service->actionFor($registration->user, $registration->event);
 
@@ -364,7 +369,11 @@ describe('actionFor', function () {
         'registered before full' => ['registered', ['quota' => 1]],
         'at the start' => ['attendance_open', ['starts_at' => '2026-12-06 10:00:00', 'ends_at' => '2026-12-06 12:00:00']],
         'attended while ongoing' => ['attended', ['starts_at' => '2026-12-06 10:00:00', 'ends_at' => '2026-12-06 12:00:00'], ['attended_at' => '2026-12-06 10:05:00']],
-        'attended after finish' => ['attended', ['starts_at' => '2026-12-05 10:00:00', 'ends_at' => '2026-12-05 12:00:00'], ['attended_at' => '2026-12-05 10:05:00']],
+        'attended after finish' => ['review_pending', ['starts_at' => '2026-12-05 10:00:00', 'ends_at' => '2026-12-05 12:00:00'], ['attended_at' => '2026-12-05 10:05:00']],
+        'review open' => ['review_open', ['starts_at' => '2026-11-30 10:00:00', 'ends_at' => '2026-11-30 12:00:00', 'review_period_days' => 7], ['attended_at' => '2026-11-30 10:05:00']],
+        'reviewed while open' => ['reviewed', ['starts_at' => '2026-11-30 10:00:00', 'ends_at' => '2026-11-30 12:00:00', 'review_period_days' => 7], ['attended_at' => '2026-11-30 10:05:00'], true],
+        'review closed' => ['review_closed', ['starts_at' => '2026-11-20 10:00:00', 'ends_at' => '2026-11-20 12:00:00', 'review_period_days' => 7], ['attended_at' => '2026-11-20 10:05:00']],
+        'reviewed after close' => ['reviewed', ['starts_at' => '2026-11-20 10:00:00', 'ends_at' => '2026-11-20 12:00:00', 'review_period_days' => 7], ['attended_at' => '2026-11-20 10:05:00'], true],
         'finished' => ['not_attended', ['starts_at' => '2026-12-05 10:00:00', 'ends_at' => '2026-12-05 12:00:00']],
         'cancelled before registered' => ['cancelled', ['cancelled_at' => '2026-12-05 10:00:00']],
     ]);

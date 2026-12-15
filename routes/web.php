@@ -12,6 +12,7 @@ use App\Http\Controllers\MyEventController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\ReviewController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -61,6 +62,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/events/{event}/attendance', [AttendanceController::class, 'store'])
         ->middleware('throttle:attendance')
         ->name('events.attendance.store');
+    Route::post('/events/{event}/review', [ReviewController::class, 'store'])
+        ->middleware('throttle:reviews')
+        ->name('events.review.store');
 });
 
 Route::middleware(['auth', 'verified'])

@@ -1612,3 +1612,43 @@ h4, .h4, h5, .h5, h6, .h6 {
 .eh-ticket-attended > .bi {
     color: var(--eh-status-sukses-teks);
 }
+
+/* Star rating input. A star is filled when its own radio or a later one is
+   checked, so the stars up to the chosen rating light up without JavaScript. */
+.eh-rating-input {
+    display: inline-flex;
+    gap: .25rem;
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+.eh-rating-input > label {
+    padding: .25rem;
+    border-radius: 4px;
+    color: var(--eh-aksen-rating-kosong);
+    cursor: pointer;
+}
+
+.eh-rating-input .bi-star-fill {
+    display: none;
+}
+
+.eh-rating-input > label:has(~ input:checked),
+.eh-rating-input > input:checked + label {
+    color: var(--eh-aksen-rating);
+}
+
+.eh-rating-input > label:has(~ input:checked) .bi-star,
+.eh-rating-input > input:checked + label .bi-star {
+    display: none;
+}
+
+.eh-rating-input > label:has(~ input:checked) .bi-star-fill,
+.eh-rating-input > input:checked + label .bi-star-fill {
+    display: inline-block;
+}
+
+.eh-rating-input > input:focus-visible + label {
+    outline: 2px solid var(--eh-garis-fokus);
+    outline-offset: 2px;
+}
