@@ -36,9 +36,7 @@
                         <th scope="col" class="eh-col-fit">Waktu</th>
                         <th scope="col" class="eh-col-fit">Status</th>
                         <th scope="col" class="eh-col-fit">Kehadiran</th>
-                        @if ($tab === 'terdaftar')
-                            <th scope="col" class="eh-col-fit">Aksi</th>
-                        @endif
+                        <th scope="col" class="eh-col-fit">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -66,11 +64,11 @@
                                 @if ($cancelled)
                                     –
                                 @elseif ($registration->attended_at !== null)
-                                    Hadir
+                                    <x-status-label tone="sukses">Hadir</x-status-label>
                                 @elseif ($tab === 'terdaftar')
                                     –
                                 @else
-                                    Belum tercatat
+                                    <x-status-label tone="netral">Belum tercatat</x-status-label>
                                 @endif
                             </td>
                             @if ($tab === 'terdaftar')
@@ -80,6 +78,23 @@
                                     @else
                                         <div class="eh-table-actions">
                                             <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancel-registration-{{ $registration->id }}">Batalkan pendaftaran</button>
+                                        </div>
+                                    @endif
+                                </td>
+                            @else
+                                {{-- Links to the review form on the event detail page; "–" covers cancelled events, missing attendance and the day before reviews open. --}}
+                                <td data-label="Aksi" class="eh-col-fit">
+                                    @if ($cancelled || $registration->attended_at === null)
+                                        <span class="eh-table-empty">–</span>
+                                    @elseif ($registration->review !== null)
+                                        <span class="small text-body-secondary">Ulasan terkirim</span>
+                                    @elseif ($event->reviewPeriodNotStarted())
+                                        <span class="eh-table-empty">–</span>
+                                    @elseif ($event->reviewPeriodEnded())
+                                        <span class="small text-body-secondary">Masa ulasan berakhir</span>
+                                    @else
+                                        <div class="eh-table-actions">
+                                            <a class="btn btn-sm btn-outline-primary" href="{{ route('events.show', $event) }}#ulasan">Beri ulasan</a>
                                         </div>
                                     @endif
                                 </td>

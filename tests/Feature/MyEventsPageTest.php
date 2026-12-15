@@ -2,6 +2,7 @@
 
 use App\Models\Event;
 use App\Models\Registration;
+use App\Models\Review;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Testing\TestResponse;
@@ -85,10 +86,10 @@ it('shows finished and cancelled events in Riwayat, newest first', function () {
         ->assertSee('<caption class="visually-hidden">Riwayat kegiatan</caption>', false);
 
     expect(myEventRows($response))->toBe([
-        'Cancelled' => ['Waktu' => '17 Des 2026 13.00 WIB', 'Status' => 'Kegiatan dibatalkan', 'Kehadiran' => '–'],
-        'Ends now' => ['Waktu' => '6 Des 2026 07.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => 'Belum tercatat'],
-        'Attended' => ['Waktu' => '2 Des 2026 13.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => 'Hadir'],
-        'Not attended' => ['Waktu' => '1 Des 2026 13.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => 'Belum tercatat'],
+        'Cancelled' => ['Waktu' => '17 Des 2026 13.00 WIB', 'Status' => 'Kegiatan dibatalkan', 'Kehadiran' => '–', 'Aksi' => '–'],
+        'Ends now' => ['Waktu' => '6 Des 2026 07.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => 'Belum tercatat', 'Aksi' => '–'],
+        'Attended' => ['Waktu' => '2 Des 2026 13.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => 'Hadir', 'Aksi' => 'Beri ulasan'],
+        'Not attended' => ['Waktu' => '1 Des 2026 13.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => 'Belum tercatat', 'Aksi' => '–'],
     ]);
 });
 
@@ -223,13 +224,13 @@ it('offers cancelling only for events that have not started', function () {
     expect(substr_count($response->getContent(), 'id="cancel-registration-'.$upcoming->id.'"'))->toBe(1);
 });
 
-it('has no actions in Riwayat', function () {
+it('shows the Aksi column in Riwayat without a cancel button', function () {
     myEvent($this->user, 'Finished', '2026-12-01 13:00:00');
     myEvent($this->user, 'Cancelled', '2026-12-17 13:00:00', ['cancelled_at' => '2026-12-05 10:00:00']);
 
     $this->actingAs($this->user)->get(route('my-events.index', ['tab' => 'riwayat']))
         ->assertOk()
-        ->assertDontSee('>Aksi</th>', false)
+        ->assertSee('<th scope="col" class="eh-col-fit">Aksi</th>', false)
         ->assertDontSee('cancel-registration-');
 });
 
@@ -276,3 +277,62 @@ it('shows the attendance status in the Kehadiran cell on each tab', function (st
         'Finished Not Attended' => 'Belum tercatat',
     ]],
 ]);
+
+it('shows the review action of each row in Riwayat', function (string $startsAt, array $eventAttributes, array $registrationAttributes, bool $reviewed, string $expectedAction) {
+    $registration = myEvent($this->user, 'Target Event', $startsAt, $eventAttributes, $registrationAttributes);
+
+    if ($reviewed) {
+        Review::factory()->for($registration)->create();
+    }
+
+    $response = $this->actingAs($this->user)
+        ->get(route('my-events.index', ['tab' => 'riwayat']))
+        ->assertOk();
+
+    expect(myEventRows($response)['Target Event']['Aksi'])->toBe($expectedAction);
+})->with([
+    'cancelled' => ['2026-12-01 13:00:00', ['cancelled_at' => '2026-11-30 10:00:00'], ['attended_at' => '2026-12-01 13:30:00'], false, '–'],
+    'not attended' => ['2026-12-01 13:00:00', [], [], false, '–'],
+    'before reviews open' => ['2026-12-06 06:00:00', [], ['attended_at' => '2026-12-06 06:30:00'], false, '–'],
+    'reviews open' => ['2026-12-02 13:00:00', [], ['attended_at' => '2026-12-02 13:30:00'], false, 'Beri ulasan'],
+    'reviewed while open' => ['2026-12-02 13:00:00', [], ['attended_at' => '2026-12-02 13:30:00'], true, 'Ulasan terkirim'],
+    'reviews closed' => ['2026-11-20 13:00:00', [], ['attended_at' => '2026-11-20 13:30:00'], false, 'Masa ulasan berakhir'],
+    'reviewed after close' => ['2026-11-20 13:00:00', [], ['attended_at' => '2026-11-20 13:30:00'], true, 'Ulasan terkirim'],
+]);
+
+it('links Beri ulasan to the review form on the event detail page', function () {
+    $registration = myEvent($this->user, 'Seminar Karier', '2026-12-02 13:00:00', [], ['attended_at' => '2026-12-02 13:30:00']);
+
+    $this->actingAs($this->user)
+        ->get(route('my-events.index', ['tab' => 'riwayat']))
+        ->assertOk()
+        ->assertSee('<a class="btn btn-sm btn-outline-primary" href="'.route('events.show', $registration->event).'#ulasan">Beri ulasan</a>', false);
+});
+
+it('shows attendance as status labels', function () {
+    myEvent($this->user, 'Finished Attended', '2026-12-02 13:00:00', [], ['attended_at' => '2026-12-02 13:30:00']);
+    myEvent($this->user, 'Finished Not Attended', '2026-12-01 13:00:00');
+    myEvent($this->user, 'Ongoing Attended', '2026-12-06 09:00:00', [], ['attended_at' => '2026-12-06 09:15:00']);
+
+    $this->actingAs($this->user)
+        ->get(route('my-events.index', ['tab' => 'riwayat']))
+        ->assertOk()
+        ->assertSee('<span class="eh-status eh-status-sukses">Hadir</span>', false)
+        ->assertSee('<span class="eh-status eh-status-netral">Belum tercatat</span>', false);
+
+    $this->actingAs($this->user)
+        ->get(route('my-events.index'))
+        ->assertOk()
+        ->assertSee('<span class="eh-status eh-status-sukses">Hadir</span>', false);
+});
+
+it('does not lazy load in Riwayat', function () {
+    $first = myEvent($this->user, 'First Finished', '2026-12-02 13:00:00', [], ['attended_at' => '2026-12-02 13:30:00']);
+    myEvent($this->user, 'Second Finished', '2026-12-01 13:00:00', [], ['attended_at' => '2026-12-01 13:30:00']);
+    Review::factory()->for($first)->create();
+
+    $this->withoutExceptionHandling()
+        ->actingAs($this->user)
+        ->get(route('my-events.index', ['tab' => 'riwayat']))
+        ->assertOk();
+});
