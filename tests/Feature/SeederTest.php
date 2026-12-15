@@ -82,7 +82,7 @@ it('seeds enough upcoming events for a second page on Beranda', function () {
 
     expect($upcoming)->toHaveCount(16)
         ->and($upcoming->filter(fn (Event $event) => ! $event->registrationOpen()))->toHaveCount(1)
-        ->and($upcoming->filter(fn (Event $event) => $event->seatSummary()['tone'] === 'menipis'))->toHaveCount(1);
+        ->and($upcoming->filter(fn (Event $event) => $event->seatSummary()['tone'] === 'low'))->toHaveCount(1);
 });
 
 it('seeds an open event that conflicts with a registration of Budi', function () {

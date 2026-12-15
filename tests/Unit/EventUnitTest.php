@@ -33,12 +33,12 @@ it('derives the status, its label and its tone', function (string $now, ?string 
         ->and($event->status_tone)->toBe($tone);
 })->with([
     'before the start' => ['2026-12-16 12:59:59', null, 'upcoming', 'Akan datang', 'info'],
-    'at the start' => ['2026-12-16 13:00:00', null, 'ongoing', 'Berlangsung', 'peringatan'],
-    'during' => ['2026-12-16 14:30:00', null, 'ongoing', 'Berlangsung', 'peringatan'],
-    'at the end' => ['2026-12-16 16:00:00', null, 'finished', 'Selesai', 'netral'],
-    'after the end' => ['2026-12-20 10:00:00', null, 'finished', 'Selesai', 'netral'],
-    'cancelled before the start' => ['2026-12-10 10:00:00', '2026-12-09 10:00:00', 'cancelled', 'Dibatalkan', 'netral'],
-    'cancelled after the end' => ['2026-12-20 10:00:00', '2026-12-09 10:00:00', 'cancelled', 'Dibatalkan', 'netral'],
+    'at the start' => ['2026-12-16 13:00:00', null, 'ongoing', 'Berlangsung', 'warning'],
+    'during' => ['2026-12-16 14:30:00', null, 'ongoing', 'Berlangsung', 'warning'],
+    'at the end' => ['2026-12-16 16:00:00', null, 'finished', 'Selesai', 'neutral'],
+    'after the end' => ['2026-12-20 10:00:00', null, 'finished', 'Selesai', 'neutral'],
+    'cancelled before the start' => ['2026-12-10 10:00:00', '2026-12-09 10:00:00', 'cancelled', 'Dibatalkan', 'neutral'],
+    'cancelled after the end' => ['2026-12-20 10:00:00', '2026-12-09 10:00:00', 'cancelled', 'Dibatalkan', 'neutral'],
 ]);
 
 it('labels the category', function (string $category, string $label) {
@@ -147,13 +147,13 @@ it('summarizes the seats of an event card', function (string $now, ?string $canc
 
     expect($event->seatSummary())->toBe($summary);
 })->with([
-    'plenty left' => ['2026-12-10 10:00:00', null, 4, 0, ['text' => '16 kursi tersisa', 'tone' => 'tersedia']],
-    '6 left' => ['2026-12-10 10:00:00', null, 14, 0, ['text' => '6 kursi tersisa', 'tone' => 'tersedia']],
-    '5 left' => ['2026-12-10 10:00:00', null, 15, 0, ['text' => '5 kursi tersisa', 'tone' => 'menipis']],
-    '1 left' => ['2026-12-10 10:00:00', null, 19, 2, ['text' => '1 kursi tersisa', 'tone' => 'menipis']],
-    'full' => ['2026-12-10 10:00:00', null, 20, 0, ['text' => 'Penuh', 'tone' => 'penuh']],
-    'full with a waitlist' => ['2026-12-10 10:00:00', null, 20, 3, ['text' => 'Penuh, antrean 3', 'tone' => 'penuh']],
-    'registration closed' => ['2026-12-16 08:00:00', null, 4, 0, ['text' => 'Pendaftaran ditutup', 'tone' => 'ditutup']],
+    'plenty left' => ['2026-12-10 10:00:00', null, 4, 0, ['text' => '16 kursi tersisa', 'tone' => 'available']],
+    '6 left' => ['2026-12-10 10:00:00', null, 14, 0, ['text' => '6 kursi tersisa', 'tone' => 'available']],
+    '5 left' => ['2026-12-10 10:00:00', null, 15, 0, ['text' => '5 kursi tersisa', 'tone' => 'low']],
+    '1 left' => ['2026-12-10 10:00:00', null, 19, 2, ['text' => '1 kursi tersisa', 'tone' => 'low']],
+    'full' => ['2026-12-10 10:00:00', null, 20, 0, ['text' => 'Penuh', 'tone' => 'full']],
+    'full with a waitlist' => ['2026-12-10 10:00:00', null, 20, 3, ['text' => 'Penuh, antrean 3', 'tone' => 'full']],
+    'registration closed' => ['2026-12-16 08:00:00', null, 4, 0, ['text' => 'Pendaftaran ditutup', 'tone' => 'closed']],
     'ongoing' => ['2026-12-16 14:00:00', null, 4, 0, null],
     'finished' => ['2026-12-17 10:00:00', null, 4, 0, null],
     'cancelled' => ['2026-12-10 10:00:00', '2026-12-09 10:00:00', 4, 0, null],

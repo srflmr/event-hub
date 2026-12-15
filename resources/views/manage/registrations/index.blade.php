@@ -61,7 +61,7 @@
                                 <div class="small fw-normal text-body-secondary"><x-email-address :address="$user->email" /></div>
                             </td>
                             <td data-label="NIM atau jenis" class="eh-col-fit">{{ $user->participant_type === 'student' ? $user->nim : $user->participant_type_label }}</td>
-                            <td data-label="Status" class="eh-col-fit"><x-status-label tone="sukses">Terdaftar</x-status-label></td>
+                            <td data-label="Status" class="eh-col-fit"><x-status-label tone="success">Terdaftar</x-status-label></td>
                             <td data-label="Terdaftar pada" class="eh-col-fit">
                                 <time datetime="{{ $registration->created_at->toAtomString() }}"><span class="eh-date">{{ \App\Support\IndonesianDate::short($registration->created_at) }}</span> <span class="eh-time">{{ \App\Support\IndonesianDate::time($registration->created_at) }}</span></time>
                             </td>

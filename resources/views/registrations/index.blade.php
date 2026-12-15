@@ -55,20 +55,20 @@
                             </td>
                             <td data-label="Status" class="eh-col-fit">
                                 @if ($cancelled)
-                                    <x-status-label tone="peringatan">Kegiatan dibatalkan</x-status-label>
+                                    <x-status-label tone="warning">Kegiatan dibatalkan</x-status-label>
                                 @else
-                                    <x-status-label tone="sukses">Terdaftar</x-status-label>
+                                    <x-status-label tone="success">Terdaftar</x-status-label>
                                 @endif
                             </td>
                             <td data-label="Kehadiran" class="eh-col-fit">
                                 @if ($cancelled)
                                     –
                                 @elseif ($registration->attended_at !== null)
-                                    <x-status-label tone="sukses">Hadir</x-status-label>
+                                    <x-status-label tone="success">Hadir</x-status-label>
                                 @elseif ($tab === 'terdaftar')
                                     –
                                 @else
-                                    <x-status-label tone="netral">Belum tercatat</x-status-label>
+                                    <x-status-label tone="neutral">Belum tercatat</x-status-label>
                                 @endif
                             </td>
                             @if ($tab === 'terdaftar')

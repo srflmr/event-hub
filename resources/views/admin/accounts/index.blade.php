@@ -144,9 +144,9 @@
                             <td data-label="Jenis peserta">{{ $account->participant_type_label ?? '–' }}</td>
                             <td data-label="Status">
                                 <x-status-label :tone="match ($account->account_status) {
-                                    'active' => 'sukses',
-                                    'inactive' => 'netral',
-                                    default => 'peringatan',
+                                    'active' => 'success',
+                                    'inactive' => 'neutral',
+                                    default => 'warning',
                                 }">{{ $account->account_status_label }}</x-status-label>
                             </td>
                             <td>
