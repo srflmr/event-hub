@@ -336,3 +336,10 @@ it('does not lazy load in Riwayat', function () {
         ->get(route('my-events.index', ['tab' => 'riwayat']))
         ->assertOk();
 });
+
+it('does not load the tab script on Kegiatan saya', function () {
+    $this->actingAs($this->user)
+        ->get(route('my-events.index'))
+        ->assertOk()
+        ->assertDontSee('js/tabs.js');
+});

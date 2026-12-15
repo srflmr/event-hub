@@ -43,9 +43,9 @@
                         <ul class="list-unstyled mb-0 eh-rating-distribution">
                             @foreach ($distribution as $rating => $count)
                                 <li>
-                                    <span>{{ $rating }} bintang</span>
+                                    <span class="eh-rating-label">{{ $rating }}<i class="bi bi-star-fill" aria-hidden="true"></i><span class="visually-hidden"> bintang</span></span>
                                     <span class="eh-rating-bar" aria-hidden="true"><span style="width: {{ (int) round($count / $event->reviews_count * 100) }}%"></span></span>
-                                    <span class="eh-num fw-semibold text-end">{{ $count }}</span>
+                                    <span class="eh-rating-count fw-semibold">{{ $count }}</span>
                                 </li>
                             @endforeach
                         </ul>
@@ -77,4 +77,8 @@
             </div>
         </div>
     @endif
+@endsection
+
+@section('scripts')
+    <script src="{{ asset('js/tabs.js') }}" defer></script>
 @endsection

@@ -116,9 +116,9 @@ it('shows the rating summary, star count and distribution bars in order from 5 t
     preg_match_all('/<li>(.*?)<\/li>/s', $distList[1] ?? '', $distRows);
 
     $parsedRows = array_map(function (string $row) {
-        preg_match('/<span>([^<]+)<\/span>/', $row, $label);
+        preg_match('/<span class="eh-rating-label">(\d)<i class="bi bi-star-fill" aria-hidden="true"><\/i><span class="visually-hidden"> bintang<\/span><\/span>/', $row, $label);
         preg_match('/style="width:\s*(\d+%)"/', $row, $width);
-        preg_match('/<span class="eh-num[^"]*">(\d+)<\/span>/', $row, $count);
+        preg_match('/<span class="eh-rating-count fw-semibold">(\d+)<\/span>/', $row, $count);
 
         return [$label[1] ?? '', $width[1] ?? '', $count[1] ?? ''];
     }, $distRows[1]);
@@ -126,11 +126,11 @@ it('shows the rating summary, star count and distribution bars in order from 5 t
     expect(substr_count($summaryStars[1] ?? '', 'bi-star-fill'))->toBe(4)
         ->and(substr_count($summaryStars[1] ?? '', 'bi-star"'))->toBe(1)
         ->and($parsedRows)->toBe([
-            ['5 bintang', '50%', '2'],
-            ['4 bintang', '25%', '1'],
-            ['3 bintang', '25%', '1'],
-            ['2 bintang', '0%', '0'],
-            ['1 bintang', '0%', '0'],
+            ['5', '50%', '2'],
+            ['4', '25%', '1'],
+            ['3', '25%', '1'],
+            ['2', '0%', '0'],
+            ['1', '0%', '0'],
         ]);
 });
 
@@ -282,3 +282,15 @@ it('does not lazy load on the Ulasan tab', function () {
         ->get(route('manage.events.reviews', $this->event))
         ->assertOk();
 });
+
+it('loads the tab script on every Kelola kegiatan tab', function (string $route) {
+    $this->actingAs($this->organizer)
+        ->get(route($route, $this->event))
+        ->assertOk()
+        ->assertSee('js/tabs.js');
+})->with([
+    'manage.events.show',
+    'manage.events.registrations',
+    'manage.events.attendance',
+    'manage.events.reviews',
+]);

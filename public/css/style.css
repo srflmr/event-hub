@@ -1673,15 +1673,40 @@ h4, .h4, h5, .h5, h6, .h6 {
     line-height: 1.2;
 }
 
-.eh-rating-distribution > li {
+/* The list holds the columns and each row uses them through subgrid, so the
+   bars start and end at the same place in every row while the count column
+   is only as wide as the largest count. */
+.eh-rating-distribution {
     display: grid;
-    grid-template-columns: 4.5rem 1fr 2rem;
+    grid-template-columns: auto 1fr auto;
     align-items: center;
-    gap: .75rem;
+    gap: .5rem .75rem;
 }
 
-.eh-rating-distribution > li + li {
-    margin-top: .5rem;
+.eh-rating-distribution > li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+}
+
+/* Digits of equal width keep the stars in one column, since "1" is narrower than "5" */
+.eh-rating-label {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.eh-rating-label .bi {
+    color: var(--eh-aksen-rating);
+    font-size: .875rem;
+}
+
+/* Right-aligned digits of equal width keep units under units, such as 36 above 4 */
+.eh-rating-count {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
 }
 
 .eh-rating-bar {
