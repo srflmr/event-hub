@@ -29,7 +29,8 @@ class MyEventController extends Controller
         $registrations = $this->registrations($user, $tab)
             // The joined events table has columns with the same names, such as id.
             ->select('registrations.*')
-            ->with('event.organizer:id,name')
+            // Load only the review keys to check whether one exists without reading its rating or comment.
+            ->with(['event.organizer:id,name', 'review:id,registration_id'])
             ->orderBy('events.starts_at', $direction)
             ->orderBy('registrations.id', $direction)
             ->paginate(15)

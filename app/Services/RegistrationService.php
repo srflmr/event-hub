@@ -138,9 +138,10 @@ class RegistrationService
      * Get the registration state the event detail page shows to the visitor.
      *
      * The first match wins, in the same order as the checks in register():
-     * cancelled, registered (before the start), attended, attendance_open
-     * (while ongoing), not_attended (after the end), closed, guest,
-     * not_participant, unverified, not_eligible, full, conflict, open.
+     * cancelled, registered (before the start), attended (while ongoing),
+     * reviewed, review_pending, review_open, review_closed,
+     * attendance_open (while ongoing), not_attended (after the end), closed,
+     * guest, not_participant, unverified, not_eligible, full, conflict, open.
      *
      * @return array{state: string, registration: ?Registration, conflict: ?Event, seatsLeft: int}
      */
@@ -153,7 +154,11 @@ class RegistrationService
         $state = match (true) {
             $event->cancelled_at !== null => 'cancelled',
             $registration?->status === 'registered' && ! $event->hasStarted() => 'registered',
-            $registration?->status === 'registered' && $registration->attended_at !== null => 'attended',
+            $registration?->status === 'registered' && $registration->attended_at !== null && $event->status === 'ongoing' => 'attended',
+            $registration?->status === 'registered' && $registration->attended_at !== null && $registration->review()->exists() => 'reviewed',
+            $registration?->status === 'registered' && $registration->attended_at !== null && $event->reviewPeriodNotStarted() => 'review_pending',
+            $registration?->status === 'registered' && $registration->attended_at !== null && ! $event->reviewPeriodEnded() => 'review_open',
+            $registration?->status === 'registered' && $registration->attended_at !== null => 'review_closed',
             $registration?->status === 'registered' && $event->status === 'ongoing' => 'attendance_open',
             $registration?->status === 'registered' => 'not_attended',
             ! $event->registrationOpen() => 'closed',

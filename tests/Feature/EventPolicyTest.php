@@ -66,6 +66,7 @@ it('checks each event ability by actor and status', function (string $ability, s
         'cancel' => ['upcoming', 'ongoing'],
         'delete' => ['upcoming', 'ongoing', 'cancelled'],
         'manageAttendance' => ['upcoming', 'ongoing', 'finished', 'cancelled'],
+        'viewReviews' => ['upcoming', 'ongoing', 'finished', 'cancelled'],
         'regenerateAttendanceCode' => ['upcoming', 'ongoing'],
         'cancelAttendance' => ['ongoing'],
     ];

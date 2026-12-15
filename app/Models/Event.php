@@ -347,6 +347,22 @@ class Event extends Model
     }
 
     /**
+     * Whether the review period has not started yet.
+     */
+    public function reviewPeriodNotStarted(): bool
+    {
+        return $this->review_opens_at->isFuture();
+    }
+
+    /**
+     * Whether the review period is over. The closing moment itself still counts as open.
+     */
+    public function reviewPeriodEnded(): bool
+    {
+        return $this->review_closes_at->isPast();
+    }
+
+    /**
      * Get the warning Kelola kegiatan shows when an action is not available, or null.
      */
     public function managementNotice(bool $hasRegistrations): ?string
@@ -412,6 +428,7 @@ class Event extends Model
             'registrations as waitlisted_count' => fn (Builder $query) => $query->where('status', 'waitlisted'),
             'registrations as attended_count' => fn (Builder $query) => $query->whereNotNull('attended_at'),
             'walkInAttendees as walk_in_count',
+            'reviews',
         ])->withAvg('reviews', 'rating');
     }
 }

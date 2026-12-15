@@ -124,3 +124,7 @@
 
     @include('manage.events.partials.modals')
 @endsection
+
+@section('scripts')
+    <script src="{{ asset('js/tabs.js') }}" defer></script>
+@endsection

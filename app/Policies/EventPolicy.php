@@ -69,6 +69,14 @@ class EventPolicy
     }
 
     /**
+     * Admins and the event organizer read the reviews of an event, in any status.
+     */
+    public function viewReviews(User $user, Event $event): bool
+    {
+        return $user->role === 'admin' || $event->user_id === $user->id;
+    }
+
+    /**
      * Admins and the event organizer create or replace the attendance code while the event is neither cancelled nor finished.
      */
     public function regenerateAttendanceCode(User $user, Event $event): bool
