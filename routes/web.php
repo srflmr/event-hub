@@ -8,6 +8,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Manage\AttendanceController as ManageAttendanceController;
 use App\Http\Controllers\Manage\EventController as ManageEventController;
 use App\Http\Controllers\Manage\RegistrationController as ManageRegistrationController;
+use App\Http\Controllers\Manage\ReviewController as ManageReviewController;
 use App\Http\Controllers\MyEventController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
@@ -99,6 +100,7 @@ Route::middleware(['auth', 'verified'])
             ->middleware('throttle:manage-events')
             ->scopeBindings()
             ->name('attendance.destroy');
+        Route::get('/{event}/reviews', [ManageReviewController::class, 'index'])->name('reviews');
         Route::get('/{event}/edit', 'edit')->name('edit');
         Route::put('/{event}', 'update')->middleware('throttle:manage-events')->name('update');
         Route::post('/{event}/cancel', 'cancel')->middleware('throttle:manage-events')->name('cancel');

@@ -1652,3 +1652,62 @@ h4, .h4, h5, .h5, h6, .h6 {
     outline: 2px solid var(--eh-garis-fokus);
     outline-offset: 2px;
 }
+
+/* Rating summary and review list in the Ulasan tab of Kelola kegiatan */
+.eh-rating-stars {
+    color: var(--eh-aksen-rating);
+    white-space: nowrap;
+}
+
+.eh-rating-stars .bi-star {
+    color: var(--eh-aksen-rating-kosong);
+}
+
+.eh-rating-stars-lg {
+    font-size: 1.25rem;
+}
+
+.eh-rating-value {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.eh-rating-distribution > li {
+    display: grid;
+    grid-template-columns: 4.5rem 1fr 2rem;
+    align-items: center;
+    gap: .75rem;
+}
+
+.eh-rating-distribution > li + li {
+    margin-top: .5rem;
+}
+
+.eh-rating-bar {
+    height: .375rem;
+    overflow: hidden;
+    border-radius: var(--eh-radius-pil);
+    background-color: var(--eh-latar-track);
+}
+
+.eh-rating-bar > span {
+    display: block;
+    height: 100%;
+    background-color: var(--eh-aksi-utama);
+}
+
+.eh-review-list > li {
+    padding: 1.25rem 1.5rem;
+}
+
+.eh-review-list > li + li {
+    border-top: 1px solid var(--eh-garis-default);
+}
+
+.eh-review-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .75rem;
+}

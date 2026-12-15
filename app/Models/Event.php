@@ -428,6 +428,7 @@ class Event extends Model
             'registrations as waitlisted_count' => fn (Builder $query) => $query->where('status', 'waitlisted'),
             'registrations as attended_count' => fn (Builder $query) => $query->whereNotNull('attended_at'),
             'walkInAttendees as walk_in_count',
+            'reviews',
         ])->withAvg('reviews', 'rating');
     }
 }
