@@ -101,6 +101,10 @@ Route::middleware(['auth', 'verified'])
             ->scopeBindings()
             ->name('attendance.destroy');
         Route::get('/{event}/reviews', [ManageReviewController::class, 'index'])->name('reviews');
+        Route::delete('/{event}/reviews/{review}', [ManageReviewController::class, 'destroy'])
+            ->middleware('throttle:manage-events')
+            ->scopeBindings()
+            ->name('reviews.destroy');
         Route::get('/{event}/edit', 'edit')->name('edit');
         Route::put('/{event}', 'update')->middleware('throttle:manage-events')->name('update');
         Route::post('/{event}/cancel', 'cancel')->middleware('throttle:manage-events')->name('cancel');

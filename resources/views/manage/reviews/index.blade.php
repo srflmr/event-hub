@@ -65,6 +65,10 @@
                                         @endfor
                                     </span>
                                     <span class="small text-body-secondary">Anonim, <time datetime="{{ $review->created_at->toAtomString() }}">{{ \App\Support\IndonesianDate::short($review->created_at) }}</time></span>
+                                    @can('delete', $review)
+                                        <button type="button" class="btn btn-sm btn-outline-danger ms-auto" data-bs-toggle="modal"
+                                            data-bs-target="#delete-review-{{ $review->id }}">Hapus</button>
+                                    @endcan
                                 </div>
                                 @if ($review->comment !== null)
                                     <p class="mt-2 mb-0">{!! nl2br(e($review->comment)) !!}</p>
@@ -74,6 +78,11 @@
                     </ul>
                 </section>
                 <div class="mt-4">{{ $reviews->onEachSide(1)->links() }}</div>
+                @foreach ($reviews as $review)
+                    @can('delete', $review)
+                        @include('manage.reviews.partials.delete-modal', ['event' => $event, 'review' => $review])
+                    @endcan
+                @endforeach
             </div>
         </div>
     @endif
