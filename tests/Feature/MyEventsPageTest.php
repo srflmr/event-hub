@@ -210,18 +210,14 @@ it('does not lazy load', function () {
         ->assertOk();
 });
 
-it('offers cancelling only for events that have not started', function () {
-    $upcoming = myEvent($this->user, 'Upcoming', '2026-12-16 13:00:00');
-    $started = myEvent($this->user, 'Started', '2026-12-06 09:00:00');
+it('has no Aksi column or cancel button on the Terdaftar tab', function () {
+    myEvent($this->user, 'Upcoming', '2026-12-16 13:00:00');
 
-    $response = $this->actingAs($this->user)->get(route('my-events.index'))
-        ->assertSee('<th scope="col" class="eh-col-fit">Aksi</th>', false)
-        ->assertSee('data-bs-target="#cancel-registration-'.$upcoming->id.'"', false)
-        ->assertSee('action="'.route('events.registration.destroy', $upcoming->event).'"', false)
-        ->assertSee('<span class="eh-table-empty">–</span>', false)
-        ->assertDontSee('cancel-registration-'.$started->id);
-
-    expect(substr_count($response->getContent(), 'id="cancel-registration-'.$upcoming->id.'"'))->toBe(1);
+    $this->actingAs($this->user)->get(route('my-events.index'))
+        ->assertOk()
+        ->assertDontSee('<th scope="col" class="eh-col-fit">Aksi</th>', false)
+        ->assertDontSee('cancel-registration-')
+        ->assertDontSee('Batalkan pendaftaran');
 });
 
 it('shows the Aksi column in Riwayat without a cancel button', function () {
@@ -232,20 +228,6 @@ it('shows the Aksi column in Riwayat without a cancel button', function () {
         ->assertOk()
         ->assertSee('<th scope="col" class="eh-col-fit">Aksi</th>', false)
         ->assertDontSee('cancel-registration-');
-});
-
-it('returns to Kegiatan saya after cancelling there', function () {
-    $registration = myEvent($this->user, 'Seminar Karier', '2026-12-16 13:00:00');
-
-    $this->actingAs($this->user)
-        ->from(route('my-events.index'))
-        ->followingRedirects()
-        ->delete(route('events.registration.destroy', $registration->event))
-        ->assertViewIs('registrations.index')
-        ->assertSee('Pendaftaran dibatalkan.')
-        ->assertSee('Belum ada pendaftaran');
-
-    $this->assertModelMissing($registration);
 });
 
 it('shows the attendance status in the Kehadiran cell on each tab', function (string $tab, array $expected) {
