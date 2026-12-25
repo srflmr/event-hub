@@ -365,6 +365,16 @@ h4, .h4, h5, .h5, h6, .h6 {
     --bs-btn-disabled-opacity: .5;
 }
 
+/* Busy submit button: the default colours stay, a spinner sits before the
+   label, and pointer events stop until the next page loads */
+.btn.eh-btn-busy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    pointer-events: none;
+}
+
 /* The navbar never collapses, so the guest buttons shrink on phones */
 @media (max-width: 575.98px) {
     .eh-navbar-btn {
