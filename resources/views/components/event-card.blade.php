@@ -14,7 +14,7 @@
         </div>
     </div>
     <div class="card-body">
-        <div class="d-flex flex-wrap gap-2">
+        <div class="eh-event-labels">
             <span class="eh-label-category">{{ $event->category_label }}</span>
             @if ($event->hasStarted())
                 <x-status-label :tone="$event->status_tone">{{ $event->status_label }}</x-status-label>
@@ -23,13 +23,13 @@
         <h2 class="eh-event-title"><a class="stretched-link" href="{{ route('events.show', $event) }}">{{ $event->title }}</a></h2>
         <ul class="eh-event-facts">
             <li>
-                <i class="bi bi-calendar3" aria-hidden="true"></i><time datetime="{{ $event->starts_at->toAtomString() }}">{{ \App\Support\IndonesianDate::short($event->starts_at) }}</time>
+                <i class="bi bi-calendar3" aria-hidden="true"></i><time datetime="{{ $event->starts_at->toAtomString() }}">{{ \App\Support\IndonesianDate::short($event->starts_at) }}</time><span class="eh-event-time-compact"> {{ \App\Support\IndonesianDate::timeRange($event->starts_at, $event->ends_at) }}</span>
             </li>
-            <li><i class="bi bi-clock" aria-hidden="true"></i>{{ \App\Support\IndonesianDate::timeRange($event->starts_at, $event->ends_at) }}</li>
+            <li class="eh-event-fact-time"><i class="bi bi-clock" aria-hidden="true"></i>{{ \App\Support\IndonesianDate::timeRange($event->starts_at, $event->ends_at) }}</li>
             <li><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ $event->format === 'online' ? 'Online' : $event->location }}</li>
         </ul>
         <div class="eh-event-foot">
-            <span>{{ $event->organizer->name }}</span>
+            <span class="eh-event-organizer">{{ $event->organizer->name }}</span>
             @if ($seats)
                 <span @class(['eh-seats', 'eh-seats-'.$seats['tone'] => $seats['tone'] !== 'closed', 'text-body-secondary' => $seats['tone'] === 'closed'])>{{ $seats['text'] }}</span>
             @endif

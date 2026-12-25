@@ -1330,6 +1330,83 @@ h4, .h4, h5, .h5, h6, .h6 {
     color: var(--eh-quota-full);
 }
 
+/* Category and status labels of an event card */
+.eh-event-labels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+/* The time beside the date shows only on the compact phone card */
+.eh-event-time-compact {
+    display: none;
+}
+
+/* Phones: one compact card per row with a small poster on the left. The
+   category, date block, status, organizer and separate time row are hidden,
+   and the time moves beside the date. */
+@media (max-width: 575.98px) {
+    .eh-event-card {
+        flex-direction: row;
+        gap: .75rem;
+        padding: .75rem;
+    }
+
+    .eh-event-card .eh-event-poster {
+        flex: 0 0 4.5rem;
+        align-self: flex-start;
+    }
+
+    .eh-event-card .eh-event-poster > img {
+        border-bottom: 0;
+        border-radius: var(--eh-radius-small);
+    }
+
+    .eh-event-card .eh-date-block,
+    .eh-event-card .eh-event-labels,
+    .eh-event-card .eh-event-facts .eh-event-fact-time,
+    .eh-event-card .eh-event-organizer {
+        display: none;
+    }
+
+    .eh-event-card .card-body {
+        min-width: 0;
+        gap: .25rem;
+        padding: 0;
+    }
+
+    .eh-event-card .eh-event-title {
+        font-weight: 600;
+        line-height: 1.55;
+    }
+
+    .eh-event-card .eh-event-facts li {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .eh-event-card .eh-event-facts .bi {
+        margin-right: .5rem;
+    }
+
+    .eh-event-card .eh-event-time-compact {
+        display: inline;
+    }
+
+    .eh-event-card .eh-event-foot {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
+        font-size: .875rem;
+    }
+
+    .eh-event-card .eh-seats {
+        margin-left: 0;
+    }
+}
+
 /* Detail page: one column in the phone order below 768px. From 768px the
    desktop order is stacked: poster, head, information, description. From
    992px the poster takes the left column. */

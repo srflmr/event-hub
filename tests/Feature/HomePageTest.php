@@ -250,6 +250,16 @@ it('shows the card facts and links to the detail page', function () {
         ->assertSee('Online');
 });
 
+it('marks the parts of the card that change on phones', function () {
+    homeEvent('Kelas Git untuk Pemula', 10);
+
+    $this->get(route('home'))
+        ->assertSee('16 Des 2026</time><span class="eh-event-time-compact"> 13.00–16.00 WIB</span>', false)
+        ->assertSee('<li class="eh-event-fact-time">', false)
+        ->assertSee('<span class="eh-event-organizer">', false)
+        ->assertSee('<div class="eh-event-labels">', false);
+});
+
 it('shows the default poster when none was uploaded, and the uploaded one otherwise', function () {
     homeEvent('Tanpa Poster', 3);
     homeEvent('Dengan Poster', 4, ['poster' => 'posters/abc.jpg']);
