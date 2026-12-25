@@ -301,10 +301,20 @@ h4, .h4, h5, .h5, h6, .h6 {
     }
 }
 
-/* Navbar: white surface with a bottom border instead of bg-body-tertiary */
+/* Navbar: white surface with a bottom border instead of bg-body-tertiary,
+   and 12px vertical padding as in the design. The brand has no padding of
+   its own, so it is not taller than the buttons or the avatar. */
 .eh-navbar {
+    --bs-navbar-padding-y: .75rem;
+    --bs-navbar-brand-padding-y: 0;
     background-color: var(--eh-bg-surface);
     border-bottom: 1px solid var(--eh-border-default);
+}
+
+/* The account toggle is as tall as the avatar, so the navbar keeps the
+   same height once logged in */
+.eh-navbar .navbar-nav {
+    --bs-nav-link-padding-y: 0;
 }
 
 .eh-navbar .navbar-brand {
@@ -341,7 +351,7 @@ h4, .h4, h5, .h5, h6, .h6 {
 }
 
 .eh-navbar-search .form-control {
-    padding-block: .375rem;
+    padding-block: .5rem;
     background-color: var(--eh-bg-canvas);
     border-color: var(--eh-bg-canvas);
 }
