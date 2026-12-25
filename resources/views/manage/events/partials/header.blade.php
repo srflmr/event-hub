@@ -22,23 +22,19 @@
             <li><i class="bi bi-people" aria-hidden="true"></i>{{ $event->organizer->name }}</li>
         </ul>
     </div>
-    <div class="d-flex flex-wrap gap-2">
-        @can('update', $event)
-            <a class="btn btn-outline-primary" href="{{ route('manage.events.edit', $event) }}"><i class="bi bi-pencil" aria-hidden="true"></i> Ubah</a>
-        @else
-            <button type="button" class="btn btn-outline-primary" disabled><i class="bi bi-pencil" aria-hidden="true"></i> Ubah</button>
-        @endcan
-        @can('cancel', $event)
-            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancel-event-modal">Batalkan kegiatan</button>
-        @else
-            <button type="button" class="btn btn-outline-danger" disabled>Batalkan kegiatan</button>
-        @endcan
-        @can('delete', $event)
-            <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#delete-event-modal"><i class="bi bi-trash" aria-hidden="true"></i> Hapus</button>
-        @else
-            <button type="button" class="btn btn-danger" disabled><i class="bi bi-trash" aria-hidden="true"></i> Hapus</button>
-        @endcan
-    </div>
+    @canany(['update', 'cancel', 'delete'], $event)
+        <div class="eh-event-actions d-flex flex-wrap gap-2">
+            @can('update', $event)
+                <a class="btn btn-outline-primary" href="{{ route('manage.events.edit', $event) }}"><i class="bi bi-pencil" aria-hidden="true"></i> Ubah</a>
+            @endcan
+            @can('cancel', $event)
+                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancel-event-modal">Batalkan kegiatan</button>
+            @endcan
+            @can('delete', $event)
+                <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#delete-event-modal"><i class="bi bi-trash" aria-hidden="true"></i> Hapus</button>
+            @endcan
+        </div>
+    @endcanany
 </div>
 
 @if ($notice)

@@ -198,10 +198,15 @@ it('shows the actions and notice that fit the event', function (string $status, 
     ];
 
     foreach ($buttons as $ability => [$on, $off]) {
+        $response->assertDontSee($off, false);
         in_array($ability, $enabled, true)
-            ? $response->assertSee($on, false)->assertDontSee($off, false)
-            : $response->assertSee($off, false)->assertDontSee($on, false);
+            ? $response->assertSee($on, false)
+            : $response->assertDontSee($on, false);
     }
+
+    $enabled === []
+        ? $response->assertDontSee('eh-event-actions', false)
+        : $response->assertSee('eh-event-actions', false);
 
     in_array('cancel', $enabled, true)
         ? $response->assertSee('id="cancel-event-modal"', false)->assertSee('action="'.route('manage.events.cancel', $event).'"', false)

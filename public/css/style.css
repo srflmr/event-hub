@@ -1588,6 +1588,63 @@ h4, .h4, h5, .h5, h6, .h6 {
     transform: translateY(.11em);
 }
 
+/* Status box: says why an action is not available, in place of a disabled
+   button. The icon is centred on the first line of the heading, as in alerts */
+.eh-status-box {
+    display: flex;
+    gap: .75rem;
+    padding: .75rem 1rem;
+    border-radius: var(--eh-radius-message);
+}
+
+.eh-status-box > .bi {
+    display: flex;
+    align-items: center;
+    height: 1lh;
+}
+
+.eh-status-box > .bi::before {
+    vertical-align: 0;
+    transform: translateY(.11em);
+}
+
+.eh-status-box-title {
+    margin: 0;
+    font-weight: 600;
+    color: var(--eh-text-primary);
+}
+
+.eh-status-box-text {
+    margin: 0;
+    font-size: .875rem;
+    line-height: 1.45;
+    color: var(--eh-text-secondary);
+}
+
+.eh-status-box-neutral {
+    background-color: var(--eh-status-neutral-bg);
+}
+
+.eh-status-box-neutral > .bi {
+    color: var(--eh-status-neutral-text);
+}
+
+.eh-status-box-info {
+    background-color: var(--eh-status-info-bg);
+}
+
+.eh-status-box-info > .bi {
+    color: var(--eh-status-info-text);
+}
+
+.eh-status-box-warning {
+    background-color: var(--eh-status-warning-bg);
+}
+
+.eh-status-box-warning > .bi {
+    color: var(--eh-status-warning-text);
+}
+
 /* Modal spacing: the title sits close to the body text,
    so the header has no rule under it */
 .eh-modal .modal-header {

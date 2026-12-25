@@ -108,9 +108,9 @@ it('shows the action for each visitor', function (string $actor, array $attribut
     'organizer' => ['organizer', [], 0, 'Akun penyelenggara dan admin tidak bisa mendaftar kegiatan.'],
     'admin' => ['admin', [], 0, 'Akun penyelenggara dan admin tidak bisa mendaftar kegiatan.'],
     'participant with seats' => ['student', ['quota' => 5], 2, 'Sisa 3 kursi.'],
-    'participant when full' => ['student', ['quota' => 2], 2, 'disabled>Kuota penuh</button>'],
-    'registration closed' => ['guest', ['registration_closes_at' => '2026-12-05 23:59:00'], 0, 'Batas pendaftaran sudah lewat (Sabtu, 5 Desember 2026 23.59 WIB).'],
-    'started' => ['student', ['starts_at' => '2026-12-06 09:00:00', 'ends_at' => '2026-12-06 12:00:00', 'registration_closes_at' => '2026-12-06 09:00:00'], 0, 'Pendaftaran ditutup</button>'],
+    'participant when full' => ['student', ['quota' => 2], 2, '<p class="eh-status-box-title">Kuota penuh</p>'],
+    'registration closed' => ['guest', ['registration_closes_at' => '2026-12-05 23:59:00'], 0, 'Batas pendaftaran <time datetime="2026-12-05T23:59:00+07:00">Sabtu, 5 Desember 2026 23.59 WIB</time>'],
+    'started' => ['student', ['starts_at' => '2026-12-06 09:00:00', 'ends_at' => '2026-12-06 12:00:00', 'registration_closes_at' => '2026-12-06 09:00:00'], 0, '<p class="eh-status-box-title">Pendaftaran ditutup</p>'],
     'cancelled' => ['guest', ['cancelled_at' => '2026-12-05 10:00:00'], 0, 'Kegiatan ini dibatalkan oleh penyelenggara. Pendaftar sudah diberi tahu.'],
 ]);
 
@@ -200,8 +200,8 @@ it('asks unverified participants to verify their email', function () {
 it('explains why a participant is not eligible', function (string $actor, array $userAttributes, string $audience, string $message) {
     $this->actingAs(User::factory()->{$actor}()->create($userAttributes))
         ->get(route('events.show', publicEvent(['audience' => $audience])))
-        ->assertSee($message)
-        ->assertSee('<button type="button" class="btn btn-primary mt-3" disabled>Daftar kegiatan</button>', false);
+        ->assertSee('<p class="eh-status-box-title">'.$message.'</p>', false)
+        ->assertDontSee('disabled>Daftar kegiatan', false);
 })->with([
     'students only' => ['staff', [], 'students', 'Kegiatan ini khusus mahasiswa.'],
     'campus only' => ['publicParticipant', [], 'campus', 'Kegiatan ini khusus warga kampus.'],
@@ -214,8 +214,9 @@ it('says that all seats are taken', function () {
 
     $this->actingAs(User::factory()->student()->create())
         ->get(route('events.show', $event))
-        ->assertSee('<button type="button" class="btn btn-primary" disabled>Kuota penuh</button>', false)
-        ->assertSee('Semua kursi sudah terisi.');
+        ->assertSee('<p class="eh-status-box-title">Kuota penuh</p>', false)
+        ->assertDontSee('Semua kursi sudah terisi.')
+        ->assertDontSee('disabled>Kuota penuh', false);
 });
 
 it('links the conflicting event and escapes its title', function () {
@@ -226,7 +227,7 @@ it('links the conflicting event and escapes its title', function () {
     $this->actingAs($user)
         ->get(route('events.show', publicEvent()))
         ->assertSee('bentrok dengan <a href="'.route('events.show', $other).'">Workshop &lt;b&gt;Foto&lt;/b&gt;</a> yang sudah Anda daftar.', false)
-        ->assertSee('<button type="button" class="btn btn-primary mt-3" disabled>Daftar kegiatan</button>', false);
+        ->assertDontSee('disabled>Daftar kegiatan', false);
 });
 
 it('shows the ticket and one cancel modal to a registered participant', function () {

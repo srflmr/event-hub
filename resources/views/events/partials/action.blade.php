@@ -125,8 +125,9 @@
             @break
 
         @case('closed')
-            <button type="button" class="btn btn-primary" disabled>Pendaftaran ditutup</button>
-            <p class="text-body-secondary small mt-2 mb-0">Batas pendaftaran sudah lewat ({{ \App\Support\IndonesianDate::longWithTime($event->registration_closes_at) }}).</p>
+            <x-status-box tone="neutral" heading="Pendaftaran ditutup">
+                Batas pendaftaran <time datetime="{{ $event->registration_closes_at->toAtomString() }}">{{ \App\Support\IndonesianDate::longWithTime($event->registration_closes_at) }}</time>
+            </x-status-box>
             @break
 
         @case('guest')
@@ -150,20 +151,15 @@
             @break
 
         @case('not_eligible')
-            <div class="alert alert-info d-flex gap-2" role="status">
-                <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
-                <div>{{ match ($event->audience) {
-                    'students' => 'Kegiatan ini khusus mahasiswa.',
-                    'campus' => 'Kegiatan ini khusus warga kampus.',
-                    default => 'Akun Anda tidak bisa mendaftar kegiatan ini.',
-                } }}</div>
-            </div>
-            <button type="button" class="btn btn-primary mt-3" disabled>Daftar kegiatan</button>
+            <x-status-box tone="info" :heading="match ($event->audience) {
+                'students' => 'Kegiatan ini khusus mahasiswa.',
+                'campus' => 'Kegiatan ini khusus warga kampus.',
+                default => 'Akun Anda tidak bisa mendaftar kegiatan ini.',
+            }" />
             @break
 
         @case('full')
-            <button type="button" class="btn btn-primary" disabled>Kuota penuh</button>
-            <p class="text-body-secondary small mt-2 mb-0">Semua kursi sudah terisi.</p>
+            <x-status-box tone="neutral" heading="Kuota penuh" />
             @break
 
         @case('conflict')
@@ -171,7 +167,6 @@
                 <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
                 <div>Jadwal kegiatan ini bentrok dengan <a href="{{ route('events.show', $action['conflict']) }}">{{ $action['conflict']->title }}</a> yang sudah Anda daftar.</div>
             </div>
-            <button type="button" class="btn btn-primary mt-3" disabled>Daftar kegiatan</button>
             @break
 
         @case('open')
