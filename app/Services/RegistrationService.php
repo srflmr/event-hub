@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 class RegistrationService
 {
     /**
-     * Register the user for the event, then tell the participant (N2) and the organizer (N3).
+     * Register the user for the event, then tell the participant and the organizer.
      *
      * @throws RegistrationRefused
      */

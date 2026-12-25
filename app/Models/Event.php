@@ -165,8 +165,8 @@ class Event extends Model
         return Attribute::make(
             get: fn (): string => match ($this->status) {
                 'upcoming' => 'info',
-                'ongoing' => 'peringatan',
-                'finished', 'cancelled' => 'netral',
+                'ongoing' => 'warning',
+                'finished', 'cancelled' => 'neutral',
             },
         );
     }
@@ -323,19 +323,19 @@ class Event extends Model
         }
 
         if (! $this->registrationOpen()) {
-            return ['text' => 'Pendaftaran ditutup', 'tone' => 'ditutup'];
+            return ['text' => 'Pendaftaran ditutup', 'tone' => 'closed'];
         }
 
         $registered = (int) $this->registered_count;
         $waitlisted = (int) $this->waitlisted_count;
 
         if ($registered >= $this->quota) {
-            return ['text' => 'Penuh'.($waitlisted > 0 ? ', antrean '.$waitlisted : ''), 'tone' => 'penuh'];
+            return ['text' => 'Penuh'.($waitlisted > 0 ? ', antrean '.$waitlisted : ''), 'tone' => 'full'];
         }
 
         $left = $this->quota - $registered;
 
-        return ['text' => $left.' kursi tersisa', 'tone' => $left <= 5 ? 'menipis' : 'tersedia'];
+        return ['text' => $left.' kursi tersisa', 'tone' => $left <= 5 ? 'low' : 'available'];
     }
 
     /**

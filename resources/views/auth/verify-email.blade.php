@@ -17,7 +17,6 @@
             <p class="text-body-secondary small">
                 Tautan berlaku selama {{ config('auth.verification.expire', 60) }} menit.
                 Jika email tidak masuk, periksa folder spam atau kirim ulang tautan.
-                Kirim ulang dibatasi 6 kali per menit.
             </p>
 
             <form method="POST" action="{{ route('verification.send') }}">

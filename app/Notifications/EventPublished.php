@@ -11,7 +11,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * N1: tells eligible participants about a new event.
+ * Tells eligible participants about a new event.
  */
 class EventPublished extends Notification implements ShouldQueue
 {

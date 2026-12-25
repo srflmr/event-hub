@@ -27,7 +27,7 @@ git switch main
 git pull
 
 # 2. Create a new branch from main
-git switch -c feature/feature-name      # bug fix: fix/bug-name
+git switch -c feature/feature-name      # other prefixes: see Branch names
 
 # 3. Work, then commit each small change
 git status
@@ -51,12 +51,19 @@ Each member merges their own PRs. Do not merge another member's PR.
 
 ## 3. Branch names
 
+Format: `<prefix>/<name>`. The prefix follows the main commit type of the branch.
+
 | Prefix | Used for | Example |
 | --- | --- | --- |
 | `feature/` | New features | `feature/event-registration` |
 | `fix/` | Bug fixes | `fix/quota-check` |
+| `hotfix/` | Urgent fixes for a problem on `main` that blocks the team, such as failing tests or a security hole | `hotfix/failing-login-test` |
+| `refactor/` | Cleaning up code without changing behavior, including schema changes without new features | `refactor/schema-revision` |
+| `docs/` | Documentation only | `docs/setup-guide` |
+| `test/` | Tests only | `test/review-policy` |
+| `chore/` | Configuration, dependencies and other technical tasks | `chore/update-dependencies` |
 
-Use lowercase English words separated by hyphens.
+Use lowercase English words, digits and single hyphens, with no hyphen at the end.
 
 ## 4. Commit messages
 

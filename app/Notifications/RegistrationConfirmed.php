@@ -10,7 +10,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Notifications\Notification;
 
 /**
- * N2: tells the participant that the registration succeeded.
+ * Tells the participant that the registration succeeded.
  */
 class RegistrationConfirmed extends Notification implements ShouldQueue
 {

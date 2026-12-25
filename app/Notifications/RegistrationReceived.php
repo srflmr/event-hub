@@ -11,7 +11,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * N3: tells the organizer that a participant registered.
+ * Tells the organizer that a participant registered.
  */
 class RegistrationReceived extends Notification implements ShouldQueue
 {

@@ -42,7 +42,7 @@ it('sends the verification email after registration', function () {
 
     registerParticipant()
         ->assertRedirect(route('verification.notice'))
-        ->assertSessionHas('success', 'Akun berhasil dibuat. Cek email Anda untuk verifikasi.');
+        ->assertSessionHas('success', 'Akun dibuat. Cek email Anda untuk verifikasi.');
 
     $user = User::where('email', 'budi@example.com')->firstOrFail();
 
@@ -101,7 +101,7 @@ it('verifies the email with a valid signed link', function () {
     $this->actingAs($user)
         ->get(verificationLinkFor($user))
         ->assertRedirect(route('home'))
-        ->assertSessionHas('success', 'Email berhasil diverifikasi.');
+        ->assertSessionHas('success', 'Email terverifikasi.');
 
     expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
 

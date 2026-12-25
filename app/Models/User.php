@@ -182,7 +182,7 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Participants who may register for the event (N1 recipients).
+     * Participants who may register for the event. They receive the new event notification.
      */
     public function scopeEligibleFor(Builder $query, Event $event): void
     {

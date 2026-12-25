@@ -28,7 +28,7 @@ class RegistrationController extends Controller
         }
 
         return redirect()->route('events.show', $event)
-            ->with('success', 'Pendaftaran berhasil. Kegiatan ini sekarang ada di Kegiatan saya.');
+            ->with('success', 'Anda terdaftar. Kegiatan ini ada di Kegiatan saya.');
     }
 
     /**

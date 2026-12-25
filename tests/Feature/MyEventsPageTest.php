@@ -317,13 +317,13 @@ it('shows attendance as status labels', function () {
     $this->actingAs($this->user)
         ->get(route('my-events.index', ['tab' => 'riwayat']))
         ->assertOk()
-        ->assertSee('<span class="eh-status eh-status-sukses">Hadir</span>', false)
-        ->assertSee('<span class="eh-status eh-status-netral">Belum tercatat</span>', false);
+        ->assertSee('<span class="eh-status eh-status-success">Hadir</span>', false)
+        ->assertSee('<span class="eh-status eh-status-neutral">Belum tercatat</span>', false);
 
     $this->actingAs($this->user)
         ->get(route('my-events.index'))
         ->assertOk()
-        ->assertSee('<span class="eh-status eh-status-sukses">Hadir</span>', false);
+        ->assertSee('<span class="eh-status eh-status-success">Hadir</span>', false);
 });
 
 it('does not lazy load in Riwayat', function () {

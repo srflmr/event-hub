@@ -75,6 +75,25 @@ features over new packages.
   standard, concise English and explain why, not what the code already shows.
 - **Time:** the app timezone is `Asia/Jakarta`.
 
+## Naming
+
+Names in code are in English. Indonesian appears only in text shown to users.
+Screen names such as Kelola kegiatan or Kehadiran may appear as proper names in
+comments and test names.
+
+| Kind | Pattern | Example |
+| --- | --- | --- |
+| PHP classes (models, controllers, policies, services, exceptions) | PascalCase | `RegistrationService`, `AttendanceRefused` |
+| PHP methods and variables | camelCase | `actionFor()`, `$seatsLeft` |
+| Tables, columns, model attributes, enum values | snake_case | `attended_at`, `waitlisted` |
+| Route names | Parts separated by dots, words by hyphens | `manage.events.attendance-code` |
+| URLs | kebab-case | `/events/{event}/attendance` |
+| View files and Blade components | kebab-case | `cancel-modal.blade.php`, `x-status-label` |
+| CSS classes | `eh-` prefix, kebab-case | `eh-ticket`, `eh-status-success` |
+| CSS design tokens | `--eh-` prefix, kebab-case, same names as the Figma variables | `--eh-accent-rating` |
+| Tone values | The suffix of the matching modifier class | `success`, `neutral` |
+| Test names | Plain English sentences | `it('shows the Kehadiran tab')` |
+
 ## Security rules
 
 - Every action that changes data uses POST, PUT, PATCH or DELETE with `@csrf`,
@@ -122,7 +141,7 @@ features over new packages.
 ## Git
 
 - Never commit directly to `main`. Branch from an up-to-date `main` as
-  `feature/<short-name>` or `fix/<short-name>`.
+  `<prefix>/<short-name>`, with the prefixes listed in CONTRIBUTING.md.
 - Commit messages: `<type>: <summary>`, for example
   `feat: add event registration service`. Types: `feat`, `fix`, `docs`,
   `test`, `refactor`, `chore`. English, imperative mood, 72 characters or less,

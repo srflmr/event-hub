@@ -44,10 +44,6 @@
             <p class="text-center text-body-secondary mt-4 mb-0">
                 Belum punya akun? <a href="{{ route('register') }}">Buat akun</a>
             </p>
-
-            <p class="text-center text-body-secondary small mt-3 mb-0">
-                Terlalu banyak percobaan gagal akan dibatasi sementara.
-            </p>
         </div>
     </div>
 @endsection

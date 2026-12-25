@@ -338,9 +338,9 @@ it('limits event creation to 10 a minute', function () {
     expect(Event::count())->toBe(10);
 });
 
-// N1
+// New event notification
 
-it('sends N1 once to each eligible participant', function (string $audience, array $recipients) {
+it('sends the new event notification once to each eligible participant', function (string $audience, array $recipients) {
     $users = [
         'public' => User::factory()->publicParticipant()->create(),
         'staff' => User::factory()->staff()->create(),
@@ -366,7 +366,7 @@ it('sends N1 once to each eligible participant', function (string $audience, arr
     'students' => ['students', ['student']],
 ]);
 
-it('builds the N1 email and in-app message with escaped user text', function () {
+it('builds the new event email and in-app message with escaped user text', function () {
     $organizer = User::factory()->organizer()->create(['name' => 'UKM *Fotografi*']);
     $event = formEvent($organizer, [
         'title' => 'Seminar [x](https://evil.test)',
@@ -397,7 +397,7 @@ it('builds the N1 email and in-app message with escaped user text', function () 
 
 // Update
 
-it('updates an event and sends N4 to registered and waitlisted participants only', function (string $actor) {
+it('updates an event and tells registered and waitlisted participants only', function (string $actor) {
     $organizer = User::factory()->organizer()->create();
     $event = formEvent($organizer);
     $registered = Registration::factory()->for($event)->create()->user;
@@ -437,7 +437,7 @@ it('sends nothing when nothing changed', function () {
     Notification::assertNothingSent();
 });
 
-it('builds the N4 email for a change', function () {
+it('builds the event change email for a change', function () {
     $event = formEvent(User::factory()->organizer()->create(), [
         'title' => 'Seminar **Penting**',
         'starts_at' => '2026-12-16 13:00:00',

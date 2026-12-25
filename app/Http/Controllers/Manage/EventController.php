@@ -104,7 +104,7 @@ class EventController extends Controller
     }
 
     /**
-     * Save a new event and tell eligible participants about it (N1).
+     * Save a new event and tell eligible participants about it.
      */
     public function store(EventRequest $request): RedirectResponse
     {
@@ -161,7 +161,7 @@ class EventController extends Controller
     }
 
     /**
-     * Save the changes to an event and tell its participants when anything changed (N4).
+     * Save the changes to an event and tell its participants when anything changed.
      */
     public function update(EventRequest $request, Event $event): RedirectResponse
     {
@@ -202,7 +202,7 @@ class EventController extends Controller
     }
 
     /**
-     * Cancel an event and tell its participants (N4).
+     * Cancel an event and tell its participants.
      */
     public function cancel(Event $event): RedirectResponse
     {
@@ -235,7 +235,7 @@ class EventController extends Controller
     }
 
     /**
-     * N4: registered and waitlisted participants.
+     * Tell registered and waitlisted participants that the event changed or was cancelled.
      */
     private function notifyRegistrants(Event $event, bool $cancelled): void
     {

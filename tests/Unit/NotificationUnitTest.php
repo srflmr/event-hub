@@ -23,7 +23,7 @@ it('sends the password reset email through the queue by mail', function () {
         ->and($notification->via(new stdClass))->toBe(['mail']);
 });
 
-it('sends N2 and N3 through the queue by mail and in the app', function (string $class, string $message) {
+it('sends registration notifications through the queue by mail and in the app', function (string $class, string $message) {
     $event = (new Event)->forceFill(['id' => 7, 'title' => 'Seminar Karier']);
     $notification = $class === RegistrationConfirmed::class
         ? new RegistrationConfirmed($event)
@@ -33,8 +33,8 @@ it('sends N2 and N3 through the queue by mail and in the app', function (string 
         ->and($notification->via(new stdClass))->toBe(['mail', 'database'])
         ->and($notification->toArray(new stdClass))->toBe(['event_id' => 7, 'message' => $message]);
 })->with([
-    'N2' => [RegistrationConfirmed::class, 'Pendaftaran berhasil: Seminar Karier'],
-    'N3' => [RegistrationReceived::class, 'Pendaftar baru: Seminar Karier'],
+    'registration confirmed' => [RegistrationConfirmed::class, 'Pendaftaran berhasil: Seminar Karier'],
+    'registration received' => [RegistrationReceived::class, 'Pendaftar baru: Seminar Karier'],
 ]);
 
 it('addresses the confirmation email to the participant', function () {

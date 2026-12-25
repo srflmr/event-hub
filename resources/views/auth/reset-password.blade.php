@@ -25,7 +25,7 @@
                 <x-form.group>
                     <x-form.label for="password">Kata sandi baru</x-form.label>
                     <x-form.input name="password" type="password" autocomplete="new-password" required autofocus
-                        placeholder="15–64 karakter" aria-describedby="passwordHelp" />
+                        aria-describedby="passwordHelp" />
                     <x-form.error name="password" />
                     <div id="passwordHelp" class="form-text">15 sampai 64 karakter.</div>
                 </x-form.group>

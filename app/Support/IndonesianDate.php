@@ -5,7 +5,7 @@ namespace App\Support;
 use Carbon\CarbonInterface;
 
 /**
- * Formats dates the way AGENTS.md describes, in one place.
+ * Formats dates for the UI in one place.
  *
  * The locale is set here, so the output does not depend on the app locale.
  */

@@ -1,4 +1,4 @@
-{{-- Follows Laravel's notification email, so N2 looks like the other emails. Keep the lines flush left: Markdown turns indented lines into code. --}}
+{{-- Follows Laravel's notification email, so this email looks like the other emails. Keep the lines flush left: Markdown turns indented lines into code. --}}
 @use('App\Support\IndonesianDate')
 @use('App\Support\MarkdownText')
 <x-mail::message>

@@ -211,10 +211,10 @@ it('shows the seat text of upcoming events', function (int $quota, int $register
 
     $this->get(route('home'))->assertSee($html, false);
 })->with([
-    'available' => [20, 4, 0, '<span class="eh-seats eh-seats-tersedia">16 kursi tersisa</span>'],
-    'few left' => [8, 3, 0, '<span class="eh-seats eh-seats-menipis">5 kursi tersisa</span>'],
-    'full' => [2, 2, 0, '<span class="eh-seats eh-seats-penuh">Penuh</span>'],
-    'full with a waitlist' => [2, 2, 3, '<span class="eh-seats eh-seats-penuh">Penuh, antrean 3</span>'],
+    'available' => [20, 4, 0, '<span class="eh-seats eh-seats-available">16 kursi tersisa</span>'],
+    'few left' => [8, 3, 0, '<span class="eh-seats eh-seats-low">5 kursi tersisa</span>'],
+    'full' => [2, 2, 0, '<span class="eh-seats eh-seats-full">Penuh</span>'],
+    'full with a waitlist' => [2, 2, 3, '<span class="eh-seats eh-seats-full">Penuh, antrean 3</span>'],
 ]);
 
 it('shows registration closed in a muted tone', function () {
@@ -230,10 +230,10 @@ it('shows the status label only once an event has started, without seat text', f
 
     $this->get(route('home'))->assertDontSee('eh-status ', false);
     $this->get(route('home', ['time' => 'ongoing']))
-        ->assertSee('<span class="eh-status eh-status-peringatan">Berlangsung</span>', false)
+        ->assertSee('<span class="eh-status eh-status-warning">Berlangsung</span>', false)
         ->assertDontSee('eh-seats', false);
     $this->get(route('home', ['time' => 'finished']))
-        ->assertSee('<span class="eh-status eh-status-netral">Selesai</span>', false)
+        ->assertSee('<span class="eh-status eh-status-neutral">Selesai</span>', false)
         ->assertDontSee('eh-seats', false);
 });
 

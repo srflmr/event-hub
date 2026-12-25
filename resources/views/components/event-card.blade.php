@@ -31,7 +31,7 @@
         <div class="eh-event-foot">
             <span>{{ $event->organizer->name }}</span>
             @if ($seats)
-                <span @class(['eh-seats', 'eh-seats-'.$seats['tone'] => $seats['tone'] !== 'ditutup', 'text-body-secondary' => $seats['tone'] === 'ditutup'])>{{ $seats['text'] }}</span>
+                <span @class(['eh-seats', 'eh-seats-'.$seats['tone'] => $seats['tone'] !== 'closed', 'text-body-secondary' => $seats['tone'] === 'closed'])>{{ $seats['text'] }}</span>
             @endif
         </div>
     </div>

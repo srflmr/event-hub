@@ -122,7 +122,7 @@ it('links guests to the login page', function () {
 
 it('shows the cancelled status and only the cancellation notice', function () {
     $this->get(route('events.show', publicEvent(['cancelled_at' => '2026-12-05 10:00:00'])))
-        ->assertSee('<span class="eh-status eh-status-netral">Dibatalkan</span>', false)
+        ->assertSee('<span class="eh-status eh-status-neutral">Dibatalkan</span>', false)
         ->assertSee('Kegiatan ini dibatalkan oleh penyelenggara.')
         ->assertDontSee('Pendaftaran ditutup')
         ->assertDontSee('Masuk untuk mendaftar');
