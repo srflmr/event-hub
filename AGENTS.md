@@ -141,7 +141,7 @@ comments and test names.
 ## Git
 
 - Never commit directly to `main`. Branch from an up-to-date `main` as
-  `feature/<short-name>` or `fix/<short-name>`.
+  `<prefix>/<short-name>`, with the prefixes listed in CONTRIBUTING.md.
 - Commit messages: `<type>: <summary>`, for example
   `feat: add event registration service`. Types: `feat`, `fix`, `docs`,
   `test`, `refactor`, `chore`. English, imperative mood, 72 characters or less,
