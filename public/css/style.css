@@ -1564,6 +1564,21 @@ h4, .h4, h5, .h5, h6, .h6 {
     --bs-alert-color: var(--eh-status-info-text);
 }
 
+/* An alert icon is centred on the first line of its message, from the top of
+   capital letters to the bottom of g and j. The icon box takes the height of
+   one line (1lh), and .11em moves the glyph from the centre of the line box to
+   the centre of that text range in Plus Jakarta Sans. */
+.alert > .bi {
+    display: flex;
+    align-items: center;
+    height: 1lh;
+}
+
+.alert > .bi::before {
+    vertical-align: 0;
+    transform: translateY(.11em);
+}
+
 /* Modal spacing from the mockup; the title sits close to the body text,
    so the header has no rule under it */
 .eh-modal .modal-header {
