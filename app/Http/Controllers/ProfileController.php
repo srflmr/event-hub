@@ -37,7 +37,7 @@ class ProfileController extends Controller
     {
         $request->user()->update($request->validated());
 
-        return redirect()->route('profile.edit')->with('success', 'Profil berhasil diperbarui.');
+        return redirect()->route('profile.edit')->with('success', 'Perubahan disimpan.');
     }
 
     /**
@@ -58,6 +58,6 @@ class ProfileController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->route('profile.edit')->with('success', 'Kata sandi berhasil diubah.');
+        return redirect()->route('profile.edit')->with('success', 'Kata sandi disimpan.');
     }
 }

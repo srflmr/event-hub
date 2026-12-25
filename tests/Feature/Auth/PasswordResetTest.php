@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 
-const RESET_LINK_MESSAGE = 'Jika email terdaftar, tautan atur ulang kata sandi telah dikirim.';
+const RESET_LINK_MESSAGE = 'Tautan untuk membuat kata sandi baru dikirim ke email Anda.';
 const OLD_PASSWORD = 'kata-sandi-yang-lama-sekali';
 const NEW_PASSWORD = 'kata-sandi-yang-baru-sekali';
 
@@ -114,7 +114,7 @@ it('resets the password with a valid token', function () {
 
     $this->post(route('password.update'), resetPasswordForm($user->email, $token))
         ->assertRedirect(route('login'))
-        ->assertSessionHas('success', 'Kata sandi berhasil disimpan. Silakan masuk.');
+        ->assertSessionHas('success', 'Kata sandi disimpan. Silakan masuk.');
 
     $user->refresh();
 

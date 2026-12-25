@@ -36,7 +36,7 @@ describe('store', function () {
         $this->actingAs($this->user)
             ->post(route('events.registration.store', $event))
             ->assertRedirect(route('events.show', $event))
-            ->assertSessionHas('success', 'Pendaftaran berhasil. Kegiatan ini sekarang ada di Kegiatan saya.');
+            ->assertSessionHas('success', 'Anda terdaftar. Kegiatan ini ada di Kegiatan saya.');
 
         $this->assertDatabaseCount('registrations', 1);
         $this->assertDatabaseHas('registrations', ['event_id' => $event->id, 'user_id' => $this->user->id, 'status' => 'registered']);

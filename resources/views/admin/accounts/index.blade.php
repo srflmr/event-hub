@@ -49,8 +49,7 @@
                 </div>
 
                 <p class="form-text mt-3 mb-0">
-                    Pemilik akun menerima email berisi tautan untuk membuat kata sandi. Tautan berlaku 60 menit;
-                    jika kedaluwarsa, kirim ulang dari tabel.
+                    Pemilik akun menerima tautan untuk membuat kata sandi. Tautan berlaku 60 menit.
                 </p>
             </form>
         </div>

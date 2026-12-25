@@ -79,7 +79,7 @@ class AuthController extends Controller
         $user->sendEmailVerificationNotification();
 
         return redirect()->route('verification.notice')
-            ->with('success', 'Akun berhasil dibuat. Cek email Anda untuk verifikasi.');
+            ->with('success', 'Akun dibuat. Cek email Anda untuk verifikasi.');
     }
 
     /**
@@ -101,7 +101,7 @@ class AuthController extends Controller
     {
         $request->fulfill();
 
-        return redirect()->route('home')->with('success', 'Email berhasil diverifikasi.');
+        return redirect()->route('home')->with('success', 'Email terverifikasi.');
     }
 
     /**

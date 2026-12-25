@@ -25,10 +25,6 @@
                 <button type="submit" class="btn btn-primary w-100">Kirim tautan</button>
             </form>
 
-            <p class="text-body-secondary small mt-3 mb-0">
-                Jika email terdaftar, tautan akan dikirim. Permintaan dibatasi untuk mencegah penyalahgunaan.
-            </p>
-
             <p class="text-center text-body-secondary mt-4 mb-0">
                 Ingat kata sandi? <a href="{{ route('login') }}">Masuk</a>
             </p>

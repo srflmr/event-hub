@@ -120,7 +120,7 @@
                         <x-form.group>
                             <x-form.label for="password">Kata sandi baru</x-form.label>
                             <x-form.input name="password" type="password" bag="updatePassword"
-                                autocomplete="new-password" required placeholder="15–64 karakter"
+                                autocomplete="new-password" required
                                 aria-describedby="passwordHelp" />
                             <x-form.error name="password" bag="updatePassword" />
                             <div id="passwordHelp" class="form-text">15 sampai 64 karakter.</div>

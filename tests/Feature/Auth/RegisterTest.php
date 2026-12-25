@@ -70,7 +70,7 @@ it('registers a student with only the student fields', function () {
         'institution' => 'PT Contoh',
     ]))
         ->assertRedirect(route('verification.notice'))
-        ->assertSessionHas('success', 'Akun berhasil dibuat. Cek email Anda untuk verifikasi.');
+        ->assertSessionHas('success', 'Akun dibuat. Cek email Anda untuk verifikasi.');
 
     $user = User::where('email', 'budi@student.dummyuniversity.ac.id')->firstOrFail();
 

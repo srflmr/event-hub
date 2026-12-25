@@ -126,7 +126,7 @@ it('lets each account type update its own fields and ignores the rest', function
         ])
         ->assertSessionHasNoErrors()
         ->assertRedirect(route('profile.edit'))
-        ->assertSessionHas('success', 'Profil berhasil diperbarui.');
+        ->assertSessionHas('success', 'Perubahan disimpan.');
 
     // Editable fields take the new values, every other field keeps its old value.
     $expected = [...$original, ...$fields];
@@ -249,7 +249,7 @@ it('changes the password and keeps the user logged in', function () {
         ->put(route('profile.password.update'), passwordChangeForm())
         ->assertSessionHasNoErrors()
         ->assertRedirect(route('profile.edit'))
-        ->assertSessionHas('success', 'Kata sandi berhasil diubah.');
+        ->assertSessionHas('success', 'Kata sandi disimpan.');
 
     $user->refresh();
 
@@ -262,7 +262,7 @@ it('changes the password and keeps the user logged in', function () {
 
     $this->get(route('profile.edit'))
         ->assertOk()
-        ->assertSee('Kata sandi berhasil diubah.');
+        ->assertSee('Kata sandi disimpan.');
 });
 
 it('lets organizers change their own password', function () {

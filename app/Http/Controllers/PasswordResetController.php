@@ -33,7 +33,7 @@ class PasswordResetController extends Controller
         // The broker status is ignored on purpose, so every outcome looks the same.
         Password::sendResetLink(['email' => Str::lower(trim($validated['email']))]);
 
-        return back()->with('success', 'Jika email terdaftar, tautan atur ulang kata sandi telah dikirim.');
+        return back()->with('success', 'Tautan untuk membuat kata sandi baru dikirim ke email Anda.');
     }
 
     /**
@@ -75,7 +75,7 @@ class PasswordResetController extends Controller
         });
 
         if ($status === Password::PASSWORD_RESET) {
-            return redirect()->route('login')->with('success', 'Kata sandi berhasil disimpan. Silakan masuk.');
+            return redirect()->route('login')->with('success', 'Kata sandi disimpan. Silakan masuk.');
         }
 
         // One message for every failure, so the form cannot reveal whether an email exists.
