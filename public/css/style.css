@@ -973,6 +973,20 @@ h4, .h4, h5, .h5, h6, .h6 {
     }
 }
 
+/* Tablets: two cards per row, each as tall as its own content */
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .eh-table > tbody {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: 1rem;
+    }
+
+    .eh-table > tbody > tr + tr {
+        margin-top: 0;
+    }
+}
+
 /* Summary figures: label over a large number.
    Two columns below 768px; from 768px one row of equal columns separated by
    thin rules, across the full width */
@@ -1316,8 +1330,9 @@ h4, .h4, h5, .h5, h6, .h6 {
     color: var(--eh-quota-full);
 }
 
-/* Detail page: one column below 992px in the phone order; from 992px the
-   poster takes the left column */
+/* Detail page: one column in the phone order below 768px. From 768px the
+   desktop order is stacked: poster, head, information, description. From
+   992px the poster takes the left column. */
 .eh-event-detail {
     display: grid;
     gap: 1rem;
@@ -1348,6 +1363,22 @@ h4, .h4, h5, .h5, h6, .h6 {
 
 .eh-detail-desc {
     grid-area: desc;
+}
+
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .eh-event-detail {
+        grid-template-areas:
+            "poster"
+            "head"
+            "info"
+            "desc";
+    }
+
+    /* 24px under the poster: the grid gap plus .5rem */
+    .eh-detail-poster {
+        max-width: 30.5625rem;
+        margin-bottom: .5rem;
+    }
 }
 
 @media (min-width: 992px) {
@@ -1450,7 +1481,7 @@ h4, .h4, h5, .h5, h6, .h6 {
     background-color: var(--eh-action-primary);
 }
 
-/* From 992px the action block sits in the info card under a dashed line */
+/* From 768px the action block sits in the info card under a dashed line */
 .eh-event-action-inline {
     margin-top: 1rem;
     padding-top: 1rem;

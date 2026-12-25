@@ -24,7 +24,7 @@
             <p class="text-body-secondary mb-0">Diselenggarakan oleh {{ $event->organizer->name }}</p>
         </div>
 
-        <section class="card eh-detail-action d-lg-none" aria-label="Pendaftaran">
+        <section class="card eh-detail-action d-md-none" aria-label="Pendaftaran">
             <div class="card-body">
                 @include('events.partials.action', ['placement' => 'top'])
             </div>
@@ -96,7 +96,7 @@
                     </div>
                 </dl>
 
-                <div class="eh-event-action-inline d-none d-lg-block">
+                <div class="eh-event-action-inline d-none d-md-block">
                     @include('events.partials.action', ['placement' => 'inline'])
                 </div>
             </div>

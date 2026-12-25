@@ -101,7 +101,7 @@ it('shows the action for each visitor', function (string $actor, array $attribut
 
     $response = $this->get(route('events.show', $event))->assertOk();
 
-    // The block appears twice: under the head on phones and in the info card from 992px.
+    // The block appears twice: under the head on phones and in the info card from 768px.
     expect(substr_count($response->getContent(), $text))->toBe(2);
 })->with([
     'guest' => ['guest', [], 0, 'Masuk untuk mendaftar'],
