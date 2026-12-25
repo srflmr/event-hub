@@ -284,3 +284,50 @@ it('links to the Pendaftar tab with the number of registrants', function () {
         ->get(route('manage.events.show', $event))
         ->assertSee('href="'.route('manage.events.registrations', $event).'">Pendaftar (2)</a>', false);
 });
+
+it('offers the sections in a select on phones, with the current one selected', function () {
+    $organizer = User::factory()->organizer()->create();
+    $event = showEvent($organizer);
+    Registration::factory()->count(2)->for($event)->create();
+
+    $this->actingAs($organizer)
+        ->get(route('manage.events.registrations', $event))
+        ->assertOk()
+        ->assertSee('<form method="GET" action="'.route('manage.events.section', $event).'" class="d-md-none mb-4">', false)
+        ->assertSee('data-url="'.route('manage.events.registrations', $event).'" selected>Pendaftar (2)</option>', false)
+        ->assertSee('<option value="summary" data-url="'.route('manage.events.show', $event).'"', false)
+        ->assertSee('<noscript><button type="submit" class="btn btn-primary">Buka</button></noscript>', false);
+});
+
+it('opens the section picked without JavaScript', function (string $section, string $route) {
+    $organizer = User::factory()->organizer()->create();
+    $event = showEvent($organizer);
+
+    $this->actingAs($organizer)
+        ->get(route('manage.events.section', [$event, 'section' => $section]))
+        ->assertRedirect(route($route, $event));
+})->with([
+    'summary' => ['summary', 'manage.events.show'],
+    'registrations' => ['registrations', 'manage.events.registrations'],
+    'attendance' => ['attendance', 'manage.events.attendance'],
+    'reviews' => ['reviews', 'manage.events.reviews'],
+]);
+
+it('rejects an unknown section', function () {
+    $organizer = User::factory()->organizer()->create();
+    $event = showEvent($organizer);
+
+    $this->actingAs($organizer)
+        ->from(route('manage.events.show', $event))
+        ->get(route('manage.events.section', [$event, 'section' => 'payments']))
+        ->assertRedirect(route('manage.events.show', $event))
+        ->assertSessionHasErrors('section');
+});
+
+it('forbids opening a section of an event the user does not manage', function (string $state) {
+    $event = showEvent(User::factory()->organizer()->create());
+
+    $this->actingAs(User::factory()->{$state}()->create())
+        ->get(route('manage.events.section', [$event, 'section' => 'summary']))
+        ->assertForbidden();
+})->with(['staff', 'organizer']);

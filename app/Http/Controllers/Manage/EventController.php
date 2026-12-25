@@ -148,6 +148,25 @@ class EventController extends Controller
     }
 
     /**
+     * Open the Kelola kegiatan section picked on a phone when JavaScript does not run.
+     */
+    public function section(Request $request, Event $event): RedirectResponse
+    {
+        Gate::authorize('view', $event);
+
+        $validated = $request->validate([
+            'section' => ['required', Rule::in(['summary', 'registrations', 'attendance', 'reviews'])],
+        ]);
+
+        return redirect()->route(match ($validated['section']) {
+            'summary' => 'manage.events.show',
+            'registrations' => 'manage.events.registrations',
+            'attendance' => 'manage.events.attendance',
+            'reviews' => 'manage.events.reviews',
+        }, $event);
+    }
+
+    /**
      * Show the form that edits an event.
      */
     public function edit(Event $event): View

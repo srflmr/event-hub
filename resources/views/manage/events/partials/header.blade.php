@@ -28,11 +28,24 @@
                 <a class="btn btn-outline-primary" href="{{ route('manage.events.edit', $event) }}"><i class="bi bi-pencil" aria-hidden="true"></i> Ubah</a>
             @endcan
             @can('cancel', $event)
-                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancel-event-modal">Batalkan kegiatan</button>
+                <button type="button" class="btn btn-outline-danger d-none d-md-inline-block" data-bs-toggle="modal" data-bs-target="#cancel-event-modal">Batalkan kegiatan</button>
             @endcan
             @can('delete', $event)
-                <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#delete-event-modal"><i class="bi bi-trash" aria-hidden="true"></i> Hapus</button>
+                <button type="button" class="btn btn-danger d-none d-md-inline-block" data-bs-toggle="modal" data-bs-target="#delete-event-modal"><i class="bi bi-trash" aria-hidden="true"></i> Hapus</button>
             @endcan
+            @canany(['cancel', 'delete'], $event)
+                <div class="dropdown d-md-none">
+                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-three-dots" aria-hidden="true"></i> Lainnya</button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        @can('cancel', $event)
+                            <li><button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#cancel-event-modal">Batalkan kegiatan</button></li>
+                        @endcan
+                        @can('delete', $event)
+                            <li><button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#delete-event-modal">Hapus</button></li>
+                        @endcan
+                    </ul>
+                </div>
+            @endcanany
         </div>
     @endcanany
 </div>

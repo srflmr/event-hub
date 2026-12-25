@@ -188,11 +188,11 @@ it('shows the actions and notice that fit the event', function (string $status, 
             '<button type="button" class="btn btn-outline-primary" disabled><i class="bi bi-pencil" aria-hidden="true"></i> Ubah</button>',
         ],
         'cancel' => [
-            '<button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancel-event-modal">Batalkan kegiatan</button>',
+            '<button type="button" class="btn btn-outline-danger d-none d-md-inline-block" data-bs-toggle="modal" data-bs-target="#cancel-event-modal">Batalkan kegiatan</button>',
             '<button type="button" class="btn btn-outline-danger" disabled>Batalkan kegiatan</button>',
         ],
         'delete' => [
-            '<button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#delete-event-modal"><i class="bi bi-trash" aria-hidden="true"></i> Hapus</button>',
+            '<button type="button" class="btn btn-danger d-none d-md-inline-block" data-bs-toggle="modal" data-bs-target="#delete-event-modal"><i class="bi bi-trash" aria-hidden="true"></i> Hapus</button>',
             '<button type="button" class="btn btn-danger" disabled><i class="bi bi-trash" aria-hidden="true"></i> Hapus</button>',
         ],
     ];
@@ -207,6 +207,21 @@ it('shows the actions and notice that fit the event', function (string $status, 
     $enabled === []
         ? $response->assertDontSee('eh-event-actions', false)
         : $response->assertSee('eh-event-actions', false);
+
+    $menu = [
+        'cancel' => '<button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#cancel-event-modal">Batalkan kegiatan</button>',
+        'delete' => '<button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#delete-event-modal">Hapus</button>',
+    ];
+
+    foreach ($menu as $ability => $item) {
+        in_array($ability, $enabled, true)
+            ? $response->assertSee($item, false)
+            : $response->assertDontSee($item, false);
+    }
+
+    array_intersect(['cancel', 'delete'], $enabled) === []
+        ? $response->assertDontSee('bi-three-dots', false)
+        : $response->assertSee('<i class="bi bi-three-dots" aria-hidden="true"></i> Lainnya', false);
 
     in_array('cancel', $enabled, true)
         ? $response->assertSee('id="cancel-event-modal"', false)->assertSee('action="'.route('manage.events.cancel', $event).'"', false)
