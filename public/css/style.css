@@ -40,7 +40,7 @@
 }
 
 :root {
-    /* Primitives: names match the Figma code syntax */
+    /* Primitives */
     --eh-white: #FFFFFF;
     --eh-ink: #1D2433;
     --eh-gray-600: #5A6478;
@@ -251,7 +251,7 @@ h4, .h4, h5, .h5, h6, .h6 {
     --bs-btn-close-focus-shadow: 0 0 0 .25rem var(--bs-focus-ring-color);
 }
 
-/* Pagination from the mockup: separate 36px squares with a 4px gap */
+/* Pagination: separate 36px squares with a 4px gap */
 .pagination {
     --bs-pagination-focus-box-shadow: 0 0 0 .25rem var(--bs-focus-ring-color);
     --bs-pagination-color: var(--eh-text-primary);
@@ -355,7 +355,7 @@ h4, .h4, h5, .h5, h6, .h6 {
     gap: .5rem;
 }
 
-/* Buttons from the mockup: 16px semibold with 8px by 16px padding, and 50%
+/* Buttons: 16px semibold with 8px by 16px padding, and 50%
    opacity when disabled. This rule stays above .eh-navbar-btn and .btn-sm
    so their own padding and font size still win. */
 .btn {
@@ -390,16 +390,16 @@ h4, .h4, h5, .h5, h6, .h6 {
     line-height: 1;
 }
 
-/* Inputs already show focus with the border and ring from the mockup,
-   so the global outline would draw a second ring */
+/* Inputs already show focus with their border and ring, so the global
+   outline would draw a second ring */
 .form-control:focus-visible,
 .form-select:focus-visible,
 .form-check-input:focus-visible {
     outline: 0;
 }
 
-/* Bootstrap embeds #dc3545 in its invalid icon; use the mockup icon
-   (Bootstrap Icons exclamation-triangle-fill, MIT) in the error colour */
+/* Bootstrap embeds #dc3545 in its invalid icon, so use Bootstrap Icons
+   exclamation-triangle-fill (MIT) in the error colour instead */
 .form-control.is-invalid,
 .was-validated .form-control:invalid {
     background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23B3261E'%3e%3cpath d='M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2'/%3e%3c/svg%3e");
@@ -412,7 +412,7 @@ h4, .h4, h5, .h5, h6, .h6 {
     --bs-form-select-bg-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23B3261E'%3e%3cpath d='M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2'/%3e%3c/svg%3e");
 }
 
-/* Cards use the larger radius from the mockup */
+/* Cards use the larger radius */
 .card {
     --bs-card-border-radius: var(--bs-border-radius-lg);
     --bs-card-inner-border-radius: calc(var(--bs-border-radius-lg) - 1px);
@@ -477,7 +477,7 @@ h4, .h4, h5, .h5, h6, .h6 {
     }
 }
 
-/* Field labels follow the mockup: semibold 15px with a 6px gap to the field */
+/* Field labels: semibold 15px with a 6px gap to the field */
 .form-label {
     font-size: .9375rem;
     font-weight: 600;
@@ -485,7 +485,7 @@ h4, .h4, h5, .h5, h6, .h6 {
     margin-bottom: .375rem;
 }
 
-/* Fields from the mockup (Isian, Pilihan, Area teks): 9px vertical padding,
+/* Inputs, selects and text areas: 9px vertical padding,
    so a one-line field is 44px tall. Bootstrap's horizontal padding stays,
    which keeps the room for the select arrow. */
 .form-control,
@@ -494,7 +494,7 @@ h4, .h4, h5, .h5, h6, .h6 {
     padding-bottom: .5625rem;
 }
 
-/* On phones the error page button is full width, as in the mockup */
+/* On phones the error page button is full width */
 @media (max-width: 575.98px) {
     .eh-error-action {
         width: 100%;
@@ -517,7 +517,7 @@ h4, .h4, h5, .h5, h6, .h6 {
     }
 }
 
-/* Small buttons from the mockup: 14px text, 4px by 12px padding, 8px radius */
+/* Small buttons: 14px text, 4px by 12px padding, 8px radius */
 .btn-sm {
     --bs-btn-padding-y: .25rem;
     --bs-btn-padding-x: .75rem;
@@ -525,7 +525,7 @@ h4, .h4, h5, .h5, h6, .h6 {
     --bs-btn-border-radius: var(--bs-border-radius);
 }
 
-/* Status labels from the mockup: 13px semibold on a tinted background */
+/* Status labels: 13px semibold on a tinted background */
 .eh-status {
     display: inline-block;
     padding: .125rem .5rem;
@@ -615,7 +615,7 @@ h4, .h4, h5, .h5, h6, .h6 {
     min-height: 2.75rem;
 }
 
-/* Filter forms: a <details> panel on phones, as in the P1 phone mockup.
+/* Filter forms: a <details> panel on phones.
    From 576px the summary is hidden and the fields always show. Browsers
    without ::details-content keep the summary, so the panel still opens. */
 .eh-filter > summary {
@@ -692,8 +692,7 @@ h4, .h4, h5, .h5, h6, .h6 {
     }
 }
 
-/* From 992px the filters sit on one line; on wide screens they reach the
-   widths from the mockup */
+/* From 992px the filters sit on one line */
 @media (min-width: 992px) {
     .eh-form-row > .eh-filter-search {
         flex: 1 1 15rem;
@@ -781,7 +780,7 @@ h4, .h4, h5, .h5, h6, .h6 {
 }
 
 /* Data tables: a bordered card from 992px. Below 992px (phones and tablets)
-   every row becomes its own card, as in the P7 phone mockup. */
+   every row becomes its own card. */
 .eh-table-card {
     overflow-x: auto;
     /* overflow-x: auto also makes the y axis scrollable, and the table can be
@@ -828,7 +827,7 @@ h4, .h4, h5, .h5, h6, .h6 {
     white-space: nowrap;
 }
 
-/* Links in a table's first column: semibold like the mockup, underlined on hover */
+/* Links in a table's first column: semibold, underlined on hover */
 .eh-table-title a {
     font-weight: 600;
     text-decoration: none;
@@ -838,7 +837,7 @@ h4, .h4, h5, .h5, h6, .h6 {
     text-decoration: underline;
 }
 
-/* From 1200px the action buttons stay on one line, as in the mockup */
+/* From 1200px the action buttons stay on one line */
 @media (min-width: 1200px) {
     .eh-table-actions {
         flex-wrap: nowrap;
@@ -934,7 +933,7 @@ h4, .h4, h5, .h5, h6, .h6 {
         font-weight: 600;
     }
 
-    /* The subtitle sits 2px under the title, as in the mockup */
+    /* The subtitle sits 2px under the title */
     .eh-table-subtitle {
         margin-top: -.625rem;
         color: var(--eh-text-secondary);
@@ -954,7 +953,7 @@ h4, .h4, h5, .h5, h6, .h6 {
     }
 }
 
-/* Summary figures (Ringkasan item in the mockup): label over a large number.
+/* Summary figures: label over a large number.
    Two columns below 768px; from 768px one row of equal columns separated by
    thin rules, across the full width */
 .eh-summary {
@@ -1065,7 +1064,7 @@ h4, .h4, h5, .h5, h6, .h6 {
     gap: .375rem;
 }
 
-/* Tabs from the mockup: links with a 3px bar under the current one */
+/* Tabs: links with a 3px bar under the current one */
 .eh-tabs {
     display: flex;
     overflow-x: auto;
@@ -1442,8 +1441,8 @@ h4, .h4, h5, .h5, h6, .h6 {
     margin-bottom: 0;
 }
 
-/* Long forms (P13): the side column with the poster and the save button
-   stays in view while the sections scroll */
+/* Long forms such as the event form: the side column with the poster and
+   the save button stays in view while the sections scroll */
 @media (min-width: 992px) {
     .eh-form-aside {
         position: sticky;
@@ -1579,7 +1578,7 @@ h4, .h4, h5, .h5, h6, .h6 {
     transform: translateY(.11em);
 }
 
-/* Modal spacing from the mockup; the title sits close to the body text,
+/* Modal spacing: the title sits close to the body text,
    so the header has no rule under it */
 .eh-modal .modal-header {
     padding: 1rem 1.5rem .5rem;

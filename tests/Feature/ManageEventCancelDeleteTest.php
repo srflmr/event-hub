@@ -29,7 +29,7 @@ function managedEvent(User $organizer, string $status = 'upcoming', array $attri
 
 // Cancel
 
-it('cancels an event and sends N4 to registered and waitlisted participants', function (string $actor, string $status) {
+it('cancels an event and tells registered and waitlisted participants', function (string $actor, string $status) {
     $organizer = User::factory()->organizer()->create();
     $event = managedEvent($organizer, $status);
     $registered = Registration::factory()->for($event)->create()->user;
@@ -52,7 +52,7 @@ it('cancels an event and sends N4 to registered and waitlisted participants', fu
     Notification::assertNotSentTo($bystander, EventChanged::class);
 })->with(['owner', 'admin'])->with(['upcoming', 'ongoing']);
 
-it('builds the N4 email for a cancellation', function () {
+it('builds the event change email for a cancellation', function () {
     $event = managedEvent(User::factory()->organizer()->create(), 'upcoming', ['title' => 'Seminar Karier']);
     $participant = User::factory()->create();
 

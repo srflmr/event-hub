@@ -11,7 +11,8 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * The email of N2. The RegistrationConfirmed notification queues it, so it is not queued again here.
+ * The registration confirmation email. The RegistrationConfirmed notification queues it, so it is
+ * not queued again here.
  */
 class RegistrationConfirmedMail extends Mailable
 {

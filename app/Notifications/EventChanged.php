@@ -11,7 +11,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * N4: tells registered and waitlisted participants that an event changed or was cancelled.
+ * Tells registered and waitlisted participants that an event changed or was cancelled.
  */
 class EventChanged extends Notification implements ShouldQueue
 {

@@ -10,7 +10,7 @@ use Illuminate\Validation\Rule;
 class EventRequest extends FormRequest
 {
     /**
-     * Controllers authorize with Gate::authorize(), as AGENTS.md says.
+     * Controllers authorize with Gate::authorize(), so the request allows everyone.
      */
     public function authorize(): bool
     {

@@ -1,4 +1,4 @@
-// Shows the chosen file name and size in the upload area (the "Terisi" state in the mockup).
+// Shows the chosen file name and size in the upload area.
 document.querySelectorAll('.eh-upload-input').forEach((input) => {
     const area = input.closest('.eh-upload');
     const text = area.querySelector('.eh-upload-text');

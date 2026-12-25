@@ -13,8 +13,8 @@ class EventController extends Controller
     /**
      * Show the public detail page of an event.
      *
-     * SRS: anyone can see events and their details without logging in, so
-     * there is no Policy check here.
+     * Anyone can see events and their details without logging in, so there
+     * is no Policy check here.
      */
     public function show(Request $request, Event $event, RegistrationService $service): View
     {

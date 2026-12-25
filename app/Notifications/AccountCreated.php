@@ -9,7 +9,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * N9: tells the owner of an account made by an admin how to set the first password.
+ * Tells the owner of an account made by an admin how to set the first password.
  */
 class AccountCreated extends Notification implements ShouldQueue
 {
