@@ -144,6 +144,17 @@ it('hides the requirements when there are none', function () {
     $this->get(route('events.show', publicEvent()))->assertDontSee('Syarat peserta');
 });
 
+it('clamps the description but not the requirements', function () {
+    $event = publicEvent(['requirements' => 'Membawa laptop.']);
+
+    $this->get(route('events.show', $event))
+        ->assertSee('<div class="eh-long-text eh-long-text-description" data-long-text>', false)
+        ->assertSee('<p class="eh-text-lines eh-long-text-body mb-0">Baris pertama.</p>', false)
+        ->assertSee('<button type="button" class="btn btn-link eh-long-text-toggle" aria-expanded="false" hidden>', false)
+        ->assertSee('<p class="eh-text-lines mb-0">Membawa laptop.</p>', false)
+        ->assertSee(asset('js/long-text.js'), false);
+});
+
 it('shows the default poster when none was uploaded', function () {
     $this->get(route('events.show', publicEvent()))
         ->assertSee('<img src="'.asset('images/poster-default.svg').'" alt=""', false)

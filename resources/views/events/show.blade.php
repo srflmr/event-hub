@@ -105,9 +105,9 @@
         <section class="card eh-detail-desc" aria-labelledby="event-description-title">
             <div class="card-body p-4">
                 <h2 id="event-description-title" class="h5 mb-3">Deskripsi</h2>
-                <p @class(['eh-text-lines', 'mb-0' => ! $event->requirements])>{!! nl2br(e($event->description)) !!}</p>
+                <x-long-text>{!! nl2br(e($event->description)) !!}</x-long-text>
                 @if ($event->requirements)
-                    <h3 class="h6 fw-semibold mb-2">Syarat peserta</h3>
+                    <h3 class="h6 fw-semibold mt-3 mb-2">Syarat peserta</h3>
                     <p class="eh-text-lines mb-0">{!! nl2br(e($event->requirements)) !!}</p>
                 @endif
             </div>
@@ -118,4 +118,8 @@
     @if ($action['state'] === 'registered')
         @include('registrations.partials.cancel-modal', ['id' => 'cancel-registration-modal', 'event' => $event])
     @endif
+@endsection
+
+@section('scripts')
+    <script src="{{ asset('js/long-text.js') }}" defer></script>
 @endsection

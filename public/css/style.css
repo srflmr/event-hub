@@ -1134,6 +1134,41 @@ h4, .h4, h5, .h5, h6, .h6 {
     overflow-wrap: anywhere;
 }
 
+/* Long text: long-text.js adds the clamp class, so without it the full text
+   shows. Descriptions show 6 lines below 768px and 10 from 768px, review
+   comments 4. */
+.eh-long-text {
+    --eh-long-text-lines: 10;
+}
+
+.eh-long-text-comment {
+    --eh-long-text-lines: 4;
+}
+
+@media (max-width: 767.98px) {
+    .eh-long-text-description {
+        --eh-long-text-lines: 6;
+    }
+}
+
+.eh-long-text-clamped .eh-long-text-body {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--eh-long-text-lines);
+    overflow: hidden;
+}
+
+.eh-long-text-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    margin-top: .5rem;
+    padding: 0;
+    border: 0;
+    font-weight: 600;
+    text-decoration: none;
+}
+
 /* Full poster in a side card, cropped to the 4:5 poster ratio */
 .eh-poster-full {
     display: block;
