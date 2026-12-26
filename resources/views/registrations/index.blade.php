@@ -86,7 +86,9 @@
                                         <span class="small text-body-secondary">Masa ulasan berakhir</span>
                                     @else
                                         <div class="eh-table-actions">
-                                            <a class="btn btn-sm btn-outline-primary" href="{{ route('events.show', $event) }}#ulasan">Beri ulasan</a>
+                                            {{-- The review form sits higher on the page below 768px, so each width links to its own form --}}
+                                            <a class="btn btn-sm btn-outline-primary d-md-none" href="{{ route('events.show', $event) }}#ulasan-atas">Beri ulasan</a>
+                                            <a class="btn btn-sm btn-outline-primary d-none d-md-inline-block" href="{{ route('events.show', $event) }}#ulasan">Beri ulasan</a>
                                         </div>
                                     @endif
                                 </td>

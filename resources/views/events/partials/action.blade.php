@@ -66,7 +66,7 @@
                 <div class="eh-ticket-text">Ulasan bisa dikirim sampai <time datetime="{{ $event->review_closes_at->toAtomString() }}">{{ \App\Support\IndonesianDate::longWithTime($event->review_closes_at) }}</time>.</div>
                 <span class="eh-stamp">Hadir</span>
             </div>
-            <form method="POST" action="{{ route('events.review.store', $event) }}" class="eh-review-form mt-3" @if ($placement === 'inline') id="ulasan" @endif>
+            <form method="POST" action="{{ route('events.review.store', $event) }}" class="eh-review-form mt-3" id="{{ $placement === 'inline' ? 'ulasan' : 'ulasan-atas' }}">
                 @csrf
                 <h3 class="h6 fw-semibold mb-2">Beri ulasan</h3>
                 <fieldset class="mb-3">

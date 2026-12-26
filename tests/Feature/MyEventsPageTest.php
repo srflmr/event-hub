@@ -85,10 +85,11 @@ it('shows finished and cancelled events in Riwayat, newest first', function () {
         ->assertOk()
         ->assertSee('<caption class="visually-hidden">Riwayat kegiatan</caption>', false);
 
+    // Beri ulasan appears twice because each width has its own link
     expect(myEventRows($response))->toBe([
         'Cancelled' => ['Waktu' => '17 Des 2026 13.00 WIB', 'Status' => 'Kegiatan dibatalkan', 'Kehadiran' => '–', 'Aksi' => '–'],
         'Ends now' => ['Waktu' => '6 Des 2026 07.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => 'Belum tercatat', 'Aksi' => '–'],
-        'Attended' => ['Waktu' => '2 Des 2026 13.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => 'Hadir', 'Aksi' => 'Beri ulasan'],
+        'Attended' => ['Waktu' => '2 Des 2026 13.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => 'Hadir', 'Aksi' => 'Beri ulasan Beri ulasan'],
         'Not attended' => ['Waktu' => '1 Des 2026 13.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => 'Belum tercatat', 'Aksi' => '–'],
     ]);
 });
@@ -272,11 +273,12 @@ it('shows the review action of each row in Riwayat', function (string $startsAt,
         ->assertOk();
 
     expect(myEventRows($response)['Target Event']['Aksi'])->toBe($expectedAction);
+    // Beri ulasan appears twice because each width has its own link
 })->with([
     'cancelled' => ['2026-12-01 13:00:00', ['cancelled_at' => '2026-11-30 10:00:00'], ['attended_at' => '2026-12-01 13:30:00'], false, '–'],
     'not attended' => ['2026-12-01 13:00:00', [], [], false, '–'],
     'before reviews open' => ['2026-12-06 06:00:00', [], ['attended_at' => '2026-12-06 06:30:00'], false, '–'],
-    'reviews open' => ['2026-12-02 13:00:00', [], ['attended_at' => '2026-12-02 13:30:00'], false, 'Beri ulasan'],
+    'reviews open' => ['2026-12-02 13:00:00', [], ['attended_at' => '2026-12-02 13:30:00'], false, 'Beri ulasan Beri ulasan'],
     'reviewed while open' => ['2026-12-02 13:00:00', [], ['attended_at' => '2026-12-02 13:30:00'], true, 'Ulasan terkirim'],
     'reviews closed' => ['2026-11-20 13:00:00', [], ['attended_at' => '2026-11-20 13:30:00'], false, 'Masa ulasan berakhir'],
     'reviewed after close' => ['2026-11-20 13:00:00', [], ['attended_at' => '2026-11-20 13:30:00'], true, 'Ulasan terkirim'],
@@ -288,7 +290,8 @@ it('links Beri ulasan to the review form on the event detail page', function () 
     $this->actingAs($this->user)
         ->get(route('my-events.index', ['tab' => 'riwayat']))
         ->assertOk()
-        ->assertSee('<a class="btn btn-sm btn-outline-primary" href="'.route('events.show', $registration->event).'#ulasan">Beri ulasan</a>', false);
+        ->assertSee('<a class="btn btn-sm btn-outline-primary d-md-none" href="'.route('events.show', $registration->event).'#ulasan-atas">Beri ulasan</a>', false)
+        ->assertSee('<a class="btn btn-sm btn-outline-primary d-none d-md-inline-block" href="'.route('events.show', $registration->event).'#ulasan">Beri ulasan</a>', false);
 });
 
 it('shows attendance as status labels', function () {
