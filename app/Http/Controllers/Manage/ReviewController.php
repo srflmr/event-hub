@@ -19,12 +19,12 @@ class ReviewController extends Controller
     /**
      * Show the Ulasan tab of Kelola kegiatan: the rating summary and the anonymous reviews.
      */
-    public function index(Event $event): View
+    public function index(Request $request, Event $event): View
     {
         Gate::authorize('viewReviews', $event);
 
         $event = Event::withSummary()->with('organizer')->findOrFail($event->id);
-        $notice = $event->managementNotice($event->registered_count + $event->waitlisted_count > 0);
+        $notice = $event->managementNotice($event->registered_count + $event->waitlisted_count > 0, $request->user()->role === 'admin');
 
         // Query reviews by attendance id so the reviewer is never joined or loaded.
         $eventReviews = fn () => Review::whereIn('attendance_id', $event->attendances()->select('id'));

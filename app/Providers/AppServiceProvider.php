@@ -68,6 +68,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(6)->by((string) $request->user()->id);
         });
 
+        RateLimiter::for('admin-submissions', function (Request $request) {
+            return Limit::perMinute(30)->by((string) $request->user()->id);
+        });
+
         RateLimiter::for('manage-events', function (Request $request) {
             return Limit::perMinute(10)->by((string) $request->user()->id);
         });

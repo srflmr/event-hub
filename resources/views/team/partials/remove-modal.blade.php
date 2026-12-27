@@ -12,7 +12,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <div class="modal-body">
-                {{ $active ? 'Ia tidak bisa lagi mengelola kegiatan '.auth()->user()->name.'.' : "{$name} tidak bisa lagi menerima undangan ini." }}
+                {{ $active ? 'Ia tidak bisa lagi mengelola kegiatan '.auth()->user()->name.'. Pengajuan yang sudah ia buat tetap diproses.' : "{$name} tidak bisa lagi menerima undangan ini." }}
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Kembali</button>

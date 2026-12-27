@@ -9,14 +9,11 @@ use App\Models\Event;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\User;
-use App\Notifications\EventChanged;
-use App\Notifications\EventPublished;
-use App\Services\AuditLogService;
+use App\Services\EventSubmissionService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -24,7 +21,7 @@ use Throwable;
 
 class EventController extends Controller
 {
-    public function __construct(private readonly AuditLogService $audit) {}
+    public function __construct(private readonly EventSubmissionService $submissions) {}
 
     /**
      * Show the events with a summary, search and filters: the events of one
@@ -40,7 +37,7 @@ class EventController extends Controller
 
         $rules = [
             'search' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::in(['upcoming', 'ongoing', 'finished', 'cancelled'])],
+            'status' => ['nullable', Rule::in(['pending', 'rejected', 'upcoming', 'ongoing', 'finished', 'cancelled'])],
         ];
         $attributes = ['search' => 'cari', 'status' => 'status'];
 
@@ -72,6 +69,7 @@ class EventController extends Controller
             ->when($owner, fn ($query) => $query->whereBelongsTo($owner, 'organizer'))
             ->when($all, fn ($query) => $query->with('organizer:id,name'))
             ->withSummary()
+            ->with('publicationSubmission')
             ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where('title', 'like', "%{$search}%"))
             ->when($filters['organizer'] ?? null, fn ($query, string $organizer) => $query->where('organizer_id', $organizer))
             ->when($filters['category'] ?? null, fn ($query, string $category) => $query->where('category', $category))
@@ -107,11 +105,12 @@ class EventController extends Controller
             'event' => new Event(['format' => 'offline', 'audience' => 'public', 'review_period_days' => 7]),
             'owner' => $this->organizerFor($request),
             'minQuota' => 1,
+            'waitingChanges' => 0,
         ]);
     }
 
     /**
-     * Save a new event and tell eligible participants about it.
+     * Save a new event. Events of admins are published, all others wait for an admin.
      */
     public function store(EventRequest $request): RedirectResponse
     {
@@ -123,13 +122,7 @@ class EventController extends Controller
         try {
             $event = new Event([...$request->eventData(), 'poster' => $path]);
             $event->organizer()->associate($organizer);
-            // Every event is approved right away until admin approval is built.
-            $event->approved_at = now();
-
-            DB::transaction(function () use ($request, $event): void {
-                $event->save();
-                $this->audit->record($request->user(), 'event.created', $event, ['title' => $event->title]);
-            });
+            $this->submissions->create($request->user(), $event);
         } catch (Throwable $e) {
             // Keep storage and database in step: a failed save leaves no orphan poster.
             if ($path !== null) {
@@ -141,15 +134,14 @@ class EventController extends Controller
             return back()->withInput()->with('error', 'Kegiatan gagal disimpan. Coba lagi.');
         }
 
-        User::query()->eligibleFor($event)->chunkById(200, fn ($users) => Notification::send($users, new EventPublished($event)));
-
-        return redirect()->route('manage.events.show', $event)->with('success', 'Kegiatan disimpan.');
+        return redirect()->route('manage.events.show', $event)
+            ->with('success', $event->approved_at === null ? 'Kegiatan diajukan.' : 'Kegiatan disimpan.');
     }
 
     /**
      * Show the Ringkasan tab of Kelola kegiatan.
      */
-    public function show(Event $event): View
+    public function show(Request $request, Event $event): View
     {
         Gate::authorize('view', $event);
 
@@ -157,7 +149,7 @@ class EventController extends Controller
 
         return view('manage.events.show', [
             'event' => $event,
-            'notice' => $event->managementNotice($event->registered_count + $event->waitlisted_count > 0),
+            'notice' => $event->managementNotice($event->registered_count + $event->waitlisted_count > 0, $request->user()->role === 'admin'),
         ]);
     }
 
@@ -169,7 +161,7 @@ class EventController extends Controller
         Gate::authorize('view', $event);
 
         $validated = $request->validate([
-            'section' => ['required', Rule::in(['summary', 'registrations', 'attendance', 'reviews'])],
+            'section' => ['required', Rule::in(['summary', 'registrations', 'attendance', 'reviews', 'submissions'])],
         ]);
 
         return redirect()->route(match ($validated['section']) {
@@ -177,31 +169,35 @@ class EventController extends Controller
             'registrations' => 'manage.events.registrations',
             'attendance' => 'manage.events.attendance',
             'reviews' => 'manage.events.reviews',
+            'submissions' => 'manage.events.submissions',
         }, $event);
     }
 
     /**
      * Show the form that edits an event.
      */
-    public function edit(Event $event): View
+    public function edit(Request $request, Event $event): View
     {
         Gate::authorize('update', $event);
 
         return view('manage.events.form', [
             'event' => $event,
             'minQuota' => max(1, $event->registrations()->where('status', 'registered')->count()),
+            // Only a direct change of an admin needs the warning. Organizers see their submissions in the Pengajuan tab.
+            'waitingChanges' => $request->user()->role === 'admin'
+                ? $event->submissions()->where('type', 'update')->where('status', 'pending')->count()
+                : 0,
         ]);
     }
 
     /**
-     * Save the changes to an event and tell its participants when anything changed.
+     * Save the edit form. Changes of an organizer to a published event wait for an admin.
      */
     public function update(EventRequest $request, Event $event): RedirectResponse
     {
         Gate::authorize('update', $event);
 
         $data = $request->eventData();
-        $oldPoster = $event->poster;
         $newPoster = $request->file('poster')?->store('posters', 'public');
 
         if ($newPoster !== null) {
@@ -211,13 +207,14 @@ class EventController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($request, $event, $data): void {
-                $event->update($data);
-                $this->audit->recordChanges($request->user(), 'event.updated', $event);
-            });
+            $result = $this->submissions->save($request->user(), $event, $data);
         } catch (Throwable $e) {
             if ($newPoster !== null) {
                 Storage::disk('public')->delete($newPoster);
+            }
+
+            if ($e instanceof AuthorizationException) {
+                throw $e;
             }
 
             report($e);
@@ -225,16 +222,15 @@ class EventController extends Controller
             return back()->withInput()->with('error', 'Kegiatan gagal disimpan. Coba lagi.');
         }
 
-        // The old file goes only after the database no longer points to it.
-        if ($oldPoster !== null && array_key_exists('poster', $data)) {
-            Storage::disk('public')->delete($oldPoster);
+        if ($result === 'unchanged') {
+            return back()->with('error', 'Tidak ada isian yang diubah.');
         }
 
-        if ($event->wasChanged()) {
-            $this->notifyRegistrants($event, cancelled: false);
-        }
-
-        return redirect()->route('manage.events.show', $event)->with('success', 'Kegiatan disimpan.');
+        return redirect()->route('manage.events.show', $event)->with('success', match ($result) {
+            'submitted' => 'Perubahan diajukan.',
+            'resubmitted' => 'Kegiatan diajukan kembali.',
+            default => 'Perubahan disimpan.',
+        });
     }
 
     /**
@@ -244,12 +240,7 @@ class EventController extends Controller
     {
         Gate::authorize('cancel', $event);
 
-        DB::transaction(function () use ($request, $event): void {
-            $event->forceFill(['cancelled_at' => now()])->save();
-            $this->audit->record($request->user(), 'event.cancelled', $event, ['title' => $event->title]);
-        });
-
-        $this->notifyRegistrants($event, cancelled: true);
+        $this->submissions->cancelEvent($request->user(), $event);
 
         return redirect()->route('manage.events.show', $event)->with('success', 'Kegiatan dibatalkan.');
     }
@@ -261,16 +252,7 @@ class EventController extends Controller
     {
         Gate::authorize('delete', $event);
 
-        $poster = $event->poster;
-
-        DB::transaction(function () use ($request, $event): void {
-            $event->delete();
-            $this->audit->record($request->user(), 'event.deleted', $event, ['title' => $event->title, 'organizer_id' => $event->organizer_id]);
-        });
-
-        if ($poster !== null) {
-            Storage::disk('public')->delete($poster);
-        }
+        $this->submissions->deleteEvent($request->user(), $event);
 
         return redirect()
             ->to($request->user()->can('viewAny', Event::class) ? route('manage.events.index', $request->user()->eventListParameters($event)) : route('home'))
@@ -297,15 +279,5 @@ class EventController extends Controller
         abort_if($organizer === null, 403);
 
         return $organizer;
-    }
-
-    /**
-     * Tell registered and waitlisted participants that the event changed or was cancelled.
-     */
-    private function notifyRegistrants(Event $event, bool $cancelled): void
-    {
-        User::query()
-            ->whereIn('id', $event->registrations()->select('user_id'))
-            ->chunkById(200, fn ($users) => Notification::send($users, new EventChanged($event, $cancelled)));
     }
 }

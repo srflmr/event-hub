@@ -75,7 +75,7 @@ it('shows the Kehadiran tab to the event organizer and admins', function (string
         ->assertViewIs('manage.attendance.index')
         ->assertSee('<title>Seminar Karier - Kehadiran - Kelola kegiatan - Event Hub</title>', false)
         ->assertSee('<h1 class="h2 mb-2">Seminar Karier</h1>', false)
-        ->assertSee('id="cancel-event-modal"', false)
+        ->assertSee('id="'.($actor === 'admin' ? 'cancel-event-modal' : 'request-cancel-modal').'"', false)
         ->assertSee('Kode hadir')
         ->assertSee('Belum ada kode hadir.')
         ->assertSee('Buat kode')

@@ -18,7 +18,7 @@
         <div class="eh-detail-head">
             <div class="d-flex flex-wrap gap-2 mb-2">
                 <span class="eh-label-category">{{ $event->category_label }}</span>
-                <x-status-label :tone="$event->status_tone">{{ $event->status_label }}</x-status-label>
+                <x-status-label :tone="$event->listStatus()['tone']">{{ $event->listStatus()['text'] }}</x-status-label>
             </div>
             <h1 class="mb-2">{{ $event->title }}</h1>
             <p class="text-body-secondary mb-0">Diselenggarakan oleh {{ $event->organizer->name }}</p>

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AccountController;
+use App\Http\Controllers\Admin\EventSubmissionController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EventController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Manage\AttendanceController as ManageAttendanceControll
 use App\Http\Controllers\Manage\EventController as ManageEventController;
 use App\Http\Controllers\Manage\RegistrationController as ManageRegistrationController;
 use App\Http\Controllers\Manage\ReviewController as ManageReviewController;
+use App\Http\Controllers\Manage\SubmissionController as ManageSubmissionController;
 use App\Http\Controllers\MyEventController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
@@ -104,6 +106,20 @@ Route::middleware(['auth', 'verified'])
     });
 
 Route::middleware(['auth', 'verified'])
+    ->prefix('admin/event-submissions')
+    ->name('admin.event-submissions.')
+    ->controller(EventSubmissionController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{event}', 'show')->name('show');
+        Route::post('/{event}/approve', 'approve')->middleware('throttle:admin-submissions')->name('approve');
+        Route::post('/{event}/{submission}/reject', 'reject')
+            ->middleware('throttle:admin-submissions')
+            ->scopeBindings()
+            ->name('reject');
+    });
+
+Route::middleware(['auth', 'verified'])
     ->prefix('manage/events')
     ->name('manage.events.')
     ->controller(ManageEventController::class)
@@ -127,6 +143,14 @@ Route::middleware(['auth', 'verified'])
             ->middleware('throttle:manage-events')
             ->scopeBindings()
             ->name('reviews.destroy');
+        Route::get('/{event}/submissions', [ManageSubmissionController::class, 'index'])->name('submissions');
+        Route::post('/{event}/submissions', [ManageSubmissionController::class, 'store'])
+            ->middleware('throttle:manage-events')
+            ->name('submissions.store');
+        Route::delete('/{event}/submissions/{submission}', [ManageSubmissionController::class, 'destroy'])
+            ->middleware('throttle:manage-events')
+            ->scopeBindings()
+            ->name('submissions.destroy');
         Route::get('/{event}/edit', 'edit')->name('edit');
         Route::put('/{event}', 'update')->middleware('throttle:manage-events')->name('update');
         Route::post('/{event}/cancel', 'cancel')->middleware('throttle:manage-events')->name('cancel');

@@ -5,11 +5,13 @@ namespace Database\Seeders;
 use App\Models\Attendance;
 use App\Models\AuditLog;
 use App\Models\Event;
+use App\Models\EventSubmission;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\StudyProgram;
 use App\Models\TeamMember;
 use App\Models\User;
+use App\Services\AuditLogService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
@@ -23,7 +25,12 @@ class DemoSeeder extends Seeder
     private const PASSWORD = 'EventHubDemo2026!';
 
     /**
-     * Seed demo accounts, teams, events, registrations and reviews.
+     * The account that decides on the submissions.
+     */
+    private User $admin;
+
+    /**
+     * Seed demo accounts, teams, events, submissions, registrations and reviews.
      *
      * Every event falls on a different day, so no participant has two
      * registrations whose event times overlap. The one exception overlaps
@@ -43,7 +50,7 @@ class DemoSeeder extends Seeder
         ];
         $programs = StudyProgram::pluck('id', 'name');
 
-        User::factory()->admin()->create($account([
+        $this->admin = User::factory()->admin()->create($account([
             'name' => 'Admin Kemahasiswaan',
             'email' => 'admin@dummyuniversity.ac.id',
         ]));
@@ -253,7 +260,7 @@ class DemoSeeder extends Seeder
             'requirements' => "Membawa laptop.\nSudah membuat akun Figma.",
         ]);
 
-        $this->event($bem, 16, 8, 6, [
+        $bloodDrive = $this->event($bem, 16, 8, 6, [
             'title' => 'Donor Darah Kampus',
             'description' => 'Donor darah bekerja sama dengan Palang Merah Indonesia. Terbuka untuk warga kampus dan masyarakat umum.',
             'category' => 'other',
@@ -275,7 +282,7 @@ class DemoSeeder extends Seeder
             'requirements' => 'Tim terdiri dari dua sampai tiga mahasiswa aktif.',
         ]);
 
-        $this->event($hmif, 21, 19, 2, [
+        $gitClass = $this->event($hmif, 21, 19, 2, [
             'title' => 'Kelas Git untuk Pemula',
             'description' => 'Belajar dasar Git: commit, branch, merge, dan bekerja sama lewat GitHub.',
             'category' => 'workshop',
@@ -326,6 +333,40 @@ class DemoSeeder extends Seeder
             'quota' => 35,
             'audience' => 'campus',
         ]);
+
+        // Submissions that wait for the admin: two changes of one event, a cancellation and a new event.
+        $this->submit($gitClass, $hmif, 'update', now()->subDays(3), changes: [
+            'quota' => ['old' => $gitClass->quota, 'new' => 80],
+            'registration_closes_at' => [
+                'old' => $gitClass->registration_closes_at->toDateTimeString(),
+                'new' => $gitClass->starts_at->copy()->subHours(2)->toDateTimeString(),
+            ],
+        ]);
+        $this->submit($gitClass, $rina, 'update', now()->subDay(), changes: [
+            'title' => ['old' => $gitClass->title, 'new' => 'Kelas Git dan GitHub untuk Pemula'],
+        ]);
+        $this->submit($bloodDrive, $bem, 'cancel', now()->subDays(2));
+
+        $this->event($hmif, 20, 13, 2, [
+            'title' => 'Seminar Keamanan Data Pribadi',
+            'description' => 'Seminar tentang pelindungan data pribadi di layanan kampus dan kewajiban pengelola data.',
+            'category' => 'seminar',
+            'format' => 'offline',
+            'location' => 'Gedung Inovasi',
+            'quota' => 60,
+            'audience' => 'campus',
+        ], approval: 'pending', submitter: $rina);
+
+        // Rejected, so its organizer can improve it and submit it again.
+        $this->event($bem, 28, 18, 4, [
+            'title' => 'Pentas Seni Mahasiswa',
+            'description' => 'Pertunjukan musik, tari dan teater dari unit kegiatan mahasiswa.',
+            'category' => 'other',
+            'format' => 'offline',
+            'location' => 'Auditorium Utama',
+            'quota' => 150,
+            'audience' => 'public',
+        ], approval: 'rejected');
 
         // Past events.
         $securitySeminar = $this->event($hmif, -20, 9, 3, [
@@ -384,14 +425,18 @@ class DemoSeeder extends Seeder
     }
 
     /**
-     * Create an event with consistent times.
+     * Create an event with consistent times, and the submission it was created with.
      *
      * @param  array<string, mixed>  $attributes
+     * @param  string  $approval  approved, pending or rejected
      */
-    private function event(User $organizer, int $daysFromNow, int $startHour, int $hours, array $attributes): Event
+    private function event(User $organizer, int $daysFromNow, int $startHour, int $hours, array $attributes, string $approval = 'approved', ?User $submitter = null): Event
     {
+        $submitter ??= $organizer;
         $startsAt = now()->addDays($daysFromNow)->setTime($startHour, 0);
-        $createdAt = $startsAt->copy()->subDays(30)->min(now());
+        // The admin answers a day after the event was created. Events without approval are recent.
+        $answeredAt = $approval === 'approved' ? $startsAt->copy()->subDays(30)->min(now()) : now();
+        $createdAt = $answeredAt->copy()->subDay();
 
         $event = Event::factory()->create([
             'organizer_id' => $organizer->id,
@@ -403,30 +448,64 @@ class DemoSeeder extends Seeder
             'registration_closes_at' => $startsAt->copy()->subDay(),
             'contact_name' => 'Sekretariat '.$organizer->name,
             'created_at' => $createdAt,
-            'updated_at' => $attributes['cancelled_at'] ?? $createdAt,
-            'approved_at' => $createdAt,
+            'updated_at' => $attributes['cancelled_at'] ?? ($approval === 'approved' ? $answeredAt : $createdAt),
+            'approved_at' => $approval === 'approved' ? $answeredAt : null,
             ...$attributes,
         ]);
 
-        $this->log($organizer, 'event.created', $event, $event->created_at);
+        $this->log($submitter, 'event.created', $event, $createdAt, ['title' => $event->title]);
+        $this->submit($event, $submitter, 'create', $createdAt, $approval, $answeredAt);
 
         if ($event->cancelled_at !== null) {
-            $this->log($organizer, 'event.cancelled', $event, $event->cancelled_at);
+            $this->submit($event, $organizer, 'cancel', $event->cancelled_at->copy()->subDay(), 'approved', $event->cancelled_at);
+            $this->log($this->admin, 'event.cancelled', $event, $event->cancelled_at, ['title' => $event->title]);
         }
 
         return $event;
     }
 
     /**
-     * Add the audit log entry of an action that happened in the past.
+     * Add a submission of an event, with the answer of the admin unless it waits.
+     *
+     * @param  array<string, array{old: mixed, new: mixed}>|null  $changes
      */
-    private function log(User $actor, string $action, Event $event, Carbon $at): void
+    private function submit(Event $event, User $submitter, string $type, Carbon $at, string $status = 'pending', ?Carbon $answeredAt = null, ?array $changes = null): void
+    {
+        $answered = $status !== 'pending';
+        $submission = EventSubmission::factory()->create([
+            'event_id' => $event->id,
+            'type' => $type,
+            'changes' => $changes,
+            'status' => $status,
+            'admin_note' => $status === 'rejected' ? 'Auditorium Utama sudah dipakai pada tanggal ini. Pilih tempat atau tanggal lain.' : null,
+            'submitted_by' => $submitter->id,
+            'decided_by' => $answered ? $this->admin->id : null,
+            'decided_at' => $answered ? $answeredAt : null,
+            'created_at' => $at,
+            'updated_at' => $answered ? $answeredAt : $at,
+        ]);
+
+        $details = ['event_id' => $event->id, 'type' => $type];
+        $this->log($submitter, 'event_submission.created', $submission, $at, array_filter([...$details, 'changes' => $changes]));
+
+        if ($answered) {
+            $this->log($this->admin, 'event_submission.'.$status, $submission, $answeredAt, $details);
+        }
+    }
+
+    /**
+     * Add the audit log entry of an action that happened in the past.
+     *
+     * @param  array<string, mixed>  $details
+     */
+    private function log(User $actor, string $action, Event|EventSubmission $subject, Carbon $at, array $details): void
     {
         AuditLog::factory()->create([
             'actor_id' => $actor->id,
             'action' => $action,
-            'subject_id' => $event->id,
-            'details' => ['title' => $event->title],
+            'subject_type' => AuditLogService::subjectType($subject),
+            'subject_id' => $subject->id,
+            'details' => $details,
             'created_at' => $at,
         ]);
     }
@@ -445,7 +524,7 @@ class DemoSeeder extends Seeder
         $closesAt = collect([$event->registration_closes_at, now(), $event->cancelled_at])->filter()->min();
 
         foreach ($participants as $participant) {
-            $createdAt = $this->between($event->created_at, $closesAt);
+            $createdAt = $this->between($event->approved_at, $closesAt);
 
             Registration::factory()->create([
                 'event_id' => $event->id,

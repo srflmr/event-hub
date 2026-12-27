@@ -143,7 +143,7 @@ class RegistrationService
      * Get the registration state the event detail page shows to the visitor.
      *
      * The first match wins, in the same order as the checks in register():
-     * cancelled, registered (before the start), attended (while ongoing),
+     * not_approved, cancelled, registered (before the start), attended (while ongoing),
      * reviewed, review_pending, review_open, review_closed,
      * attendance_open (while ongoing), not_attended (after the end), closed,
      * guest, not_participant, unverified, not_eligible, full, conflict, open.
@@ -158,6 +158,7 @@ class RegistrationService
         $conflict = null;
 
         $state = match (true) {
+            $event->approved_at === null => 'not_approved',
             $event->cancelled_at !== null => 'cancelled',
             $registration?->status === 'registered' && ! $event->hasStarted() => 'registered',
             $attendance !== null && $event->status === 'ongoing' => 'attended',

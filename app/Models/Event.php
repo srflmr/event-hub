@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
@@ -127,6 +128,16 @@ class Event extends Model
     }
 
     /**
+     * Get the latest submission of the event itself, which decides whether it can be published.
+     *
+     * @return HasOne<EventSubmission, $this>
+     */
+    public function publicationSubmission(): HasOne
+    {
+        return $this->submissions()->one()->ofMany(['id' => 'max'], fn (Builder $query) => $query->where('type', 'create'));
+    }
+
+    /**
      * Get the registrations of the event.
      *
      * @return HasMany<Registration, $this>
@@ -198,6 +209,44 @@ class Event extends Model
                 'finished', 'cancelled' => 'neutral',
             },
         );
+    }
+
+    /**
+     * Get the approval status key: approved, or the status of the latest submission of the event itself.
+     */
+    protected function approvalStatus(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => $this->approved_at !== null ? 'approved' : ($this->publicationSubmission?->status ?? 'pending'),
+        );
+    }
+
+    /**
+     * Get the status label for lists and headers: the approval status until the event is approved, then the event status.
+     *
+     * @return array{text: string, tone: string}
+     */
+    public function listStatus(): array
+    {
+        return $this->approved_at === null
+            ? EventSubmission::statusLabel($this->approval_status)
+            : ['text' => $this->status_label, 'tone' => $this->status_tone];
+    }
+
+    /**
+     * Get one label per kind of submission that waits for an admin, such as "Perubahan menunggu persetujuan (2)".
+     *
+     * @return list<string>
+     */
+    public function pendingSubmissionLabels(): array
+    {
+        $counts = $this->submissions()->where('status', 'pending')->pluck('type')->countBy();
+
+        return collect(['cancel' => 'Pembatalan', 'delete' => 'Penghapusan', 'update' => 'Perubahan'])
+            ->filter(fn (string $label, string $type): bool => $counts->has($type))
+            ->map(fn (string $label, string $type): string => $label.' menunggu persetujuan'.($counts[$type] > 1 ? " ({$counts[$type]})" : ''))
+            ->values()
+            ->all();
     }
 
     /**
@@ -325,14 +374,15 @@ class Event extends Model
     }
 
     /**
-     * Whether participants can still register: not cancelled, before the
-     * registration deadline and before the start.
+     * Whether participants can still register: approved, not cancelled, before
+     * the registration deadline and before the start.
      */
     public function registrationOpen(): bool
     {
         $now = Carbon::now();
 
-        return $this->cancelled_at === null
+        return $this->approved_at !== null
+            && $this->cancelled_at === null
             && $now->lt($this->registration_closes_at)
             && $now->lt($this->starts_at);
     }
@@ -368,11 +418,11 @@ class Event extends Model
     }
 
     /**
-     * Whether attendance and rating numbers are meaningful yet.
+     * Whether attendance and rating numbers are meaningful yet. An event that was not approved never takes place.
      */
     public function hasStarted(): bool
     {
-        return in_array($this->status, ['ongoing', 'finished'], true);
+        return $this->approved_at !== null && in_array($this->status, ['ongoing', 'finished'], true);
     }
 
     /**
@@ -392,16 +442,31 @@ class Event extends Model
     }
 
     /**
-     * Get the warning Kelola kegiatan shows when an action is not available, or null.
+     * Get the message Kelola kegiatan shows about the state of the event or an unavailable action, or null.
+     *
+     * @return array{text: string, tone: string}|null
      */
-    public function managementNotice(bool $hasRegistrations): ?string
+    public function managementNotice(bool $hasRegistrations, bool $isAdmin = false): ?array
     {
+        if ($this->approved_at === null) {
+            return match ($this->approval_status) {
+                'rejected' => ['text' => 'Catatan admin: '.$this->publicationSubmission->admin_note, 'tone' => 'danger'],
+                'expired' => ['text' => 'Kegiatan belum disetujui sampai waktu mulainya. Ubah waktunya, lalu ajukan kembali.', 'tone' => 'warning'],
+                'withdrawn' => ['text' => 'Pengajuan kegiatan ini sudah ditarik. Kegiatan bisa diajukan kembali.', 'tone' => 'info'],
+                default => ['text' => 'Kegiatan tampil untuk peserta setelah disetujui admin.', 'tone' => 'info'],
+            };
+        }
+
         return match ($this->status) {
-            'cancelled' => 'Kegiatan sudah dibatalkan, jadi tidak bisa diubah atau dibatalkan lagi.'
-                .($hasRegistrations ? ' Kegiatan yang punya pendaftar juga tidak bisa dihapus.' : ''),
-            'finished' => 'Kegiatan sudah selesai, jadi tidak bisa dibatalkan atau dihapus.',
+            'cancelled' => [
+                'text' => 'Kegiatan dibatalkan pada '.IndonesianDate::long($this->cancelled_at).'.'
+                    .($hasRegistrations ? ' Pendaftar dan peserta antrean sudah diberi tahu.' : ''),
+                'tone' => 'info',
+            ],
+            'finished' => ['text' => 'Kegiatan sudah selesai, jadi tidak bisa diubah, dibatalkan, atau dihapus.', 'tone' => 'info'],
+            'ongoing' => $isAdmin ? null : ['text' => 'Kegiatan sedang berlangsung dan tidak bisa diubah. Untuk membatalkan, hubungi admin.', 'tone' => 'info'],
             default => $hasRegistrations
-                ? 'Kegiatan yang sudah punya pendaftar atau antrean tidak bisa dihapus. Batalkan kegiatan jika tidak jadi diadakan; pendaftar dan antrean akan diberi tahu.'
+                ? ['text' => 'Kegiatan ini sudah punya pendaftar atau antrean, jadi tidak bisa dihapus.', 'tone' => 'warning']
                 : null,
         };
     }
@@ -431,13 +496,30 @@ class Event extends Model
     }
 
     /**
+     * Limit the query to events that were approved, so participants can see them.
+     */
+    public function scopeApproved(Builder $query): void
+    {
+        $query->whereNotNull('approved_at');
+    }
+
+    /**
      * Limit the query to events with the given status key.
      *
+     * Pending and rejected events were not approved. The other keys only match approved events.
      * Callers validate the status first.
      */
     public function scopeStatus(Builder $query, string $status): void
     {
+        if (in_array($status, ['pending', 'rejected'], true)) {
+            $query->whereNull('approved_at')
+                ->whereHas('publicationSubmission', fn (Builder $query) => $query->where('status', $status));
+
+            return;
+        }
+
         $now = Carbon::now();
+        $query->approved();
 
         match ($status) {
             'cancelled' => $query->whereNotNull('cancelled_at'),
@@ -448,7 +530,16 @@ class Event extends Model
     }
 
     /**
-     * Add the registration, waitlist, attendance and walk-in counts and the average rating.
+     * Keep only events with a submission that waits for an admin. An event that has started is too late to decide on.
+     */
+    public function scopeAwaitingDecision(Builder $query): void
+    {
+        $query->where('starts_at', '>', Carbon::now())
+            ->whereHas('submissions', fn (Builder $query) => $query->where('status', 'pending'));
+    }
+
+    /**
+     * Add the registration, waitlist, attendance, walk-in, review and submission counts and the average rating.
      */
     public function scopeWithSummary(Builder $query): void
     {
@@ -458,6 +549,7 @@ class Event extends Model
             'attendances as attended_count' => fn (Builder $query) => $query->registered(),
             'attendances as walk_in_count' => fn (Builder $query) => $query->walkIn(),
             'reviews',
+            'submissions',
         ])->withAvg('reviews', 'rating');
     }
 }

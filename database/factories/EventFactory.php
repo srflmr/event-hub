@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Event;
+use App\Models\EventSubmission;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
@@ -68,6 +69,21 @@ class EventFactory extends Factory
     public function past(): static
     {
         return $this->state(fn (array $attributes) => $this->schedule(-fake()->numberBetween(3, 30)));
+    }
+
+    /**
+     * Indicate that the event was submitted to the admin and is waiting, or got another answer than approval.
+     */
+    public function unapproved(string $status = 'pending', ?string $adminNote = null): static
+    {
+        return $this->state(['approved_at' => null])->afterCreating(function (Event $event) use ($status, $adminNote): void {
+            EventSubmission::factory()->for($event)->create([
+                'status' => $status,
+                'admin_note' => $adminNote,
+                'submitted_by' => $event->organizer_id,
+                'decided_at' => $status === 'pending' ? null : now(),
+            ]);
+        });
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Attendance;
 use App\Models\AuditLog;
 use App\Models\Event;
+use App\Models\EventSubmission;
 use App\Models\Review;
 use App\Models\TeamMember;
 use App\Models\User;
@@ -24,6 +25,7 @@ class AuditLogService
     private const SUBJECT_TYPES = [
         Attendance::class => 'attendance',
         Event::class => 'event',
+        EventSubmission::class => 'event_submission',
         Review::class => 'review',
         TeamMember::class => 'team_member',
         User::class => 'user',

@@ -67,6 +67,18 @@
                                     href="{{ route('team.index') }}">Anggota tim</a>
                             </li>
                         @endcan
+                        @can('viewAny', \App\Models\EventSubmission::class)
+                            @php($waitingEvents = \App\Models\Event::awaitingDecision()->count())
+                            <li>
+                                <a @class(['dropdown-item d-flex align-items-center gap-2', 'active' => request()->routeIs('admin.event-submissions.*')])
+                                    @if (request()->routeIs('admin.event-submissions.*')) aria-current="page" @endif
+                                    href="{{ route('admin.event-submissions.index') }}">Pengajuan kegiatan
+                                    @if ($waitingEvents > 0)
+                                        <span class="badge rounded-pill text-bg-primary ms-auto">{{ $waitingEvents }}<span class="visually-hidden"> kegiatan menunggu persetujuan</span></span>
+                                    @endif
+                                </a>
+                            </li>
+                        @endcan
                         @can('viewAny', \App\Models\User::class)
                             <li>
                                 <a @class(['dropdown-item', 'active' => request()->routeIs('admin.accounts.*')])
