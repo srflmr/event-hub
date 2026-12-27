@@ -70,6 +70,11 @@ features over new packages.
   for borders, radii, outlines and media queries.
 - **Business rules for registration and the waitlist** live in one service
   class used by both the web and API controllers.
+- **Event submissions:** organizers and team members submit new events, and
+  changes, cancellations and deletions of published events, through
+  `EventSubmissionService`. Admins apply them directly. `EventService` applies a
+  change, whoever made it. Never change the form fields, approval or
+  cancellation of an event outside these two classes.
 - **Audit log:** record every action of an admin or organizer that changes data
   with `AuditLogService`, inside the transaction of the action. Action names are
   `<subject>.<verb in the past tense>`, such as `event.cancelled`. Never log
@@ -208,6 +213,9 @@ Reuse the existing Blade components and `eh-` classes before adding new ones.
 | Anggota tim | `team_members` (`organizer_id`, `member_id`) |
 | Diundang / Aktif | `accepted_at` is empty / filled |
 | Terima undangan / Tolak undangan / Batalkan undangan / Keluarkan | accept / decline / cancel an invitation / remove a member |
+| Pengajuan kegiatan: Kegiatan baru / Perubahan / Pembatalan / Penghapusan | `event_submissions.type`: `create` / `update` / `cancel` / `delete` |
+| Menunggu persetujuan / Disetujui / Ditolak / Ditarik / Tidak diproses | `event_submissions.status`: `pending` / `approved` / `rejected` / `withdrawn` / `expired` or `superseded` |
+| Tarik pengajuan | withdraw a submission |
 | Buat akun; Buat akun peserta | sign-up |
 | Peran | role |
 | Belum membuat kata sandi | account waiting for its first password |

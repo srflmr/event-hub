@@ -40,6 +40,7 @@ docker compose up -d          # or a native MySQL, see SETUP.md
 php artisan migrate --seed
 php artisan serve
 php artisan queue:work --tries=3 --backoff=10   # in a second terminal; sends emails
+php artisan schedule:work     # in a third terminal; runs scheduled tasks
 ```
 
 Full instructions for Docker and native MySQL on Linux, WSL, Windows and macOS are in **[SETUP.md](SETUP.md)**.
@@ -65,6 +66,8 @@ Full instructions for Docker and native MySQL on Linux, WSL, Windows and macOS a
 | `dewi.anggraini@example.com` | Participant, public, email not verified |
 
 The demo data has one event in progress, Workshop Docker untuk Pemula by Himpunan Mahasiswa Informatika, from one hour before seeding until three hours after it. Budi Santoso is registered but not yet recorded as present, so he can enter the attendance code shown to the organizer in the Kehadiran tab. Run `php artisan migrate:fresh --seed` again to reset it.
+
+Four submissions wait for Admin Kemahasiswaan on the Pengajuan kegiatan page: a new event, two changes to Kelas Git untuk Pemula and a cancellation. Pentas Seni Mahasiswa by Badan Eksekutif Mahasiswa was rejected and can be submitted again.
 
 These accounts are for local demos only. Never create them on a server that others can reach.
 

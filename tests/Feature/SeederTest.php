@@ -3,12 +3,15 @@
 use App\Models\Attendance;
 use App\Models\AuditLog;
 use App\Models\Event;
+use App\Models\EventSubmission;
 use App\Models\Faculty;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\StudyProgram;
 use App\Models\User;
+use App\Services\EventSubmissionService;
 use App\Services\RegistrationService;
+use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
     $this->seed();
@@ -26,11 +29,33 @@ it('seeds the expected accounts, faculties and events', function () {
     expect($fullEvents)->toHaveCount(1);
 });
 
-it('approves every event when it was created', function () {
-    Event::all()->each(function (Event $event) {
-        expect($event->approved_at)->not->toBeNull()
-            ->and($event->approved_at->equalTo($event->created_at))->toBeTrue();
+it('seeds the submission each event was created with', function () {
+    Event::with('publicationSubmission')->get()->each(function (Event $event) {
+        $submission = $event->publicationSubmission;
+
+        expect($submission->created_at->equalTo($event->created_at))->toBeTrue()
+            ->and($submission->status === 'approved')->toBe($event->approved_at !== null)
+            ->and($submission->decided_at?->toDateTimeString())->toBe($submission->status === 'rejected' ? $submission->updated_at->toDateTimeString() : $event->approved_at?->toDateTimeString());
     });
+});
+
+it('seeds submissions of every kind that wait for the admin', function () {
+    $waiting = EventSubmission::where('status', 'pending')->get();
+
+    expect($waiting->pluck('type')->countBy()->all())->toEqual(['create' => 1, 'update' => 2, 'cancel' => 1])
+        ->and(EventSubmission::where('status', 'rejected')->sole()->admin_note)->not->toBeNull()
+        ->and(Event::awaitingDecision()->count())->toBe(3);
+});
+
+it('seeds submissions the admin can approve', function () {
+    Notification::fake();
+    $admin = User::where('role', 'admin')->sole();
+
+    EventSubmission::with('event')->where('status', 'pending')->get()->each(
+        fn (EventSubmission $submission) => app(EventSubmissionService::class)->approve($admin, $submission->event, [$submission->id => $submission->version()]),
+    );
+
+    expect(EventSubmission::where('status', 'pending')->count())->toBe(0);
 });
 
 it('seeds a member of two teams and an open invitation', function () {
@@ -43,11 +68,11 @@ it('seeds a member of two teams and an open invitation', function () {
 });
 
 it('logs who created and cancelled each event', function () {
-    Event::all()->each(function (Event $event) {
+    Event::with('publicationSubmission')->get()->each(function (Event $event) {
         $logs = AuditLog::where('subject_type', 'event')->where('subject_id', $event->id)->orderBy('created_at')->get();
 
         expect($logs->pluck('action')->all())->toBe($event->cancelled_at === null ? ['event.created'] : ['event.created', 'event.cancelled'])
-            ->and($logs->pluck('actor_id')->unique()->all())->toBe([$event->organizer_id])
+            ->and($logs->first()->actor_id)->toBe($event->publicationSubmission->submitted_by)
             ->and($logs->first()->created_at->equalTo($event->created_at))->toBeTrue();
     });
 });
