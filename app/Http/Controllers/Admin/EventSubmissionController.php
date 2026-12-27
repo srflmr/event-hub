@@ -72,7 +72,7 @@ class EventSubmissionController extends Controller
         }
 
         return view('admin.event-submissions.show', [
-            'event' => $event->load('organizer'),
+            'event' => $event->load('organizer')->loadCount('attendances'),
             'creation' => $submissions->firstWhere('type', 'create'),
             'endings' => $submissions->whereIn('type', ['cancel', 'delete']),
             'updates' => $submissions->where('type', 'update')->values(),

@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\AttendanceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -66,6 +67,51 @@ class Attendance extends Model
     public function review(): HasOne
     {
         return $this->hasOne(Review::class);
+    }
+
+    /**
+     * Get the name of the attendee, from the account when there is one.
+     */
+    protected function attendeeName(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => $this->user?->name ?? (string) $this->name,
+        );
+    }
+
+    /**
+     * Get the participant type of the attendee as shown in the interface.
+     */
+    protected function attendeeTypeLabel(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): ?string => $this->user !== null
+                ? $this->user->participant_type_label
+                : User::PARTICIPANT_TYPES[$this->participant_type] ?? null,
+        );
+    }
+
+    /**
+     * Get the way the attendance was recorded (Cara tercatat) as shown in the interface.
+     */
+    protected function sourceLabel(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => match ($this->source) {
+                'code' => 'Kode hadir',
+                'manual' => 'Dicatat pengelola',
+                'late_submission' => 'Susulan disetujui',
+            },
+        );
+    }
+
+    /**
+     * Add is_registered, whether the attendee registered for the event.
+     */
+    public function scopeWithIsRegistered(Builder $query): void
+    {
+        $query->addSelect(['is_registered' => $this->matchingRegistrations()->selectRaw('count(*)')])
+            ->withCasts(['is_registered' => 'boolean']);
     }
 
     /**

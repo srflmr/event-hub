@@ -5,10 +5,11 @@ namespace App\Exceptions;
 use RuntimeException;
 
 /**
- * An attendance rule refused the code.
+ * An attendance rule refused the action.
  *
  * The message is written for the user. The reason is a stable key for code:
- * not_registered, not_ongoing, no_code, already_attended or wrong_code.
+ * not_registered, not_ongoing, no_code, already_attended, wrong_code, no_account,
+ * registered or reviewed.
  */
 class AttendanceRefused extends RuntimeException
 {

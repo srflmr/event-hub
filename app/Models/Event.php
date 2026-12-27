@@ -480,6 +480,44 @@ class Event extends Model
     }
 
     /**
+     * Get the first moment the managers may record attendance: one hour before the start.
+     */
+    protected function attendanceOpensAt(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): Carbon => $this->starts_at->copy()->subHour(),
+        );
+    }
+
+    /**
+     * Get the last moment the managers may change attendance: the end of the review period.
+     */
+    protected function attendanceClosesAt(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): Carbon => $this->review_closes_at,
+        );
+    }
+
+    /**
+     * Whether people can be recorded as present yet, so the attendance numbers mean something.
+     */
+    public function attendanceOpened(): bool
+    {
+        return $this->approved_at !== null
+            && $this->cancelled_at === null
+            && Carbon::now()->gte($this->attendance_opens_at);
+    }
+
+    /**
+     * Whether the managers can still change attendance. The closing moment itself counts as open.
+     */
+    public function attendanceEditable(): bool
+    {
+        return $this->attendanceOpened() && Carbon::now()->lte($this->attendance_closes_at);
+    }
+
+    /**
      * Whether the review period has not started yet.
      */
     public function reviewPeriodNotStarted(): bool

@@ -5,6 +5,7 @@
 @section('content')
     @php
         $started = $event->hasStarted();
+        $attendanceOpened = $event->attendanceOpened();
         $rating = $started ? \App\Models\Event::formatRating($event->reviews_avg_rating) : null;
     @endphp
 
@@ -22,11 +23,11 @@
         </div>
         <div class="eh-summary-item">
             <div class="eh-summary-label">Hadir (terdaftar)</div>
-            <div class="eh-summary-value">{{ $started ? $event->attended_count : '–' }}</div>
+            <div class="eh-summary-value">{{ $attendanceOpened ? $event->attended_count : '–' }}</div>
         </div>
         <div class="eh-summary-item">
             <div class="eh-summary-label">Hadir (tanpa pendaftaran)</div>
-            <div class="eh-summary-value">{{ $started ? $event->walk_in_count : '–' }}</div>
+            <div class="eh-summary-value">{{ $attendanceOpened ? $event->walk_in_count : '–' }}</div>
         </div>
         <div class="eh-summary-item">
             <div class="eh-summary-label">Rata-rata rating</div>

@@ -142,7 +142,14 @@ Route::middleware(['auth', 'verified'])
         Route::post('/{event}/attendance-code', [ManageAttendanceController::class, 'regenerateCode'])
             ->middleware('throttle:manage-events')
             ->name('attendance-code');
-        Route::delete('/{event}/attendance/{registration}', [ManageAttendanceController::class, 'destroy'])
+        Route::post('/{event}/attendance', [ManageAttendanceController::class, 'storeWalkIn'])
+            ->middleware('throttle:record-attendance')
+            ->name('attendance.walk-in');
+        Route::post('/{event}/registrations/{registration}/attendance', [ManageAttendanceController::class, 'store'])
+            ->middleware('throttle:record-attendance')
+            ->scopeBindings()
+            ->name('attendance.store');
+        Route::delete('/{event}/attendance/{attendance}', [ManageAttendanceController::class, 'destroy'])
             ->middleware('throttle:manage-events')
             ->scopeBindings()
             ->name('attendance.destroy');

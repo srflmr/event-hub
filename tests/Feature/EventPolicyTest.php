@@ -28,7 +28,8 @@ function policyEvent(string $status, User $owner): Event
     return match ($status) {
         'upcoming' => $factory->upcoming()->create(),
         'ongoing' => $factory->create(['starts_at' => now()->subHour(), 'ends_at' => now()->addHour()]),
-        'finished' => $factory->past()->create(),
+        // Recent, so its review period is still running.
+        'finished' => $factory->create(['starts_at' => now()->subDay()->subHours(2), 'ends_at' => now()->subDay()]),
         'cancelled' => $factory->upcoming()->cancelled()->create(),
     };
 }
@@ -69,7 +70,7 @@ it('checks each event ability by actor and status', function (string $ability, s
         'manageAttendance' => ['upcoming', 'ongoing', 'finished', 'cancelled'],
         'viewReviews' => ['upcoming', 'ongoing', 'finished', 'cancelled'],
         'regenerateAttendanceCode' => ['upcoming', 'ongoing'],
-        'cancelAttendance' => ['ongoing'],
+        'changeAttendance' => ['ongoing', 'finished'],
         'requestCancellation' => ['upcoming'],
         'requestDeletion' => ['upcoming', 'cancelled'],
     ];
@@ -114,7 +115,7 @@ it('blocks deleting an event with registrations', function (string $actor, strin
     'admin, only waitlisted' => ['admin', 'delete', 'waitlisted', false],
 ]);
 
-it('allows cancelling attendance until 24 hours after the event ends and blocks 1 minute later', function (string $now, ?string $cancelledAt, string $actor, bool $allowed) {
+it('allows changing attendance from one hour before the start until the review period ends', function (string $now, ?string $cancelledAt, string $actor, bool $allowed) {
     $owner = User::factory()->organizer()->create();
     $event = Event::factory()->for($owner, 'organizer')->create([
         'starts_at' => '2026-12-16 13:00:00',
@@ -124,13 +125,15 @@ it('allows cancelling attendance until 24 hours after the event ends and blocks 
 
     $this->travelTo($now);
 
-    expect(Gate::forUser(policyActor($actor, $owner))->allows('cancelAttendance', $event))->toBe($allowed);
+    expect(Gate::forUser(policyActor($actor, $owner))->allows('changeAttendance', $event))->toBe($allowed);
 })->with([
-    'owner at 24h boundary' => ['2026-12-17 16:00:00', null, 'owner', true],
-    'admin at 24h boundary' => ['2026-12-17 16:00:00', null, 'admin', true],
-    'other organizer at 24h boundary' => ['2026-12-17 16:00:00', null, 'other organizer', false],
-    'participant at 24h boundary' => ['2026-12-17 16:00:00', null, 'participant', false],
-    'owner 1 minute after 24h' => ['2026-12-17 16:01:00', null, 'owner', false],
-    'admin 1 minute after 24h' => ['2026-12-17 16:01:00', null, 'admin', false],
+    'owner before the window' => ['2026-12-16 11:59:59', null, 'owner', false],
+    'owner one hour before the start' => ['2026-12-16 12:00:00', null, 'owner', true],
+    'owner when the review period ends' => ['2026-12-24 16:00:00', null, 'owner', true],
+    'admin when the review period ends' => ['2026-12-24 16:00:00', null, 'admin', true],
+    'other organizer in the window' => ['2026-12-16 14:00:00', null, 'other organizer', false],
+    'participant in the window' => ['2026-12-16 14:00:00', null, 'participant', false],
+    'owner after the review period' => ['2026-12-24 16:00:01', null, 'owner', false],
+    'admin after the review period' => ['2026-12-24 16:00:01', null, 'admin', false],
     'owner when cancelled after start' => ['2026-12-16 14:00:00', '2026-12-16 13:30:00', 'owner', false],
 ]);

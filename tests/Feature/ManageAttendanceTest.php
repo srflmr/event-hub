@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Models\User;
@@ -81,10 +82,10 @@ it('shows the Kehadiran tab to the event organizer and admins', function (string
         ->assertSee('Buat kode')
         ->assertDontSee('Kode lama tidak berlaku lagi')
         ->assertSee('<time datetime="2026-12-16T13:00:00+07:00">Rabu, 16 Desember 2026 13.00–16.00 WIB</time>', false)
-        ->assertSee('Pengisian kode dibatasi 5 kali per menit.')
+        ->assertDontSee('kali per menit')
         ->assertSee('Daftar hadir (0)')
         ->assertSee('Belum ada peserta yang tercatat hadir')
-        ->assertSee('Peserta yang memasukkan kode hadir akan tampil di sini.');
+        ->assertSee('Peserta yang tercatat hadir akan tampil di sini.');
 })->with(['organizer', 'admin']);
 
 it('includes the replacement warning in help text only when a code exists', function () {
@@ -282,7 +283,7 @@ it('limits creating or replacing the attendance code to 10 a minute', function (
     expect($this->event->fresh()->attendance_code)->toBe($currentCode);
 });
 
-it('lists only attended registered participants in chronological order', function () {
+it('lists everyone who is present, latest first', function () {
     $event = attendanceEvent($this->organizer, 'ongoing', [
         'starts_at' => '2026-12-06 09:00:00',
         'ends_at' => '2026-12-06 12:00:00',
@@ -292,23 +293,31 @@ it('lists only attended registered participants in chronological order', functio
     attendanceRecord($event, 'Rina Wulandari', ['attended_at' => '2026-12-06 09:10:00'], 'staff');
     attendanceRecord($event, 'Andi Pratama', ['attended_at' => '2026-12-06 09:20:00'], 'publicParticipant');
     attendanceRecord($event, 'Belum Hadir', ['attended_at' => null]);
-    attendanceRecord($event, 'Peserta Antrean', ['status' => 'waitlisted', 'attended_at' => '2026-12-06 09:05:00']);
+    attendanceRecord($event, 'Peserta Antrean', ['status' => 'waitlisted']);
+    Attendance::factory()->for($event)->for(User::factory()->publicParticipant()->create(['name' => 'Fajar Nugroho', 'email' => 'fajar@example.com']))
+        ->create(['source' => 'manual', 'recorded_by' => $this->organizer->id, 'attended_at' => '2026-12-06 09:40:00']);
+    Attendance::factory()->for($event)->walkIn()
+        ->create(['name' => 'Hartono', 'participant_type' => 'staff', 'institution' => 'Fakultas Teknik', 'attended_at' => '2026-12-06 09:30:00']);
     attendanceRecord(attendanceEvent($this->organizer, 'ongoing'), 'Peserta Lain', ['attended_at' => '2026-12-06 09:05:00']);
 
     $response = $this->actingAs($this->organizer)
         ->get(route('manage.events.attendance', $event))
         ->assertOk()
-        ->assertSee('Daftar hadir (3)')
+        ->assertSee('Daftar hadir (5)')
         ->assertSee('<time datetime="2026-12-06T09:10:00+07:00">', false)
-        ->assertSee('Tanda hadir bisa dibatalkan sampai 24 jam setelah kegiatan selesai (<time datetime="2026-12-07T12:00:00+07:00">Senin, 7 Desember 2026 12.00 WIB</time>).', false)
+        ->assertSee('Data kehadiran bisa diubah sampai <time datetime="2026-12-14T12:00:00+07:00">Senin, 14 Desember 2026 12.00 WIB</time>.', false)
         ->assertDontSee('Belum Hadir')
         ->assertDontSee('Peserta Antrean')
         ->assertDontSee('Peserta Lain');
 
+    $emails = $event->registrations()->with('user')->get()->pluck('user.email', 'user.name');
+
     expect(attendeeRows($response))->toBe([
-        ['Rina Wulandari', 'Dosen/Staf', 'Kode hadir', '6 Des 2026 09.10 WIB', 'Batalkan'],
-        ['Budi Santoso', 'Mahasiswa', 'Kode hadir', '6 Des 2026 09.20 WIB', 'Batalkan'],
-        ['Andi Pratama', 'Umum', 'Kode hadir', '6 Des 2026 09.20 WIB', 'Batalkan'],
+        ['Fajar Nugroho Tanpa pendaftaran fajar@example.com', 'Umum', 'Dicatat pengelola', $this->organizer->name, '6 Des 2026 09.40 WIB', 'Hapus'],
+        ['Hartono Tanpa pendaftaran Tanpa akun, Fakultas Teknik', 'Dosen/Staf', 'Dicatat pengelola', '–', '6 Des 2026 09.30 WIB', 'Hapus'],
+        ['Andi Pratama '.$emails['Andi Pratama'], 'Umum', 'Kode hadir', '–', '6 Des 2026 09.20 WIB', 'Batalkan kehadiran'],
+        ['Budi Santoso '.$emails['Budi Santoso'], 'Mahasiswa', 'Kode hadir', '–', '6 Des 2026 09.20 WIB', 'Batalkan kehadiran'],
+        ['Rina Wulandari '.$emails['Rina Wulandari'], 'Dosen/Staf', 'Kode hadir', '–', '6 Des 2026 09.10 WIB', 'Batalkan kehadiran'],
     ]);
 });
 
@@ -320,7 +329,7 @@ it('escapes attendee names in the table and cancel modal', function () {
         ->get(route('manage.events.attendance', $event))
         ->assertOk()
         ->assertSee('&lt;b&gt;Budi&lt;/b&gt;', false)
-        ->assertSee('Tanda hadir &lt;b&gt;Budi&lt;/b&gt; akan dihapus.', false)
+        ->assertSee('&lt;b&gt;Budi&lt;/b&gt; dihapus dari daftar hadir.', false)
         ->assertDontSee('<b>Budi</b>', false);
 });
 
@@ -345,7 +354,7 @@ it('paginates attendees at 15 per page and keeps the full total in the heading',
 
     expect(attendeeRows($first))->toHaveCount(15)
         ->and(attendeeRows($second))->toHaveCount(1)
-        ->and(attendeeRows($second)[0][0])->toBe('Peserta 16');
+        ->and(attendeeRows($second)[0][0])->toStartWith('Peserta 1 ');
 });
 
 it('shows an empty state when nobody has attended', function () {
@@ -354,28 +363,20 @@ it('shows an empty state when nobody has attended', function () {
         ->assertOk()
         ->assertSee('Daftar hadir (0)')
         ->assertSee('Belum ada peserta yang tercatat hadir')
-        ->assertSee('Peserta yang memasukkan kode hadir akan tampil di sini.')
-        ->assertDontSee('Tanda hadir bisa dibatalkan sampai 24 jam setelah kegiatan selesai')
+        ->assertSee('Peserta yang tercatat hadir akan tampil di sini.')
         ->assertDontSee('<table', false);
 });
 
-it('shows the 24-hour note only when the event has started and is not cancelled', function (string $status, bool $visible) {
-    $event = attendanceEvent($this->organizer, $status);
+it('says when attendance can be changed', function (string $now, string $note, bool $form) {
+    $this->travelTo($now);
 
-    $response = $this->actingAs($this->organizer)
-        ->get(route('manage.events.attendance', $event))
-        ->assertOk();
+    $response = $this->actingAs($this->organizer)->get(route('manage.events.attendance', $this->event))->assertSee($note, false);
 
-    if ($visible) {
-        $response->assertSee('Tanda hadir bisa dibatalkan sampai 24 jam setelah kegiatan selesai');
-    } else {
-        $response->assertDontSee('Tanda hadir bisa dibatalkan sampai 24 jam setelah kegiatan selesai');
-    }
+    $form ? $response->assertSee('Tambah peserta tanpa pendaftaran') : $response->assertDontSee('Tambah peserta tanpa pendaftaran');
 })->with([
-    'upcoming' => ['upcoming', false],
-    'ongoing' => ['ongoing', true],
-    'finished' => ['finished', true],
-    'cancelled' => ['cancelled', false],
+    'too early' => ['2026-12-16 11:59:59', 'Kehadiran bisa dicatat mulai <time datetime="2026-12-16T12:00:00+07:00">Rabu, 16 Desember 2026 12.00 WIB</time>.', false],
+    'one hour before the start' => ['2026-12-16 12:00:00', 'Data kehadiran bisa diubah sampai <time datetime="2026-12-24T16:00:00+07:00">Kamis, 24 Desember 2026 16.00 WIB</time>.', true],
+    'after the review period' => ['2026-12-24 16:00:01', 'Data kehadiran tidak bisa diubah lagi sejak <time datetime="2026-12-24T16:00:00+07:00">Kamis, 24 Desember 2026 16.00 WIB</time>.', false],
 ]);
 
 it('lets the event organizer and admins cancel a recorded attendance', function (string $actor) {
@@ -384,9 +385,9 @@ it('lets the event organizer and admins cancel a recorded attendance', function 
     $user = $actor === 'admin' ? User::factory()->admin()->create() : $this->organizer;
 
     $this->actingAs($user)
-        ->delete(route('manage.events.attendance.destroy', [$event, $registration]))
+        ->delete(route('manage.events.attendance.destroy', [$event, $registration->findAttendance()]))
         ->assertRedirect(route('manage.events.attendance', $event))
-        ->assertSessionHas('success', 'Tanda hadir dibatalkan.');
+        ->assertSessionHas('success', 'Kehadiran Budi Santoso dibatalkan.');
 
     expect($registration->findAttendance())->toBeNull();
     Notification::assertNothingSent();
@@ -397,11 +398,11 @@ it('forbids other organizers and participants from cancelling attendance and red
     $registration = attendanceRecord($event, 'Budi Santoso', ['attended_at' => '2026-12-06 09:15:00']);
 
     if ($actor === null) {
-        $this->delete(route('manage.events.attendance.destroy', [$event, $registration]))
+        $this->delete(route('manage.events.attendance.destroy', [$event, $registration->findAttendance()]))
             ->assertRedirect(route('login'));
     } else {
         $this->actingAs(User::factory()->{$actor}()->create())
-            ->delete(route('manage.events.attendance.destroy', [$event, $registration]))
+            ->delete(route('manage.events.attendance.destroy', [$event, $registration->findAttendance()]))
             ->assertForbidden();
     }
 
@@ -423,69 +424,49 @@ it('enforces the cancel attendance time window', function (string $now, ?string 
     $this->travelTo(Carbon::parse($now));
 
     $response = $this->actingAs($this->organizer)
-        ->delete(route('manage.events.attendance.destroy', [$event, $registration]));
+        ->delete(route('manage.events.attendance.destroy', [$event, $registration->findAttendance()]));
 
     if ($allowed) {
         $response->assertRedirect(route('manage.events.attendance', $event))
-            ->assertSessionHas('success', 'Tanda hadir dibatalkan.');
+            ->assertSessionHas('success', 'Kehadiran Budi Santoso dibatalkan.');
         expect($registration->findAttendance())->toBeNull();
     } else {
         $response->assertForbidden();
         expect($registration->findAttendance())->not->toBeNull();
     }
 })->with([
-    'before start' => ['2026-12-16 12:59:59', null, false],
+    'too early' => ['2026-12-16 11:59:59', null, false],
     'during event' => ['2026-12-16 14:00:00', null, true],
-    'exactly 24h after end' => ['2026-12-17 16:00:00', null, true],
-    '1 minute after 24h' => ['2026-12-17 16:01:00', null, false],
+    'when the review period ends' => ['2026-12-24 16:00:00', null, true],
+    'after the review period' => ['2026-12-24 16:00:01', null, false],
     'cancelled event' => ['2026-12-16 14:00:00', '2026-12-16 13:30:00', false],
 ]);
 
-it('shows dashes instead of cancel buttons and omits modals when cancelling is not allowed', function (string $status) {
+it('shows dashes instead of cancel buttons and omits modals when attendance cannot be changed', function (string $status) {
     $event = attendanceEvent($this->organizer, $status);
     attendanceRecord($event, 'Budi Santoso', ['attended_at' => $event->starts_at->copy()->addMinutes(10)]);
+    $this->travelTo($event->review_closes_at->copy()->addMinute());
 
     $response = $this->actingAs($this->organizer)
         ->get(route('manage.events.attendance', $event))
         ->assertOk()
         ->assertSee('<span class="eh-table-empty">–</span>', false)
-        ->assertDontSee('cancel-attendance-')
-        ->assertDontSee('Batalkan tanda hadir?');
+        ->assertDontSee('cancel-attendance-');
 
-    expect(attendeeRows($response))->toBe([
-        ['Budi Santoso', 'Mahasiswa', 'Kode hadir', $event->starts_at->copy()->addMinutes(10)->locale('id')->translatedFormat('j M Y').' '.$event->starts_at->copy()->addMinutes(10)->format('H.i').' WIB', '–'],
-    ]);
+    expect(last(attendeeRows($response)[0]))->toBe('–');
 })->with(['finished', 'cancelled']);
 
-it('returns 404 when cancelling a registration belonging to another event', function () {
+it('returns 404 when cancelling an attendance of another event', function () {
     $event = attendanceEvent($this->organizer, 'ongoing');
     $otherEvent = attendanceEvent($this->organizer, 'ongoing');
     $otherRegistration = attendanceRecord($otherEvent, 'Budi Santoso', ['attended_at' => '2026-12-06 09:15:00']);
 
     $this->actingAs($this->organizer)
-        ->delete(route('manage.events.attendance.destroy', [$event, $otherRegistration]))
+        ->delete(route('manage.events.attendance.destroy', [$event, $otherRegistration->findAttendance()]))
         ->assertNotFound();
 
     expect($otherRegistration->findAttendance())->not->toBeNull();
 });
-
-it('returns an error when cancelling a registration that has no recorded attendance', function (array $attributes) {
-    $event = attendanceEvent($this->organizer, 'ongoing');
-    $registration = attendanceRecord($event, 'Budi Santoso', $attributes);
-
-    $this->actingAs($this->organizer)
-        ->from(route('manage.events.attendance', $event))
-        ->delete(route('manage.events.attendance.destroy', [$event, $registration]))
-        ->assertRedirect(route('manage.events.attendance', $event))
-        ->assertSessionHas('error', 'Peserta ini belum tercatat hadir.')
-        ->assertSessionMissing('success');
-
-    expect($registration->findAttendance()?->attended_at->toDateTimeString())
-        ->toBe($attributes['attended_at'] ?? null);
-})->with([
-    'registered without attendance' => [['attended_at' => null]],
-    'waitlisted with timestamp' => [['status' => 'waitlisted', 'attended_at' => '2026-12-06 09:15:00']],
-]);
 
 it('limits cancelling attendance to 10 a minute', function () {
     $event = attendanceEvent($this->organizer, 'ongoing');
@@ -495,12 +476,12 @@ it('limits cancelling attendance to 10 a minute', function () {
 
     foreach ($registrations->take(10) as $registration) {
         $this->actingAs($this->organizer)
-            ->delete(route('manage.events.attendance.destroy', [$event, $registration]))
+            ->delete(route('manage.events.attendance.destroy', [$event, $registration->findAttendance()]))
             ->assertRedirect(route('manage.events.attendance', $event));
     }
 
     $this->actingAs($this->organizer)
-        ->delete(route('manage.events.attendance.destroy', [$event, $registrations->last()]))
+        ->delete(route('manage.events.attendance.destroy', [$event, $registrations->last()->findAttendance()]))
         ->assertTooManyRequests();
 
     expect($registrations->last()->findAttendance()->attended_at)->not->toBeNull();
@@ -518,7 +499,7 @@ it('has no duplicate id attributes on the Kehadiran page with several attendees'
 
     preg_match_all('/\bid="([^"]+)"/', $response->getContent(), $matches);
 
-    expect($matches[1])->toContain(...$registrations->map(fn ($r) => 'cancel-attendance-'.$r->id)->all())
+    expect($matches[1])->toContain(...$registrations->map(fn ($r) => 'cancel-attendance-'.$r->findAttendance()->id)->all())
         ->and(count($matches[1]))->toBe(count(array_unique($matches[1])));
 });
 
@@ -527,9 +508,9 @@ it('lets a participant enter the attendance code again after cancellation while 
     $registration = attendanceRecord($event, 'Budi Santoso', ['attended_at' => '2026-12-06 09:15:00']);
 
     $this->actingAs($this->organizer)
-        ->delete(route('manage.events.attendance.destroy', [$event, $registration]))
+        ->delete(route('manage.events.attendance.destroy', [$event, $registration->findAttendance()]))
         ->assertRedirect(route('manage.events.attendance', $event))
-        ->assertSessionHas('success', 'Tanda hadir dibatalkan.');
+        ->assertSessionHas('success', 'Kehadiran Budi Santoso dibatalkan.');
 
     expect($registration->findAttendance())->toBeNull();
 

@@ -45,7 +45,7 @@
                     <button type="submit" class="btn btn-primary">Kirim kode</button>
                 </div>
                 <x-form.error name="code" class="d-block" />
-                <p id="attendance-code-help-{{ $placement }}" class="text-body-secondary small mt-2 mb-0">Hanya aktif selama jam kegiatan, untuk peserta terdaftar. Dibatasi 5 kali per menit.</p>
+                <p id="attendance-code-help-{{ $placement }}" class="text-body-secondary small mt-2 mb-0">Masukkan kode dari panitia.</p>
             </form>
             @break
 

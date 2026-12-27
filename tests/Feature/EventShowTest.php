@@ -298,7 +298,7 @@ it('shows the attendance code form while an event is ongoing without duplicate i
         ->assertSee('Kode hadir dibacakan panitia saat kegiatan.')
         ->assertSee('Kode dari panitia')
         ->assertSee('Kirim kode')
-        ->assertSee('Hanya aktif selama jam kegiatan, untuk peserta terdaftar. Dibatasi 5 kali per menit.')
+        ->assertSee('Masukkan kode dari panitia.')
         ->assertDontSee('Batalkan pendaftaran')
         ->assertDontSee('cancel-registration-modal');
 

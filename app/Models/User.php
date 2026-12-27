@@ -35,6 +35,15 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasFactory, Notifiable;
 
     /**
+     * The participant types with their label.
+     */
+    public const array PARTICIPANT_TYPES = [
+        'student' => 'Mahasiswa',
+        'staff' => 'Dosen/Staf',
+        'public' => 'Umum',
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -72,12 +81,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected function participantTypeLabel(): Attribute
     {
         return Attribute::make(
-            get: fn (): ?string => $this->role !== 'participant' ? null : match ($this->participant_type) {
-                'student' => 'Mahasiswa',
-                'staff' => 'Dosen/Staf',
-                'public' => 'Umum',
-                default => null,
-            },
+            get: fn (): ?string => $this->role !== 'participant' ? null : self::PARTICIPANT_TYPES[$this->participant_type] ?? null,
         );
     }
 
