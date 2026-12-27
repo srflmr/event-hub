@@ -145,7 +145,7 @@ it('seeds an open event that conflicts with a registration of Budi', function ()
 
     expect($event->registrationOpen())->toBeTrue()
         ->and($event->registrations()->count())->toBe(0)
-        ->and($service->conflictFor($budi, $event)?->title)->toBe('Seminar Karier: Siap Kerja di Era Digital')
+        ->and($service->conflictsFor($budi, $event)->pluck('title')->all())->toBe(['Seminar Karier: Siap Kerja di Era Digital'])
         ->and($service->actionFor($budi, $event)['state'])->toBe('conflict');
 });
 

@@ -117,6 +117,8 @@
     {{-- The action partial renders twice, so its buttons share this one modal --}}
     @if ($action['state'] === 'registered')
         @include('registrations.partials.cancel-modal', ['id' => 'cancel-registration-modal', 'event' => $event])
+    @elseif ($action['state'] === 'conflict')
+        @include('registrations.partials.conflict-modal', ['conflicts' => $action['conflicts']])
     @endif
 @endsection
 

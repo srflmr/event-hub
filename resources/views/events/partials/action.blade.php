@@ -165,8 +165,11 @@
         @case('conflict')
             <div class="alert alert-warning d-flex gap-2" role="status">
                 <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
-                <div>Jadwal kegiatan ini bentrok dengan <a href="{{ route('events.show', $action['conflict']) }}">{{ $action['conflict']->title }}</a> yang sudah Anda daftar.</div>
+                <div>Jadwal kegiatan ini bentrok dengan {!! \App\Support\IndonesianList::join($action['conflicts']->map(
+                    fn ($conflict) => '<a href="'.e(route('events.show', $conflict)).'">'.e($conflict->title).'</a>',
+                )) !!}.</div>
             </div>
+            <button type="button" class="btn btn-primary mt-3" data-bs-toggle="modal" data-bs-target="#conflict-modal">Daftar kegiatan</button>
             @break
 
         @case('open')

@@ -230,15 +230,32 @@ it('says that all seats are taken', function () {
         ->assertDontSee('disabled>Kuota penuh', false);
 });
 
-it('links the conflicting event and escapes its title', function () {
+it('links the conflicting event, escapes its title and asks for a confirmation', function () {
     $user = User::factory()->student()->create();
     $other = publicEvent(['title' => 'Workshop <b>Foto</b>']);
     Registration::factory()->for($other)->for($user)->create();
 
-    $this->actingAs($user)
+    $response = $this->actingAs($user)
         ->get(route('events.show', publicEvent()))
-        ->assertSee('bentrok dengan <a href="'.route('events.show', $other).'">Workshop &lt;b&gt;Foto&lt;/b&gt;</a> yang sudah Anda daftar.', false)
-        ->assertDontSee('disabled>Daftar kegiatan', false);
+        ->assertSee('Jadwal kegiatan ini bentrok dengan <a href="'.route('events.show', $other).'">Workshop &lt;b&gt;Foto&lt;/b&gt;</a>.', false)
+        ->assertSee('Workshop <b>Foto</b> ('.$other->schedule_label.')')
+        ->assertSee('Anda tetap bisa terdaftar di keduanya.')
+        ->assertSee('Tetap daftar');
+
+    expect(substr_count($response->getContent(), 'data-bs-target="#conflict-modal"'))->toBe(2)
+        ->and(substr_count($response->getContent(), 'name="confirm_conflict" value="1"'))->toBe(1);
+});
+
+it('names every conflicting event', function () {
+    $user = User::factory()->student()->create();
+
+    foreach (['Workshop Foto', 'Lomba Poster', 'Kuliah Umum'] as $title) {
+        Registration::factory()->for(publicEvent(['title' => $title]))->for($user)->create();
+    }
+
+    $response = $this->actingAs($user)->get(route('events.show', publicEvent()))->assertSee('Anda tetap bisa terdaftar di semuanya.');
+
+    expect(strip_tags($response->getContent()))->toContain('Jadwal kegiatan ini bentrok dengan Workshop Foto, Lomba Poster, dan Kuliah Umum.');
 });
 
 it('shows the ticket and one cancel modal to a registered participant', function () {

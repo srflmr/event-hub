@@ -93,7 +93,7 @@ describe('store', function () {
         Notification::assertNothingSent();
     });
 
-    it('refuses an overlapping event', function () {
+    it('refuses an overlapping event until the participant confirms', function () {
         $event = registrationEvent();
         Registration::factory()->for(registrationEvent(['title' => 'Workshop Fotografi']))->for($this->user)->create();
 
@@ -101,10 +101,17 @@ describe('store', function () {
             ->from(route('events.show', $event))
             ->post(route('events.registration.store', $event))
             ->assertRedirect(route('events.show', $event))
-            ->assertSessionHas('error', 'Jadwal kegiatan ini bentrok dengan Workshop Fotografi yang sudah Anda daftar.');
+            ->assertSessionHas('error', 'Jadwal kegiatan ini bentrok dengan Workshop Fotografi.');
 
         $this->assertDatabaseMissing('registrations', ['event_id' => $event->id]);
         Notification::assertNothingSent();
+
+        $this->actingAs($this->user)
+            ->post(route('events.registration.store', $event), ['confirm_conflict' => '1'])
+            ->assertRedirect(route('events.show', $event))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('registrations', ['event_id' => $event->id, 'user_id' => $this->user->id]);
     });
 
     it('forbids organizers and admins', function (string $role) {
