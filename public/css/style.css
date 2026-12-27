@@ -179,6 +179,8 @@
    rem keeps the user's browser font size and zoom working. */
 html {
     font-size: clamp(1rem, 0.625rem + 0.4167vw, 1.125rem);
+    /* The scroll padding keeps link targets below the sticky navbar */
+    scroll-padding-top: 5.5rem;
 }
 
 /* The page uses the board colour; --bs-body-bg stays white for cards and inputs */
