@@ -39,6 +39,7 @@ use Illuminate\Support\Facades\Storage;
     'target_study_program_id',
     'target_batch_year',
     'review_period_days',
+    'waitlist_status',
 ])]
 #[Hidden(['attendance_code'])]
 class Event extends Model

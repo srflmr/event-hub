@@ -81,6 +81,7 @@ class EventRequest extends FormRequest
             'contact_name' => ['required', 'string', 'max:100'],
             'contact_phone' => ['required', 'string', 'regex:/^\+628\d{7,11}$/'],
             'review_period_days' => ['required', 'integer', 'between:1,31'],
+            'waitlist' => ['nullable', 'boolean'],
         ];
     }
 
@@ -112,7 +113,10 @@ class EventRequest extends FormRequest
         ];
 
         if ($event !== null) {
-            $messages['audience.in'] = 'Terbuka untuk hanya bisa diperluas, karena sudah ada pendaftar atau antrean.';
+            if ($event->registrations()->exists()) {
+                $messages['audience.in'] = 'Terbuka untuk hanya bisa diperluas, karena sudah ada pendaftar atau antrean.';
+            }
+
             $messages['quota.min'] = 'Kuota tidak boleh kurang dari jumlah pendaftar (:min).';
         }
 
@@ -143,17 +147,24 @@ class EventRequest extends FormRequest
             'contact_name' => 'nama kontak',
             'contact_phone' => 'nomor kontak',
             'review_period_days' => 'masa ulasan',
+            'waitlist' => 'antrean',
         ];
     }
 
     /**
-     * Get the validated event columns, without the poster upload fields.
+     * Get the validated event columns, without the poster upload fields and the checkbox of the waitlist.
      *
      * @return array<string, mixed>
      */
     public function eventData(): array
     {
-        $data = self::withoutUnusedPlace(collect($this->validated())->except(['poster', 'remove_poster'])->all());
+        $data = self::withoutUnusedPlace(collect($this->validated())->except(['poster', 'remove_poster', 'waitlist'])->all());
+        $event = $this->route('event');
+
+        // The form has no waitlist choice for an approved event, which sets it in Ringkasan.
+        if ($event?->approved_at === null) {
+            $data['waitlist_status'] = $this->boolean('waitlist') ? 'open' : 'off';
+        }
 
         // The detailed audience fields are not built yet, so they stay empty.
         $data['target_faculty_id'] = null;

@@ -14,7 +14,8 @@ class MyEventController extends Controller
 {
     /**
      * Show the participant's registrations (Kegiatan saya): current events in
-     * the Terdaftar tab, finished and cancelled events in the Riwayat tab.
+     * the Terdaftar tab, waitlists in the Antrean tab, finished and cancelled
+     * events in the Riwayat tab.
      */
     public function index(Request $request): View
     {
@@ -22,6 +23,7 @@ class MyEventController extends Controller
 
         $user = $request->user();
         $tab = match ($request->query('tab')) {
+            'antrean' => 'antrean',
             'riwayat' => 'riwayat',
             default => 'terdaftar',
         };
@@ -29,6 +31,7 @@ class MyEventController extends Controller
 
         $registrations = $this->registrations($user, $tab)
             ->withAttendedAt()
+            ->when($tab === 'antrean', fn (Builder $query) => $query->withWaitlistNumber())
             // Only the key of the review, to know whether one exists without reading its rating or comment.
             ->addSelect(['review_id' => Review::select('id')->whereColumn('reviews.attendance_id', 'attendances.id')])
             ->with('event.organizer:id,name')
@@ -42,13 +45,14 @@ class MyEventController extends Controller
             'registrations' => $registrations,
             'counts' => [
                 'terdaftar' => $this->registrations($user, 'terdaftar')->count(),
+                'antrean' => $this->registrations($user, 'antrean')->count(),
                 'riwayat' => $this->registrations($user, 'riwayat')->count(),
             ],
         ]);
     }
 
     /**
-     * Get the user's accepted registrations of one tab, joined with their events.
+     * Get the user's registrations of one tab, joined with their events.
      *
      * @return Builder<Registration>
      */
@@ -59,7 +63,7 @@ class MyEventController extends Controller
         return Registration::query()
             ->join('events', 'events.id', '=', 'registrations.event_id')
             ->where('registrations.user_id', $user->id)
-            ->where('registrations.status', 'registered')
+            ->where('registrations.status', $tab === 'antrean' ? 'waitlisted' : 'registered')
             ->when(
                 $tab === 'riwayat',
                 fn (Builder $query) => $query->where(fn (Builder $query) => $query
@@ -67,7 +71,8 @@ class MyEventController extends Controller
                     ->orWhere('events.ends_at', '<=', $now)),
                 fn (Builder $query) => $query
                     ->whereNull('events.cancelled_at')
-                    ->where('events.ends_at', '>', $now),
+                    // A waitlist ends when registration closes, shortly before it is emptied.
+                    ->where($tab === 'antrean' ? 'events.registration_closes_at' : 'events.ends_at', '>', $now),
             );
     }
 }

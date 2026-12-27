@@ -1934,6 +1934,11 @@ h4, .h4, h5, .h5, h6, .h6 {
     color: var(--eh-status-success-text);
 }
 
+.eh-ticket-waitlisted > .bi,
+.eh-ticket-waitlisted > .eh-stamp {
+    color: var(--eh-status-warning-text);
+}
+
 /* Star rating input. A star is filled when its own radio or a later one is
    checked, so the stars up to the chosen rating light up without JavaScript. */
 .eh-rating-input {

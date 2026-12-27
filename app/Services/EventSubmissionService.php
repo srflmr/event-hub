@@ -62,7 +62,13 @@ class EventSubmissionService
         return $this->withLock($event, function (Event $event) use ($actor, $data): string {
             Gate::forUser($actor)->authorize('update', $event);
 
+            // The form was opened before the approval. From then on the waitlist is set in Ringkasan.
+            if ($event->approved_at !== null) {
+                unset($data['waitlist_status']);
+            }
+
             if ($actor->role === 'admin') {
+                $this->recheckRegistrations($event, $data);
                 $this->events->update($actor, $event, $data);
                 $this->overtake($actor, $event, array_keys($event->getChanges()));
 
@@ -349,13 +355,31 @@ class EventSubmissionService
      */
     private function validate(Event $event, array $data, bool $closesChanged): void
     {
-        $rules = Arr::except(EventRequest::rulesFor($event, $closesChanged), ['poster', 'remove_poster']);
+        $rules = Arr::except(EventRequest::rulesFor($event, $closesChanged), ['poster', 'remove_poster', 'waitlist']);
         $values = [...Arr::only($event->getRawOriginal(), array_keys($rules)), ...$data];
         $validator = Validator::make($values, $rules, EventRequest::messagesFor($event), (new EventRequest)->attributes());
 
         if ($validator->fails()) {
             $this->fail('Pengajuan ini belum bisa disetujui. '.implode(' ', $validator->errors()->all()));
         }
+    }
+
+    /**
+     * Check the rules that depend on the registrations again. The form was checked
+     * before the event was locked, and someone may have registered since.
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws ValidationException
+     */
+    private function recheckRegistrations(Event $event, array $data): void
+    {
+        Validator::make(
+            $data,
+            Arr::only(EventRequest::rulesFor($event, closesChanged: false), ['quota', 'audience']),
+            EventRequest::messagesFor($event),
+            (new EventRequest)->attributes(),
+        )->validate();
     }
 
     /**

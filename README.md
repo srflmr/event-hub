@@ -69,6 +69,8 @@ The demo data has one event in progress, Workshop Docker untuk Pemula by Himpuna
 
 Four submissions wait for Admin Kemahasiswaan on the Pengajuan kegiatan page: a new event, two changes to Kelas Git untuk Pemula and a cancellation. Pentas Seni Mahasiswa by Badan Eksekutif Mahasiswa was rejected and can be submitted again.
 
+Workshop Laravel untuk Pemula by Himpunan Mahasiswa Informatika is full and has an open waitlist with Nadia Putri in it. When Budi Santoso, Siti Rahma or Agus Wijaya cancels, she gets the seat.
+
 These accounts are for local demos only. Never create them on a server that others can reach.
 
 ## Testing

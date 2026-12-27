@@ -105,7 +105,7 @@ it('falls back to Terdaftar for an unknown tab', function (string|array $tab) {
         ->assertOk()
         ->assertViewHas('tab', 'terdaftar');
 })->with([
-    'unknown value' => ['antrean'],
+    'unknown value' => ['dibatalkan'],
     'array' => [['riwayat']],
 ]);
 
@@ -115,13 +115,35 @@ it('hides waitlisted rows and the registrations of others', function (string $ta
     myEvent(User::factory()->student()->create(), 'Not mine', $startsAt);
 
     $response = $this->actingAs($this->user)->get(route('my-events.index', ['tab' => $tab]))
-        ->assertViewHas('counts', ['terdaftar' => 0, 'riwayat' => 0, $tab => 1]);
+        ->assertViewHas('counts', ['terdaftar' => 0, 'antrean' => $tab === 'terdaftar' ? 1 : 0, 'riwayat' => 0, $tab => 1]);
 
     expect(array_keys(myEventRows($response)))->toBe(['Mine']);
 })->with([
     'Terdaftar' => ['terdaftar', '2026-12-16 13:00:00'],
     'Riwayat' => ['riwayat', '2026-12-01 13:00:00'],
 ]);
+
+it('shows the open waitlists with the place of the participant in the Antrean tab', function () {
+    $first = myEvent(User::factory()->student()->create(), 'Full', '2026-12-16 13:00:00', [], ['status' => 'waitlisted']);
+    Registration::factory()->for($first->event)->for($this->user)->create(['status' => 'waitlisted']);
+    myEvent($this->user, 'Sooner', '2026-12-10 13:00:00', [], ['status' => 'waitlisted']);
+    myEvent($this->user, 'Registered', '2026-12-16 13:00:00');
+    myEvent($this->user, 'Cancelled', '2026-12-17 13:00:00', ['cancelled_at' => '2026-12-05 10:00:00'], ['status' => 'waitlisted']);
+    myEvent($this->user, 'Registration closed', '2026-12-07 08:00:00', [], ['status' => 'waitlisted']);
+
+    $response = $this->actingAs($this->user)->get(route('my-events.index', ['tab' => 'antrean']))->assertSee('Antrean (2)');
+
+    expect(myEventRows($response))->toBe([
+        'Sooner' => ['Waktu' => '10 Des 2026 13.00 WIB', 'Status' => 'Antrean nomor 1', 'Kehadiran' => '–'],
+        'Full' => ['Waktu' => '16 Des 2026 13.00 WIB', 'Status' => 'Antrean nomor 2', 'Kehadiran' => '–'],
+    ]);
+});
+
+it('explains an empty Antrean tab', function () {
+    $this->actingAs($this->user)->get(route('my-events.index', ['tab' => 'antrean']))
+        ->assertSee('Belum ada antrean')
+        ->assertSee('Kegiatan yang antreannya Anda ikuti akan tampil di sini.');
+});
 
 it('shows the counts of both tabs and marks the current one', function (string $tab, string $active) {
     myEvent($this->user, 'Upcoming', '2026-12-16 13:00:00');

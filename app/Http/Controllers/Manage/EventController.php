@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
 
@@ -102,7 +103,7 @@ class EventController extends Controller
         Gate::authorize('create', Event::class);
 
         return view('manage.events.form', [
-            'event' => new Event(['format' => 'offline', 'audience' => 'public', 'review_period_days' => 7]),
+            'event' => new Event(['format' => 'offline', 'audience' => 'public', 'review_period_days' => 7, 'waitlist_status' => 'off']),
             'owner' => $this->organizerFor($request),
             'minQuota' => 1,
             'audiences' => array_keys(Event::AUDIENCES),
@@ -215,7 +216,7 @@ class EventController extends Controller
                 Storage::disk('public')->delete($newPoster);
             }
 
-            if ($e instanceof AuthorizationException) {
+            if ($e instanceof AuthorizationException || $e instanceof ValidationException) {
                 throw $e;
             }
 
