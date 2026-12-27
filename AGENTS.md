@@ -69,6 +69,10 @@ features over new packages.
   for borders, radii, outlines and media queries.
 - **Business rules for registration and the waitlist** live in one service
   class used by both the web and API controllers.
+- **Audit log:** record every action of an admin or organizer that changes data
+  with `AuditLogService`, inside the transaction of the action. Action names are
+  `<subject>.<verb in the past tense>`, such as `event.cancelled`. Never log
+  passwords, attendance codes, review text or who wrote a review.
 - **Blade:** escape output with `{{ }}`. Use `{!! !!}` only for trusted HTML.
 - **Language:** the user interface is in Indonesian. Code, comments, commit
   messages and repository documentation are in English. Comments are in
