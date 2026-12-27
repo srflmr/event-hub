@@ -12,10 +12,10 @@
             <label for="registrant-search" class="visually-hidden">Cari nama, NIM, atau email</label>
             <input id="registrant-search" class="form-control @error('search') is-invalid @enderror" type="search" name="search"
                 maxlength="100" placeholder="Nama, NIM, atau email" value="{{ old('search', $filters['search'] ?? '') }}">
-            <button type="submit" class="btn btn-primary">Terapkan</button>
+            <button type="submit" class="btn btn-primary">Cari</button>
         </form>
         @if ($registrations->isNotEmpty())
-            <p class="small text-body-secondary mb-0">Menampilkan {{ $registrations->firstItem() }}–{{ $registrations->lastItem() }} dari {{ $registrations->total() }} pendaftar</p>
+            <p class="small text-body-secondary mb-0">Menampilkan {{ $registrations->firstItem() }}–{{ $registrations->lastItem() }} dari {{ $registrations->total() }} {{ $event->waitlisted_count > 0 ? 'pendaftar dan antrean' : 'pendaftar' }}</p>
         @endif
     </div>
     {{-- Outside the flex row, so d-block replaces the sibling rule that normally shows it --}}
@@ -61,9 +61,19 @@
                                 <div class="small fw-normal text-body-secondary"><x-email-address :address="$user->email" /></div>
                             </td>
                             <td data-label="NIM atau jenis" class="eh-col-fit">{{ $user->participant_type === 'student' ? $user->nim : $user->participant_type_label }}</td>
-                            <td data-label="Status" class="eh-col-fit"><x-status-label tone="success">Terdaftar</x-status-label></td>
+                            <td data-label="Status" class="eh-col-fit">
+                                @if ($registration->status === 'waitlisted')
+                                    <x-status-label tone="warning">Antrean nomor {{ $registration->waitlist_number }}</x-status-label>
+                                @else
+                                    <x-status-label tone="success">Terdaftar</x-status-label>
+                                @endif
+                            </td>
                             <td data-label="Terdaftar pada" class="eh-col-fit">
-                                <time datetime="{{ $registration->created_at->toAtomString() }}"><span class="eh-date">{{ \App\Support\IndonesianDate::short($registration->created_at) }}</span> <span class="eh-time">{{ \App\Support\IndonesianDate::time($registration->created_at) }}</span></time>
+                                @if ($registration->status === 'waitlisted')
+                                    –
+                                @else
+                                    <time datetime="{{ $registration->created_at->toAtomString() }}"><span class="eh-date">{{ \App\Support\IndonesianDate::short($registration->created_at) }}</span> <span class="eh-time">{{ \App\Support\IndonesianDate::time($registration->created_at) }}</span></time>
+                                @endif
                             </td>
                         </tr>
                     @endforeach

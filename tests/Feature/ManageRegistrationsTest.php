@@ -78,16 +78,29 @@ it('redirects guests to the login page', function () {
     $this->get(route('manage.events.registrations', $this->event))->assertRedirect(route('login'));
 });
 
-it('lists only registered participants of this event', function () {
-    registrant($this->event, 'Budi Santoso');
-    registrant($this->event, 'Siti Rahma', [], ['status' => 'waitlisted']);
-    registrant(Event::factory()->for($this->organizer, 'organizer')->create(), 'Agus Wijaya');
+it('lists the registered participants of this event, then its waitlist with the place of each', function () {
+    registrant($this->event, 'Siti Rahma', [], ['status' => 'waitlisted', 'created_at' => '2026-12-01 09:00:00']);
+    registrant($this->event, 'Dewi Lestari', [], ['status' => 'waitlisted', 'created_at' => '2026-12-01 10:00:00']);
+    registrant($this->event, 'Budi Santoso', [], ['created_at' => '2026-12-02 09:00:00']);
+    $other = Event::factory()->for($this->organizer, 'organizer')->create();
+    registrant($other, 'Agus Wijaya', [], ['status' => 'waitlisted']);
 
-    $this->actingAs($this->organizer)
+    $response = $this->actingAs($this->organizer)
         ->get(route('manage.events.registrations', $this->event))
-        ->assertSee('Budi Santoso')
-        ->assertDontSee('Siti Rahma')
+        ->assertSee('Menampilkan 1–3 dari 3 pendaftar dan antrean')
         ->assertDontSee('Agus Wijaya');
+    $rows = registrantRows($response);
+
+    expect($rows)->toHaveCount(3)
+        ->and($rows[0][1])->toStartWith('Budi Santoso')
+        ->and($rows[1][1])->toStartWith('Siti Rahma')
+        ->and(array_slice($rows[1], 3))->toBe(['Antrean nomor 1', '–'])
+        ->and($rows[2][1])->toStartWith('Dewi Lestari')
+        ->and($rows[2][3])->toBe('Antrean nomor 2');
+
+    // The place does not change when a search leaves out the people before.
+    $search = $this->get(route('manage.events.registrations', [$this->event, 'search' => 'Dewi']));
+    expect(registrantRows($search)[0][3])->toBe('Antrean nomor 2');
 });
 
 it('searches by name, email and NIM', function (string $search) {
@@ -109,9 +122,8 @@ it('searches by name, email and NIM', function (string $search) {
     'NIM' => ['2310511'],
 ]);
 
-it('does not find registrants of another event or waitlisted ones', function () {
+it('does not find registrants of another event', function () {
     registrant($this->event, 'Budi Santoso', ['email' => 'budi@example.com']);
-    registrant($this->event, 'Agus Antre', [], ['status' => 'waitlisted']);
     registrant(Event::factory()->for($this->organizer, 'organizer')->create(), 'Agus Wijaya');
 
     $this->actingAs($this->organizer)
@@ -120,7 +132,6 @@ it('does not find registrants of another event or waitlisted ones', function () 
         ->assertSee('Coba kata kunci lain.')
         ->assertSee('<a class="btn btn-outline-primary" href="'.route('manage.events.registrations', $this->event).'">Hapus filter</a>', false)
         ->assertDontSee('Menampilkan')
-        ->assertDontSee('Agus Antre')
         ->assertDontSee('Agus Wijaya');
 });
 

@@ -72,6 +72,19 @@ class Registration extends Model
     }
 
     /**
+     * Add waitlist_number, the place in the waitlist of a waitlisted registration, in one query.
+     */
+    public function scopeWithWaitlistNumber(Builder $query): void
+    {
+        $query->addSelect(['waitlist_number' => self::query()
+            ->from('registrations', 'earlier')
+            ->selectRaw('count(*)')
+            ->whereColumn('earlier.event_id', 'registrations.event_id')
+            ->where('earlier.status', 'waitlisted')
+            ->whereColumn('earlier.id', '<=', 'registrations.id')]);
+    }
+
+    /**
      * Keep only the waitlist, first come first served. Rows are added under the
      * event lock, so their ids follow the order in which people joined.
      */

@@ -8,6 +8,8 @@
     <nav class="eh-tabs mb-4" aria-label="Bagian Kegiatan saya">
         <a @class(['active' => $tab === 'terdaftar']) @if ($tab === 'terdaftar') aria-current="page" @endif
             href="{{ route('my-events.index') }}">Terdaftar ({{ $counts['terdaftar'] }})</a>
+        <a @class(['active' => $tab === 'antrean']) @if ($tab === 'antrean') aria-current="page" @endif
+            href="{{ route('my-events.index', ['tab' => 'antrean']) }}">Antrean ({{ $counts['antrean'] }})</a>
         <a @class(['active' => $tab === 'riwayat']) @if ($tab === 'riwayat') aria-current="page" @endif
             href="{{ route('my-events.index', ['tab' => 'riwayat']) }}">Riwayat ({{ $counts['riwayat'] }})</a>
     </nav>
@@ -19,6 +21,9 @@
                 @if ($tab === 'riwayat')
                     <h2 class="h5 mt-3 mb-2">Belum ada riwayat</h2>
                     <p class="text-body-secondary mb-0">Kegiatan yang sudah selesai atau dibatalkan akan tampil di sini.</p>
+                @elseif ($tab === 'antrean')
+                    <h2 class="h5 mt-3 mb-2">Belum ada antrean</h2>
+                    <p class="text-body-secondary mb-0">Kegiatan yang antreannya Anda ikuti akan tampil di sini.</p>
                 @else
                     <h2 class="h5 mt-3 mb-2">Belum ada pendaftaran</h2>
                     <p class="text-body-secondary mb-3">Kegiatan yang Anda daftar akan tampil di sini.</p>
@@ -29,7 +34,7 @@
     @else
         <div class="eh-table-card">
             <table class="table eh-table">
-                <caption class="visually-hidden">{{ $tab === 'riwayat' ? 'Riwayat kegiatan' : 'Kegiatan yang Anda daftar' }}</caption>
+                <caption class="visually-hidden">{{ ['terdaftar' => 'Kegiatan yang Anda daftar', 'antrean' => 'Antrean Anda', 'riwayat' => 'Riwayat kegiatan'][$tab] }}</caption>
                 <thead>
                     <tr>
                         <th scope="col">Kegiatan</th>
@@ -58,6 +63,8 @@
                             <td data-label="Status" class="eh-col-fit">
                                 @if ($cancelled)
                                     <x-status-label tone="warning">Kegiatan dibatalkan</x-status-label>
+                                @elseif ($tab === 'antrean')
+                                    <x-status-label tone="warning">Antrean nomor {{ $registration->waitlist_number }}</x-status-label>
                                 @else
                                     <x-status-label tone="success">Terdaftar</x-status-label>
                                 @endif
@@ -67,7 +74,7 @@
                                     –
                                 @elseif ($registration->attended_at !== null)
                                     <x-status-label tone="success">Hadir</x-status-label>
-                                @elseif ($tab === 'terdaftar')
+                                @elseif ($tab !== 'riwayat')
                                     –
                                 @else
                                     <x-status-label tone="neutral">Belum tercatat</x-status-label>
