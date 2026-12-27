@@ -23,7 +23,7 @@ class EventFactory extends Factory
         $format = fake()->randomElement(['offline', 'online', 'hybrid']);
 
         return [
-            'user_id' => User::factory()->organizer(),
+            'organizer_id' => User::factory()->organizer(),
             'title' => fake()->randomElement(['Seminar', 'Workshop', 'Pelatihan', 'Lomba']).' '.fake()->words(3, true),
             'description' => fake()->paragraph(),
             'category' => fake()->randomElement(['seminar', 'workshop', 'competition', 'other']),

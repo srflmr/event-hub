@@ -43,7 +43,7 @@ it('allows mass assignment only for the allowlisted columns', function (string $
 it('blocks mass assignment of system columns', function (string $model, string $column) {
     expect((new $model)->isFillable($column))->toBeFalse();
 })->with([
-    'event user_id' => [Event::class, 'user_id'],
+    'event organizer_id' => [Event::class, 'organizer_id'],
     'event attendance_code' => [Event::class, 'attendance_code'],
     'event cancelled_at' => [Event::class, 'cancelled_at'],
     'registration status' => [Registration::class, 'status'],

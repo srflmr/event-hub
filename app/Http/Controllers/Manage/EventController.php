@@ -47,7 +47,7 @@ class EventController extends Controller
 
         $filters = $request->validate($rules, [], $attributes);
 
-        $eventIds = Event::query()->select('id')->when(! $all, fn ($query) => $query->where('user_id', $user->id));
+        $eventIds = Event::query()->select('id')->when(! $all, fn ($query) => $query->where('organizer_id', $user->id));
         $averageRating = Review::whereHas('registration', fn ($query) => $query->whereIn('event_id', $eventIds))->avg('rating');
 
         $summary = [
@@ -65,11 +65,11 @@ class EventController extends Controller
         $now = now();
 
         $events = Event::query()
-            ->when(! $all, fn ($query) => $query->where('user_id', $user->id))
+            ->when(! $all, fn ($query) => $query->where('organizer_id', $user->id))
             ->when($all, fn ($query) => $query->with('organizer:id,name'))
             ->withSummary()
             ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where('title', 'like', "%{$search}%"))
-            ->when($filters['organizer'] ?? null, fn ($query, string $organizer) => $query->where('user_id', $organizer))
+            ->when($filters['organizer'] ?? null, fn ($query, string $organizer) => $query->where('organizer_id', $organizer))
             ->when($filters['category'] ?? null, fn ($query, string $category) => $query->where('category', $category))
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->status($status))
             // Events that have not ended come first, soonest first; ended events follow, newest first.
@@ -114,7 +114,7 @@ class EventController extends Controller
 
         try {
             $event = new Event([...$request->eventData(), 'poster' => $path]);
-            $event->user_id = $request->user()->id;
+            $event->organizer_id = $request->user()->id;
             $event->save();
         } catch (Throwable $e) {
             // Keep storage and database in step: a failed save leaves no orphan poster.

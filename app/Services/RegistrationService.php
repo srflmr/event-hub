@@ -80,7 +80,7 @@ class RegistrationService
 
         // Sent after the commit, so a rolled back registration notifies nobody.
         $user->notify(new RegistrationConfirmed($registration->event));
-        User::findOrFail($registration->event->user_id)
+        User::findOrFail($registration->event->organizer_id)
             ->notify(new RegistrationReceived($registration->event, $user));
 
         return $registration;

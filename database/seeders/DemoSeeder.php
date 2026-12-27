@@ -375,7 +375,7 @@ class DemoSeeder extends Seeder
         $createdAt = $startsAt->copy()->subDays(30)->min(now());
 
         return Event::factory()->create([
-            'user_id' => $organizer->id,
+            'organizer_id' => $organizer->id,
             'location' => null,
             'online_url' => null,
             'requirements' => null,

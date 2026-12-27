@@ -39,7 +39,7 @@ class HomeController extends Controller
 
         $query = Event::query()
             ->select([
-                'id', 'user_id', 'title', 'category', 'poster', 'format', 'location',
+                'id', 'organizer_id', 'title', 'category', 'poster', 'format', 'location',
                 'starts_at', 'ends_at', 'registration_closes_at', 'quota', 'cancelled_at',
             ])
             ->with('organizer:id,name')
