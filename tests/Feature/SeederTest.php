@@ -23,8 +23,8 @@ it('seeds the expected accounts, faculties and events', function () {
         ->and(Faculty::count())->toBe(4)
         ->and(StudyProgram::count())->toBe(9);
 
-    $fullEvents = Event::withCount('registrations')->get()
-        ->filter(fn (Event $event) => $event->registrations_count === $event->quota);
+    $fullEvents = Event::withSummary()->get()
+        ->filter(fn (Event $event) => $event->registered_count === $event->quota);
 
     expect($fullEvents)->toHaveCount(1);
 });
@@ -147,6 +147,20 @@ it('seeds an open event that conflicts with a registration of Budi', function ()
         ->and($event->registrations()->count())->toBe(0)
         ->and($service->conflictsFor($budi, $event)->pluck('title')->all())->toBe(['Seminar Karier: Siap Kerja di Era Digital'])
         ->and($service->actionFor($budi, $event)['state'])->toBe('conflict');
+});
+
+it('seeds a full event whose waitlist gives Nadia the seat of Budi', function () {
+    Notification::fake();
+    $budi = User::where('email', 'budi.santoso@student.dummyuniversity.ac.id')->firstOrFail();
+    $nadia = User::where('email', 'nadia.putri@student.dummyuniversity.ac.id')->firstOrFail();
+    $event = Event::where('title', 'Workshop Laravel untuk Pemula')->firstOrFail();
+    $service = app(RegistrationService::class);
+
+    expect($service->actionFor($nadia, $event))->state->toBe('waitlisted')->waitlistNumber->toBe(1);
+
+    $service->cancel($budi, $event);
+
+    expect($service->actionFor($nadia, $event)['state'])->toBe('registered');
 });
 
 it('seeds every attendance state in the Riwayat of Budi', function () {

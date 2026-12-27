@@ -176,8 +176,17 @@ class DemoSeeder extends Seeder
             'quota' => 3,
             'audience' => 'students',
             'requirements' => 'Membawa laptop dengan PHP dan Composer terpasang.',
+            'waitlist_status' => 'open',
         ]);
         $this->register($laravelWorkshop, [$budi, $siti, $agus]);
+
+        // The workshop is full. Nadia gets a seat when someone cancels.
+        $joinedAt = $this->between(Carbon::parse($laravelWorkshop->registrations()->max('created_at')), now());
+        Registration::factory()->for($laravelWorkshop)->for($nadia)->create([
+            'status' => 'waitlisted',
+            'created_at' => $joinedAt,
+            'updated_at' => $joinedAt,
+        ]);
 
         $photoContest = $this->event($bem, 14, 8, 8, [
             'title' => 'Lomba Fotografi Kampus',

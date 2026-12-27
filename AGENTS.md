@@ -69,12 +69,15 @@ features over new packages.
   (16px up to 1440px wide, rising to 18px at 1920px and wider). Use `px` only
   for borders, radii, outlines and media queries.
 - **Business rules for registration and the waitlist** live in one service
-  class used by both the web and API controllers.
+  class used by both the web and API controllers, `RegistrationService`. It also
+  sets the waitlist of an approved event, which needs no submission. Give a free
+  seat with `fillSeats()` while the event is locked.
 - **Event submissions:** organizers and team members submit new events, and
   changes, cancellations and deletions of published events, through
   `EventSubmissionService`. Admins apply them directly. `EventService` applies a
   change, whoever made it. Never change the form fields, approval or
-  cancellation of an event outside these two classes.
+  cancellation of an event outside these two classes. The waitlist setting is
+  the exception above.
 - **Audit log:** record every action of an admin or organizer that changes data
   with `AuditLogService`, inside the transaction of the action. Action names are
   `<subject>.<verb in the past tense>`, such as `event.cancelled`. Never log
