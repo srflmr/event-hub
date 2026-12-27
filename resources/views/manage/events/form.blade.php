@@ -180,14 +180,24 @@
                         <div class="card-body p-4">
                             <h2 id="section-audience" class="h5 mb-3">Peserta</h2>
 
-                            <x-form.group class="eh-field-narrow">
-                                <x-form.label for="quota">Kuota <span aria-hidden="true">*</span></x-form.label>
-                                <x-form.input name="quota" type="number" :value="$event->quota" :min="$minQuota" max="1000" required
-                                    :aria-describedby="$isEdit ? 'quota-help' : null" />
-                                @if ($isEdit)
-                                    <div id="quota-help" class="form-text">Tidak boleh kurang dari jumlah pendaftar ({{ $minQuota }}).</div>
+                            <x-form.group class="d-flex flex-wrap flex-sm-nowrap column-gap-4 row-gap-2">
+                                <div class="eh-field-narrow w-100">
+                                    <x-form.label for="quota">Kuota <span aria-hidden="true">*</span></x-form.label>
+                                    <x-form.input name="quota" type="number" :value="$event->quota" :min="$minQuota" max="1000" required
+                                        :aria-describedby="$isEdit ? 'quota-help' : null" />
+                                    @if ($isEdit)
+                                        <div id="quota-help" class="form-text">Tidak boleh kurang dari jumlah pendaftar ({{ $minQuota }}).</div>
+                                    @endif
+                                    <x-form.error name="quota" />
+                                </div>
+                                {{-- An approved event sets its waitlist in Ringkasan --}}
+                                @if ($event->approved_at === null)
+                                    <div class="form-check mb-0 mt-sm-4 pt-sm-3">
+                                        <input type="checkbox" id="waitlist" name="waitlist" value="1" class="form-check-input"
+                                            @checked(session()->hasOldInput() ? old('waitlist') : $event->waitlist_status === 'open')>
+                                        <label class="form-check-label" for="waitlist">Aktifkan antrean saat kuota penuh</label>
+                                    </div>
                                 @endif
-                                <x-form.error name="quota" />
                             </x-form.group>
 
                             <fieldset class="mb-0" @if (count($audiences) < count(\App\Models\Event::AUDIENCES)) aria-describedby="audience-help" @endif>
@@ -281,6 +291,9 @@
                         <div class="card-body p-4">
                             <p class="small text-body-secondary mb-3">
                                 {{ $submitNote }}
+                                @if ($event->approved_at !== null)
+                                    Antrean diatur di tab Ringkasan.
+                                @endif
                             </p>
                             <div class="d-grid gap-2">
                                 <button type="submit" class="btn btn-primary">{{ $submitLabel }}</button>

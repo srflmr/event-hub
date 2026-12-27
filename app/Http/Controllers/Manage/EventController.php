@@ -103,7 +103,7 @@ class EventController extends Controller
         Gate::authorize('create', Event::class);
 
         return view('manage.events.form', [
-            'event' => new Event(['format' => 'offline', 'audience' => 'public', 'review_period_days' => 7]),
+            'event' => new Event(['format' => 'offline', 'audience' => 'public', 'review_period_days' => 7, 'waitlist_status' => 'off']),
             'owner' => $this->organizerFor($request),
             'minQuota' => 1,
             'audiences' => array_keys(Event::AUDIENCES),

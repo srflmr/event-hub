@@ -9,19 +9,24 @@ use App\Models\User;
 use App\Notifications\RegistrationConfirmed;
 use App\Notifications\RegistrationReceived;
 use App\Notifications\SeatReceived;
+use App\Notifications\WaitlistEmptied;
 use App\Support\IndonesianList;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The business rules for event registration, shared by the web and API controllers.
  */
 class RegistrationService
 {
+    public function __construct(private readonly AuditLogService $audit) {}
+
     /**
      * Register the user for the event, then tell the participant, the organizer and its team.
      *
@@ -99,6 +104,80 @@ class RegistrationService
                 throw new RegistrationRefused('not_waitlisted', 'Anda tidak berada di antrean kegiatan ini.');
             }
         });
+    }
+
+    /**
+     * Let participants join the waitlist. People who are still in it keep their place.
+     */
+    public function openWaitlist(User $actor, Event $event): void
+    {
+        DB::transaction(function () use ($actor, $event): void {
+            $event = $this->lockForManaging($actor, $event);
+            $this->setWaitlistStatus($actor, $event, 'open');
+        });
+    }
+
+    /**
+     * Stop participants from joining the waitlist.
+     *
+     * @param  string|null  $people  what happens to the people in it: keep or remove. Required when there are any.
+     * @return string the new status: closed when people stay in the waitlist, off when nobody is in it
+     *
+     * @throws ValidationException
+     */
+    public function stopWaitlist(User $actor, Event $event, ?string $people): string
+    {
+        return DB::transaction(function () use ($actor, $event, $people): string {
+            $event = $this->lockForManaging($actor, $event);
+            $occupied = $event->registrations()->where('status', 'waitlisted')->exists();
+
+            if ($occupied && $people === null) {
+                throw ValidationException::withMessages(['people' => 'Antrean sudah berisi peserta. Pilih tutup atau kosongkan antrean.']);
+            }
+
+            $status = $occupied && $people === 'keep' ? 'closed' : 'off';
+            $this->setWaitlistStatus($actor, $event, $status);
+
+            if ($occupied && $people === 'remove') {
+                $this->emptyWaitlist($event, deadlinePassed: false);
+            }
+
+            return $status;
+        });
+    }
+
+    /**
+     * Empty the waitlists of events whose registration has closed and tell the people in them.
+     *
+     * A cancelled event is left out, because its cancellation already told them.
+     *
+     * @return int the number of events
+     */
+    public function emptyExpiredWaitlists(): int
+    {
+        $emptied = 0;
+
+        $events = Event::query()
+            ->whereNull('cancelled_at')
+            ->where('registration_closes_at', '<=', now())
+            ->whereHas('registrations', fn (Builder $query) => $query->where('status', 'waitlisted'))
+            ->get();
+
+        foreach ($events as $event) {
+            DB::transaction(function () use ($event, &$emptied): void {
+                $event = Event::whereKey($event->id)->lockForUpdate()->firstOrFail();
+
+                // The deadline may have been moved, or the event cancelled, before this lock.
+                if ($event->registrationOpen() || $event->cancelled_at !== null) {
+                    return;
+                }
+
+                $this->emptyWaitlist($event, deadlinePassed: true);
+                $emptied++;
+            });
+        }
+
+        return $emptied;
     }
 
     /**
@@ -310,6 +389,37 @@ class RegistrationService
     private function eventCancelled(): RegistrationRefused
     {
         return new RegistrationRefused('cancelled', 'Kegiatan ini dibatalkan oleh penyelenggara.');
+    }
+
+    /**
+     * Get a fresh event that nobody else can change, if the actor may set its waitlist.
+     */
+    private function lockForManaging(User $actor, Event $event): Event
+    {
+        $event = Event::whereKey($event->id)->lockForUpdate()->firstOrFail();
+        Gate::forUser($actor)->authorize('manageWaitlist', $event);
+
+        return $event;
+    }
+
+    private function setWaitlistStatus(User $actor, Event $event, string $status): void
+    {
+        $event->update(['waitlist_status' => $status]);
+        $this->audit->recordChanges($actor, 'event.updated', $event);
+    }
+
+    /**
+     * Take everyone out of the waitlist of a locked event and tell them.
+     */
+    private function emptyWaitlist(Event $event, bool $deadlinePassed): void
+    {
+        $waitlisted = $event->registrations()->where('status', 'waitlisted');
+        $userIds = $waitlisted->pluck('user_id');
+        $waitlisted->delete();
+
+        $this->afterCommit(fn () => User::query()
+            ->whereKey($userIds)
+            ->chunkById(200, fn ($users) => Notification::send($users, new WaitlistEmptied($event, $deadlinePassed))));
     }
 
     /**

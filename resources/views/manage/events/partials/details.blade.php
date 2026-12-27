@@ -71,7 +71,11 @@
         </div>
     </div>
 
-    <div class="col-lg-4">
+    <div class="col-lg-4 d-flex flex-column gap-4">
+        @if ($event->approved_at === null || $event->status === 'upcoming')
+            @include('manage.events.partials.waitlist')
+        @endif
+
         <section class="card" aria-labelledby="event-poster-title">
             <div class="card-body p-4">
                 <h2 id="event-poster-title" class="h5 mb-3">Poster</h2>

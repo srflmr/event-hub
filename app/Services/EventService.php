@@ -71,7 +71,8 @@ class EventService
                 $this->afterCommit(fn () => $this->tellRegistrants($event, cancelled: false));
             }
 
-            if ($event->wasChanged('quota')) {
+            // A later deadline opens registration again for people who still wait.
+            if ($event->wasChanged(['quota', 'registration_closes_at'])) {
                 $this->registrations->fillSeats($event);
             }
         });

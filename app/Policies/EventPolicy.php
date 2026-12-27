@@ -102,6 +102,17 @@ class EventPolicy
     }
 
     /**
+     * The managers of an event set the waitlist of an approved event until it
+     * starts. Before the approval the waitlist is part of the event form.
+     */
+    public function manageWaitlist(User $user, Event $event): bool
+    {
+        return $user->managesEvent($event)
+            && $event->approved_at !== null
+            && $event->status === 'upcoming';
+    }
+
+    /**
      * The managers of an event open and manage attendance for an event.
      */
     public function manageAttendance(User $user, Event $event): bool
