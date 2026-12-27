@@ -30,24 +30,31 @@ function mailEvent(array $attributes = []): Event
 }
 
 it('renders the confirmation email', function () {
+    $this->travelTo('2026-12-06 10:00:00');
     $event = mailEvent();
     $mail = new RegistrationConfirmedMail(User::factory()->make(), $event);
 
-    $mail->assertHasSubject('Pendaftaran berhasil: Seminar Karier');
+    $mail->assertHasSubject('Anda terdaftar: Seminar Karier');
     $mail->assertSeeInOrderInHtml([
         'Halo!',
-        'Pendaftaran Anda berhasil untuk kegiatan berikut.',
+        'Anda terdaftar di kegiatan berikut.',
         'Seminar Karier</strong>',
         'Rabu, 16 Desember 2026 13.00–16.00 WIB',
         'Auditorium Utama',
         'Lihat kegiatan',
-        'Pendaftaran bisa dibatalkan sampai kegiatan dimulai lewat halaman Kegiatan saya.',
+        'Pendaftaran bisa dibatalkan di halaman detail kegiatan sampai Rabu, 16 Desember 2026 12.00 WIB.',
         'Salam,',
         'Event Hub',
         'Jika tombol "Lihat kegiatan" tidak berfungsi',
         route('events.show', $event).'</a>',
     ], false);
     $mail->assertDontSeeInHtml('Tautan kegiatan ada di halaman detail kegiatan.');
+});
+
+it('leaves out the cancellation deadline once it has passed', function () {
+    $this->travelTo('2026-12-16 12:01:00');
+
+    (new RegistrationConfirmedMail(User::factory()->make(), mailEvent()))->assertDontSeeInHtml('Pendaftaran bisa dibatalkan');
 });
 
 it('uses the same layout as the notification emails', function () {
@@ -150,9 +157,9 @@ it('delivers both emails and both in-app messages after the transaction', functi
 
     expect($levels)->toBe(array_fill(0, 4, $outside))
         ->and($sent)->toBe([
-            [$user->email, 'Pendaftaran berhasil: Seminar Karier'],
+            [$user->email, 'Anda terdaftar: Seminar Karier'],
             [$event->organizer->email, 'Pendaftar baru: Seminar Karier'],
         ])
-        ->and($user->notifications()->sole()->data)->toBe(['event_id' => $event->id, 'message' => 'Pendaftaran berhasil: Seminar Karier'])
+        ->and($user->notifications()->sole()->data)->toBe(['event_id' => $event->id, 'message' => 'Anda terdaftar: Seminar Karier'])
         ->and($event->organizer->notifications()->sole()->data)->toBe(['event_id' => $event->id, 'message' => 'Pendaftar baru: Seminar Karier']);
 });

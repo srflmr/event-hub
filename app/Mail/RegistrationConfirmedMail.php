@@ -26,7 +26,7 @@ class RegistrationConfirmedMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Pendaftaran berhasil: {$this->event->title}",
+            subject: "Anda terdaftar: {$this->event->title}",
         );
     }
 

@@ -190,6 +190,7 @@ it('explains why a change cannot be approved and applies nothing', function (Clo
     Notification::assertNothingSent();
 })->with([
     'quota below registrations' => [fn () => ['quota' => ['old' => 40, 'new' => 1]], 'Pengajuan ini belum bisa disetujui. Kuota tidak boleh kurang dari jumlah pendaftar (2).'],
+    'narrower audience after registrations' => [fn () => ['audience' => ['old' => 'public', 'new' => 'students']], 'Pengajuan ini belum bisa disetujui. Terbuka untuk hanya bisa diperluas, karena sudah ada pendaftar atau antrean.'],
     'start already over' => [fn () => ['starts_at' => ['old' => '2026-12-16 13:00:00', 'new' => '2026-11-30 13:00:00'], 'registration_closes_at' => ['old' => '2026-12-15 23:59:00', 'new' => '2026-11-30 12:00:00']], 'Pengajuan ini belum bisa disetujui. Waktu mulai harus setelah saat ini. Batas pendaftaran harus setelah saat ini.'],
     'value changed since' => [fn () => ['quota' => ['old' => 30, 'new' => 60]], 'Isian ini sudah berubah sejak diajukan: Kuota.'],
 ]);

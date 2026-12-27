@@ -22,7 +22,7 @@ class RegistrationController extends Controller
         Gate::authorize('create', Registration::class);
 
         try {
-            $this->service->register($request->user(), $event);
+            $this->service->register($request->user(), $event, $request->boolean('confirm_conflict'));
         } catch (RegistrationRefused $e) {
             return back()->with('error', $e->getMessage());
         }

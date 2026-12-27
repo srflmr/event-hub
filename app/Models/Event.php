@@ -52,6 +52,16 @@ class Event extends Model
     public const ATTENDANCE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
     /**
+     * The choices of "Terbuka untuk" with their labels, from everyone to one group.
+     */
+    public const AUDIENCES = [
+        'public' => 'Umum',
+        'campus' => 'Warga kampus',
+        'staff' => 'Dosen/Staf',
+        'students' => 'Mahasiswa',
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -286,11 +296,36 @@ class Event extends Model
     protected function audienceLabel(): Attribute
     {
         return Attribute::make(
-            get: fn (): ?string => match ($this->audience) {
-                'public' => 'Umum',
-                'campus' => 'Warga kampus',
-                'students' => 'Mahasiswa saja',
-                default => null,
+            get: fn (): ?string => self::AUDIENCES[$this->audience] ?? null,
+        );
+    }
+
+    /**
+     * Get the audiences an event with registrations may still get: its own and every wider one.
+     * A narrower one would shut out people who already registered or joined the waitlist.
+     *
+     * @return list<string>
+     */
+    public function widerAudiences(): array
+    {
+        return match ($this->audience) {
+            'public' => ['public'],
+            'campus' => ['public', 'campus'],
+            default => ['public', 'campus', $this->audience],
+        };
+    }
+
+    /**
+     * Get the message for participants who may not register.
+     */
+    protected function audienceRefusal(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => match ($this->audience) {
+                'campus' => 'Kegiatan ini khusus warga kampus.',
+                'staff' => 'Kegiatan ini khusus dosen dan staf.',
+                'students' => 'Kegiatan ini khusus mahasiswa.',
+                default => 'Akun Anda tidak bisa mendaftar kegiatan ini.',
             },
         );
     }
@@ -423,6 +458,24 @@ class Event extends Model
     public function hasStarted(): bool
     {
         return $this->approved_at !== null && in_array($this->status, ['ongoing', 'finished'], true);
+    }
+
+    /**
+     * Get the last moment a participant may cancel a registration: one hour before the start.
+     */
+    protected function registrationCancelUntil(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): Carbon => $this->starts_at->copy()->subHour(),
+        );
+    }
+
+    /**
+     * Whether a participant may still cancel a registration.
+     */
+    public function registrationCancellable(): bool
+    {
+        return $this->cancelled_at === null && Carbon::now()->lte($this->registration_cancel_until);
     }
 
     /**

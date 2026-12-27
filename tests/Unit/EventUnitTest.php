@@ -65,7 +65,17 @@ it('labels the audience', function (string $audience, string $label) {
 })->with([
     ['public', 'Umum'],
     ['campus', 'Warga kampus'],
-    ['students', 'Mahasiswa saja'],
+    ['staff', 'Dosen/Staf'],
+    ['students', 'Mahasiswa'],
+]);
+
+it('widens the audience only to groups that include the current one', function (string $audience, array $allowed) {
+    expect(unitEvent(['audience' => $audience])->widerAudiences())->toBe($allowed);
+})->with([
+    ['public', ['public']],
+    ['campus', ['public', 'campus']],
+    ['staff', ['public', 'campus', 'staff']],
+    ['students', ['public', 'campus', 'students']],
 ]);
 
 it('formats the schedule', function () {

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\RegistrationConfirmed;
 use App\Notifications\RegistrationReceived;
 use App\Services\RegistrationService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Support\Carbon;
@@ -99,6 +100,8 @@ describe('register', function () {
         'admin' => ['admin', [], [], 'not_participant', 'Akun penyelenggara dan admin tidak bisa mendaftar kegiatan.'],
         'unverified' => ['student', ['email_verified_at' => null], [], 'unverified', 'Verifikasi email Anda dulu untuk mendaftar kegiatan.'],
         'staff at a students event' => ['staff', [], ['audience' => 'students'], 'not_eligible', 'Kegiatan ini khusus mahasiswa.'],
+        'student at a staff event' => ['student', [], ['audience' => 'staff'], 'not_eligible', 'Kegiatan ini khusus dosen dan staf.'],
+        'public at a staff event' => ['publicParticipant', [], ['audience' => 'staff'], 'not_eligible', 'Kegiatan ini khusus dosen dan staf.'],
         'public at a campus event' => ['publicParticipant', [], ['audience' => 'campus'], 'not_eligible', 'Kegiatan ini khusus warga kampus.'],
         'deactivated at a public event' => ['student', ['deactivated_at' => '2026-12-05 10:00:00'], [], 'not_eligible', 'Akun Anda tidak bisa mendaftar kegiatan ini.'],
     ]);
@@ -205,7 +208,7 @@ describe('register', function () {
         expect($this->service->register($user, $event)->status)->toBe('registered');
     });
 
-    it('refuses an event that overlaps another one of the user', function (string $status) {
+    it('refuses an event that overlaps another one of the user without a confirmation', function (string $status) {
         $user = User::factory()->student()->create();
         $event = serviceEvent();
         $other = serviceEvent(['title' => 'Workshop Fotografi', 'starts_at' => '2026-12-16 15:00:00', 'ends_at' => '2026-12-16 18:00:00']);
@@ -214,10 +217,28 @@ describe('register', function () {
         $refusal = refusalOf(fn () => $this->service->register($user, $event));
 
         expect($refusal->reason)->toBe('conflict')
-            ->and($refusal->getMessage())->toBe('Jadwal kegiatan ini bentrok dengan Workshop Fotografi yang sudah Anda daftar.');
+            ->and($refusal->getMessage())->toBe('Jadwal kegiatan ini bentrok dengan Workshop Fotografi.');
         $this->assertDatabaseCount('registrations', 1);
         $this->assertDatabaseMissing('registrations', ['event_id' => $event->id]);
     })->with(['registered', 'waitlisted']);
+
+    it('registers for an overlapping event after a confirmation', function () {
+        $user = User::factory()->student()->create();
+        $event = serviceEvent();
+        Registration::factory()->for(serviceEvent())->for($user)->create();
+
+        expect($this->service->register($user, $event, confirmConflict: true)->event_id)->toBe($event->id);
+        $this->assertDatabaseCount('registrations', 2);
+    });
+
+    it('still refuses a full event after a confirmation', function () {
+        $user = User::factory()->student()->create();
+        $event = serviceEvent(['quota' => 1]);
+        Registration::factory()->for($event)->create();
+        Registration::factory()->for(serviceEvent())->for($user)->create();
+
+        expect(refusalOf(fn () => $this->service->register($user, $event, confirmConflict: true))->reason)->toBe('full');
+    });
 
     it('allows another event that does not conflict', function (array $attributes) {
         $user = User::factory()->student()->create();
@@ -283,7 +304,15 @@ describe('cancel', function () {
         $this->assertDatabaseCount('registrations', 1);
     });
 
-    it('refuses when the event was cancelled or has started', function (array $attributes, string $reason, string $message) {
+    it('cancels until exactly one hour before the start', function () {
+        $registration = Registration::factory()->for(serviceEvent(['starts_at' => '2026-12-06 11:00:00', 'ends_at' => '2026-12-06 12:00:00']))->create();
+
+        $this->service->cancel($registration->user, $registration->event);
+
+        $this->assertModelMissing($registration);
+    });
+
+    it('refuses when the event was cancelled or starts within an hour', function (array $attributes, string $reason, string $message) {
         $registration = Registration::factory()->for(serviceEvent($attributes))->create();
 
         $refusal = refusalOf(fn () => $this->service->cancel($registration->user, $registration->event));
@@ -293,33 +322,33 @@ describe('cancel', function () {
         $this->assertModelExists($registration);
     })->with([
         'cancelled' => [['cancelled_at' => '2026-12-05 10:00:00'], 'cancelled', 'Kegiatan ini dibatalkan oleh penyelenggara.'],
-        'starting now' => [['starts_at' => '2026-12-06 10:00:00', 'ends_at' => '2026-12-06 12:00:00'], 'started', 'Kegiatan sudah dimulai, jadi pendaftaran tidak bisa dibatalkan.'],
-        'finished' => [['starts_at' => '2026-12-05 10:00:00', 'ends_at' => '2026-12-05 12:00:00'], 'started', 'Kegiatan sudah dimulai, jadi pendaftaran tidak bisa dibatalkan.'],
+        '59 minutes before the start' => [['starts_at' => '2026-12-06 10:59:00', 'ends_at' => '2026-12-06 12:00:00'], 'too_late', 'Batas pembatalan sudah lewat.'],
+        'finished' => [['starts_at' => '2026-12-05 10:00:00', 'ends_at' => '2026-12-05 12:00:00'], 'too_late', 'Batas pembatalan sudah lewat.'],
     ]);
 });
 
-describe('conflictFor', function () {
-    it('returns the earliest overlapping event', function () {
+describe('conflictsFor', function () {
+    it('returns every overlapping event, earliest first', function () {
         $user = User::factory()->student()->create();
         $later = serviceEvent(['starts_at' => '2026-12-16 15:00:00', 'ends_at' => '2026-12-16 17:00:00']);
         $earliest = serviceEvent(['starts_at' => '2026-12-16 12:00:00', 'ends_at' => '2026-12-16 14:00:00']);
         Registration::factory()->for($later)->for($user)->create();
         Registration::factory()->for($earliest)->for($user)->create();
 
-        expect($this->service->conflictFor($user, serviceEvent())?->id)->toBe($earliest->id);
+        expect($this->service->conflictsFor($user, serviceEvent())->modelKeys())->toBe([$earliest->id, $later->id]);
     });
 
-    it('returns null without an overlapping registration of the user', function () {
+    it('returns nothing without an overlapping registration of the user', function () {
         // Another participant's registration at the same time must not count.
         Registration::factory()->for(serviceEvent())->create();
 
-        expect($this->service->conflictFor(User::factory()->student()->create(), serviceEvent()))->toBeNull();
+        expect($this->service->conflictsFor(User::factory()->student()->create(), serviceEvent()))->toBeEmpty();
     });
 
     it('ignores the event itself', function () {
         $registration = Registration::factory()->for(serviceEvent())->create();
 
-        expect($this->service->conflictFor($registration->user, $registration->event))->toBeNull();
+        expect($this->service->conflictsFor($registration->user, $registration->event))->toBeEmpty();
     });
 });
 
@@ -329,7 +358,7 @@ it('gives the same eligibility as the eligibleFor scope', function (string $audi
 
     expect($user->isEligibleFor($event))
         ->toBe(User::query()->eligibleFor($event)->whereKey($user->id)->exists());
-})->with(['public', 'campus', 'students'])->with([
+})->with(['public', 'campus', 'staff', 'students'])->with([
     'student' => ['student', []],
     'staff' => ['staff', []],
     'public participant' => ['publicParticipant', []],
@@ -342,10 +371,10 @@ describe('actionFor', function () {
     it('returns the state of the visitor', function (string $state, ?string $actor, array $userAttributes, array $eventAttributes) {
         $user = $actor === null ? null : User::factory()->{$actor}()->create($userAttributes);
 
-        expect($this->service->actionFor($user, serviceEvent($eventAttributes)))->toBe([
+        expect($this->service->actionFor($user, serviceEvent($eventAttributes)))->toEqual([
             'state' => $state,
             'registration' => null,
-            'conflict' => null,
+            'conflicts' => new Collection,
             'seatsLeft' => 20,
         ]);
     })->with([
@@ -393,7 +422,7 @@ describe('actionFor', function () {
         'cancelled before registered' => ['cancelled', ['cancelled_at' => '2026-12-05 10:00:00']],
     ]);
 
-    it('returns the conflicting event', function () {
+    it('returns the conflicting events', function () {
         $user = User::factory()->student()->create();
         $other = serviceEvent();
         Registration::factory()->for($other)->for($user)->create();
@@ -401,7 +430,7 @@ describe('actionFor', function () {
         $action = $this->service->actionFor($user, serviceEvent());
 
         expect($action['state'])->toBe('conflict')
-            ->and($action['conflict']->is($other))->toBeTrue();
+            ->and($action['conflicts']->modelKeys())->toBe([$other->id]);
     });
 
     it('checks eligibility before the quota and the quota before a conflict', function (string $audience, string $state) {
@@ -413,7 +442,7 @@ describe('actionFor', function () {
         $action = $this->service->actionFor($user, $event);
 
         expect($action['state'])->toBe($state)
-            ->and($action['conflict'])->toBeNull();
+            ->and($action['conflicts'])->toBeEmpty();
     })->with([
         'not eligible before full' => ['students', 'not_eligible'],
         'full before conflict' => ['public', 'full'],

@@ -19,8 +19,12 @@
                 <div class="eh-ticket-text">Kegiatan ini tercatat di <a href="{{ route('my-events.index') }}">Kegiatan saya</a>.</div>
                 <span class="eh-stamp">Terdaftar</span>
             </div>
-            <button type="button" class="btn btn-outline-danger mt-3" data-bs-toggle="modal" data-bs-target="#cancel-registration-modal">Batalkan pendaftaran</button>
-            <p class="text-body-secondary small mt-2 mb-0">Bisa dibatalkan sampai kegiatan dimulai ({{ \App\Support\IndonesianDate::longWithTime($event->starts_at) }}).</p>
+            @if ($event->registrationCancellable())
+                <button type="button" class="btn btn-outline-danger mt-3" data-bs-toggle="modal" data-bs-target="#cancel-registration-modal">Batalkan pendaftaran</button>
+                <p class="text-body-secondary small mt-2 mb-0">Batas pembatalan <time datetime="{{ $event->registration_cancel_until->toAtomString() }}">{{ \App\Support\IndonesianDate::longWithTime($event->registration_cancel_until) }}</time></p>
+            @else
+                <p class="text-body-secondary small mt-2 mb-0">Batas pembatalan sudah lewat.</p>
+            @endif
             @break
 
         @case('attendance_open')
@@ -155,11 +159,7 @@
             @break
 
         @case('not_eligible')
-            <x-status-box tone="info" :heading="match ($event->audience) {
-                'students' => 'Kegiatan ini khusus mahasiswa.',
-                'campus' => 'Kegiatan ini khusus warga kampus.',
-                default => 'Akun Anda tidak bisa mendaftar kegiatan ini.',
-            }" />
+            <x-status-box tone="info" :heading="$event->audience_refusal" />
             @break
 
         @case('full')
@@ -169,8 +169,11 @@
         @case('conflict')
             <div class="alert alert-warning d-flex gap-2" role="status">
                 <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
-                <div>Jadwal kegiatan ini bentrok dengan <a href="{{ route('events.show', $action['conflict']) }}">{{ $action['conflict']->title }}</a> yang sudah Anda daftar.</div>
+                <div>Jadwal kegiatan ini bentrok dengan {!! \App\Support\IndonesianList::join($action['conflicts']->map(
+                    fn ($conflict) => '<a href="'.e(route('events.show', $conflict)).'">'.e($conflict->title).'</a>',
+                )) !!}.</div>
             </div>
+            <button type="button" class="btn btn-primary mt-3" data-bs-toggle="modal" data-bs-target="#conflict-modal">Daftar kegiatan</button>
             @break
 
         @case('open')

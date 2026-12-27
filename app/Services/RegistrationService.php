@@ -8,7 +8,9 @@ use App\Models\Registration;
 use App\Models\User;
 use App\Notifications\RegistrationConfirmed;
 use App\Notifications\RegistrationReceived;
+use App\Support\IndonesianList;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -21,9 +23,11 @@ class RegistrationService
     /**
      * Register the user for the event, then tell the participant, the organizer and its team.
      *
+     * @param  bool  $confirmConflict  the user chose to register despite overlapping events
+     *
      * @throws RegistrationRefused
      */
-    public function register(User $user, Event $event): Registration
+    public function register(User $user, Event $event, bool $confirmConflict = false): Registration
     {
         $this->ensureOpenFor($user, $event);
 
@@ -36,16 +40,12 @@ class RegistrationService
         }
 
         if (! $user->isEligibleFor($event)) {
-            throw new RegistrationRefused('not_eligible', match ($event->audience) {
-                'students' => 'Kegiatan ini khusus mahasiswa.',
-                'campus' => 'Kegiatan ini khusus warga kampus.',
-                default => 'Akun Anda tidak bisa mendaftar kegiatan ini.',
-            });
+            throw new RegistrationRefused('not_eligible', $event->audience_refusal);
         }
 
-        $registration = DB::transaction(function () use ($user, $event): Registration {
+        $registration = DB::transaction(function () use ($user, $event, $confirmConflict): Registration {
             // The user lock stops two overlapping events from being registered at
-            // the same time, because an event lock only covers one event. The
+            // the same time without a warning, because an event lock only covers one event. The
             // event lock stops two requests from taking the same last seat.
             // Always lock the user first, so requests cannot deadlock.
             User::whereKey($user->id)->lockForUpdate()->firstOrFail();
@@ -59,10 +59,10 @@ class RegistrationService
                 throw new RegistrationRefused('full', 'Kuota kegiatan sudah penuh.');
             }
 
-            $conflict = $this->conflictFor($user, $lockedEvent);
+            $conflicts = $confirmConflict ? new Collection : $this->conflictsFor($user, $lockedEvent);
 
-            if ($conflict !== null) {
-                throw new RegistrationRefused('conflict', "Jadwal kegiatan ini bentrok dengan {$conflict->title} yang sudah Anda daftar.");
+            if ($conflicts->isNotEmpty()) {
+                throw new RegistrationRefused('conflict', 'Jadwal kegiatan ini bentrok dengan '.IndonesianList::join($conflicts->pluck('title')).'.');
             }
 
             $registration = new Registration(['event_id' => $lockedEvent->id, 'user_id' => $user->id]);
@@ -106,12 +106,12 @@ class RegistrationService
             throw $this->eventCancelled();
         }
 
-        if ($event->hasStarted()) {
-            throw new RegistrationRefused('started', 'Kegiatan sudah dimulai, jadi pendaftaran tidak bisa dibatalkan.');
+        if (! $event->registrationCancellable()) {
+            throw new RegistrationRefused('too_late', 'Batas pembatalan sudah lewat.');
         }
 
-        // An ongoing event can be moved to a later date after attendance was recorded,
-        // and that attendance must not count for someone who is no longer registered.
+        // Older events were moved to a later date after attendance was recorded, and
+        // that attendance must not count for someone who is no longer registered.
         DB::transaction(function () use ($registration): void {
             $registration->findAttendance()?->delete();
             $registration->delete();
@@ -119,12 +119,14 @@ class RegistrationService
     }
 
     /**
-     * Get the earliest other event of the user that overlaps the event, or null.
+     * Get the other events of the user that overlap the event, earliest first.
      *
      * Waitlisted events count too, because a seat there may still open up.
      * Back-to-back events do not overlap.
+     *
+     * @return Collection<int, Event>
      */
-    public function conflictFor(User $user, Event $event): ?Event
+    public function conflictsFor(User $user, Event $event): Collection
     {
         return Event::query()
             ->whereKeyNot($event->id)
@@ -136,7 +138,7 @@ class RegistrationService
                 ->whereIn('status', ['registered', 'waitlisted']))
             ->orderBy('starts_at')
             ->orderBy('id')
-            ->first();
+            ->get();
     }
 
     /**
@@ -148,14 +150,14 @@ class RegistrationService
      * attendance_open (while ongoing), not_attended (after the end), closed,
      * guest, not_participant, unverified, not_eligible, full, conflict, open.
      *
-     * @return array{state: string, registration: ?Registration, conflict: ?Event, seatsLeft: int}
+     * @return array{state: string, registration: ?Registration, conflicts: Collection<int, Event>, seatsLeft: int}
      */
     public function actionFor(?User $user, Event $event): array
     {
         $registration = $user === null ? null : $event->registrations()->whereBelongsTo($user)->first();
         $seatsLeft = max(0, $event->quota - $event->registrations()->where('status', 'registered')->count());
         $attendance = $registration?->status === 'registered' ? $registration->findAttendance() : null;
-        $conflict = null;
+        $conflicts = new Collection;
 
         $state = match (true) {
             $event->approved_at === null => 'not_approved',
@@ -174,14 +176,14 @@ class RegistrationService
             $user->email_verified_at === null => 'unverified',
             ! $user->isEligibleFor($event) => 'not_eligible',
             $seatsLeft === 0 => 'full',
-            ($conflict = $this->conflictFor($user, $event)) !== null => 'conflict',
+            ($conflicts = $this->conflictsFor($user, $event))->isNotEmpty() => 'conflict',
             default => 'open',
         };
 
         return [
             'state' => $state,
             'registration' => $registration,
-            'conflict' => $conflict,
+            'conflicts' => $conflicts,
             'seatsLeft' => $seatsLeft,
         ];
     }

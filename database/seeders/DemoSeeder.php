@@ -331,7 +331,7 @@ class DemoSeeder extends Seeder
             'format' => 'offline',
             'location' => 'Gedung A Lantai 3',
             'quota' => 35,
-            'audience' => 'campus',
+            'audience' => 'staff',
         ]);
 
         // Submissions that wait for the admin: two changes of one event, a cancellation and a new event.

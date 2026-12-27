@@ -41,7 +41,7 @@ class RegistrationConfirmed extends Notification implements ShouldQueue
     {
         return [
             'event_id' => $this->event->id,
-            'message' => 'Pendaftaran berhasil: '.$this->event->title,
+            'message' => 'Anda terdaftar: '.$this->event->title,
         ];
     }
 }

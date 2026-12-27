@@ -190,18 +190,22 @@
                                 <x-form.error name="quota" />
                             </x-form.group>
 
-                            <fieldset class="mb-0">
+                            <fieldset class="mb-0" @if (count($audiences) < count(\App\Models\Event::AUDIENCES)) aria-describedby="audience-help" @endif>
                                 <legend class="form-label">Terbuka untuk <span aria-hidden="true">*</span></legend>
                                 <div class="d-flex flex-wrap column-gap-4 row-gap-2">
-                                    @foreach (['public' => 'Umum', 'campus' => 'Warga kampus', 'students' => 'Mahasiswa saja'] as $value => $label)
+                                    @foreach (\App\Models\Event::AUDIENCES as $value => $label)
                                         <div class="form-check mb-0">
                                             <input type="radio" id="audience_{{ $value }}" name="audience" value="{{ $value }}" required
                                                 @class(['form-check-input', 'is-invalid' => $errors->has('audience')])
-                                                @checked(old('audience', $event->audience) === $value)>
+                                                @checked((in_array(old('audience'), $audiences, true) ? old('audience') : $event->audience) === $value)
+                                                @disabled(! in_array($value, $audiences, true))>
                                             <label class="form-check-label" for="audience_{{ $value }}">{{ $label }}</label>
                                         </div>
                                     @endforeach
                                 </div>
+                                @if (count($audiences) < count(\App\Models\Event::AUDIENCES))
+                                    <div id="audience-help" class="form-text">Sudah ada pendaftar atau antrean, jadi pilihan ini hanya bisa diperluas.</div>
+                                @endif
                                 <x-form.error name="audience" class="d-block" />
                             </fieldset>
                         </div>

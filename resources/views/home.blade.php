@@ -71,7 +71,7 @@
                             <x-form.label for="audience">Terbuka untuk</x-form.label>
                             <select id="audience" name="audience" @class(['form-select', 'is-invalid' => $errors->has('audience')])>
                                 <option value="">Semua pilihan</option>
-                                @foreach (['public' => 'Umum', 'campus' => 'Warga kampus', 'students' => 'Mahasiswa saja'] as $value => $label)
+                                @foreach (\App\Models\Event::AUDIENCES as $value => $label)
                                     <option value="{{ $value }}" @selected(($filters['audience'] ?? '') === $value)>{{ $label }}</option>
                                 @endforeach
                             </select>

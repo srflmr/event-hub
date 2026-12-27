@@ -35,7 +35,7 @@ it('sends registration notifications through the queue by mail and in the app', 
         ->and($notification->via(new stdClass))->toBe(['mail', 'database'])
         ->and($notification->toArray(new stdClass))->toBe(['event_id' => 7, 'message' => $message]);
 })->with([
-    'registration confirmed' => [RegistrationConfirmed::class, 'Pendaftaran berhasil: Seminar Karier'],
+    'registration confirmed' => [RegistrationConfirmed::class, 'Anda terdaftar: Seminar Karier'],
     'registration received' => [RegistrationReceived::class, 'Pendaftar baru: Seminar Karier'],
 ]);
 
@@ -60,5 +60,5 @@ it('addresses the confirmation email to the participant', function () {
         ->and($mail->recipient)->toBe($user)
         ->and($mail->event)->toBe($event)
         ->and($mail->hasTo('budi@example.com'))->toBeTrue()
-        ->and($mail->envelope()->subject)->toBe('Pendaftaran berhasil: Seminar Karier');
+        ->and($mail->envelope()->subject)->toBe('Anda terdaftar: Seminar Karier');
 });

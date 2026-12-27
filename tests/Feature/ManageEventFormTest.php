@@ -370,6 +370,7 @@ it('sends the new event notification once to each eligible participant', functio
 })->with([
     'public' => ['public', ['public', 'staff', 'student']],
     'campus' => ['campus', ['staff', 'student']],
+    'staff' => ['staff', ['staff']],
     'students' => ['students', ['student']],
 ]);
 
@@ -429,6 +430,32 @@ it('lets an admin update an event and tells registered and waitlisted participan
     Notification::assertNotSentTo($bystander, EventChanged::class);
     Notification::assertNotSentTo($organizer, EventChanged::class);
 });
+
+it('only widens the audience once someone registered or joined the waitlist', function (string $status) {
+    $admin = User::factory()->admin()->create();
+    $event = formEvent(User::factory()->organizer()->create(), ['audience' => 'campus']);
+    $help = 'Sudah ada pendaftar atau antrean, jadi pilihan ini hanya bisa diperluas.';
+
+    $this->actingAs($admin)->get(route('manage.events.edit', $event))->assertDontSee($help);
+
+    Registration::factory()->for($event)->create(['status' => $status]);
+
+    $html = $this->actingAs($admin)->get(route('manage.events.edit', $event))->assertSee($help)->getContent();
+
+    foreach (['public' => false, 'campus' => false, 'staff' => true, 'students' => true] as $audience => $disabled) {
+        preg_match('/<input type="radio" id="audience_'.$audience.'"[^>]*>/', $html, $input);
+        expect(str_contains($input[0], 'disabled'))->toBe($disabled);
+    }
+
+    $this->actingAs($admin)
+        ->put(route('manage.events.update', $event), eventFormFrom($event, ['audience' => 'students']))
+        ->assertSessionHasErrors(['audience' => 'Terbuka untuk hanya bisa diperluas, karena sudah ada pendaftar atau antrean.']);
+    $this->actingAs($admin)
+        ->put(route('manage.events.update', $event), eventFormFrom($event, ['audience' => 'public']))
+        ->assertSessionHasNoErrors();
+
+    expect($event->fresh()->audience)->toBe('public');
+})->with(['registered', 'waitlisted']);
 
 it('sends nothing when nothing changed', function () {
     $organizer = User::factory()->organizer()->create();
