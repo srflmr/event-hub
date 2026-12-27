@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AccountController;
+use App\Http\Controllers\Admin\EventSubmissionController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EventController;
@@ -102,6 +103,20 @@ Route::middleware(['auth', 'verified'])
         Route::post('/{account}/setup-link', 'sendSetupLink')
             ->middleware('throttle:admin-accounts')
             ->name('setup-link');
+    });
+
+Route::middleware(['auth', 'verified'])
+    ->prefix('admin/event-submissions')
+    ->name('admin.event-submissions.')
+    ->controller(EventSubmissionController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{event}', 'show')->name('show');
+        Route::post('/{event}/approve', 'approve')->middleware('throttle:admin-submissions')->name('approve');
+        Route::post('/{event}/{submission}/reject', 'reject')
+            ->middleware('throttle:admin-submissions')
+            ->scopeBindings()
+            ->name('reject');
     });
 
 Route::middleware(['auth', 'verified'])

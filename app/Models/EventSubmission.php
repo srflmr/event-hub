@@ -70,11 +70,23 @@ class EventSubmission extends Model
             'superseded' => $this->decided_by === null
                 ? 'Semua isian diubah oleh pengajuan yang lebih baru.'
                 : 'Semua isian diubah oleh admin.',
-            'expired' => $this->event->cancelled_at !== null && $this->decided_at->gte($this->event->cancelled_at)
+            'expired' => $this->type === 'create' ? 'Waktu mulai kegiatan sudah lewat.' : ($this->event->cancelled_at !== null && $this->decided_at->gte($this->event->cancelled_at)
                 ? 'Kegiatan dibatalkan.'
-                : 'Kegiatan sudah dimulai.',
+                : 'Kegiatan sudah dimulai.'),
             default => null,
         };
+    }
+
+    /**
+     * Get a fingerprint of what the admin reviews. It changes when the submission changes,
+     * or the event itself while it is not published yet.
+     */
+    public function version(): string
+    {
+        return hash('sha256', json_encode([
+            $this->changes,
+            $this->type === 'create' ? $this->event->only($this->event->getFillable()) : null,
+        ]));
     }
 
     /**

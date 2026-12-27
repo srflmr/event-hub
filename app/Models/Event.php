@@ -530,6 +530,15 @@ class Event extends Model
     }
 
     /**
+     * Keep only events with a submission that waits for an admin. An event that has started is too late to decide on.
+     */
+    public function scopeAwaitingDecision(Builder $query): void
+    {
+        $query->where('starts_at', '>', Carbon::now())
+            ->whereHas('submissions', fn (Builder $query) => $query->where('status', 'pending'));
+    }
+
+    /**
      * Add the registration, waitlist, attendance, walk-in, review and submission counts and the average rating.
      */
     public function scopeWithSummary(Builder $query): void

@@ -47,9 +47,20 @@ class EventRequest extends FormRequest
     {
         /** @var Event|null $event */
         $event = $this->route('event');
+        $closesChanged = $event !== null && $this->input('registration_closes_at') !== $event->registration_closes_at->format('Y-m-d\TH:i');
 
+        return self::rulesFor($event, $closesChanged);
+    }
+
+    /**
+     * Get the rules for the values of an event. An approval checks submitted values with the same rules.
+     *
+     * @return array<string, mixed>
+     */
+    public static function rulesFor(?Event $event, bool $closesChanged): array
+    {
         // The registration deadline of a published event may be over, so it stays valid as long as it is not changed.
-        $closesChanged = $event?->approved_at === null || $this->input('registration_closes_at') !== $event->registration_closes_at->format('Y-m-d\TH:i');
+        $checkCloses = $event?->approved_at === null || $closesChanged;
         $minQuota = max(1, $event?->registrations()->where('status', 'registered')->count() ?? 0);
 
         return [
@@ -61,7 +72,7 @@ class EventRequest extends FormRequest
             'requirements' => ['nullable', 'string', 'max:2000'],
             'starts_at' => ['required', 'date', 'after:now'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
-            'registration_closes_at' => array_values(array_filter(['required', 'date', 'before_or_equal:starts_at', $closesChanged ? 'after:now' : null])),
+            'registration_closes_at' => array_values(array_filter(['required', 'date', 'before_or_equal:starts_at', $checkCloses ? 'after:now' : null])),
             'format' => ['required', Rule::in(['offline', 'online', 'hybrid'])],
             'location' => ['nullable', 'required_if:format,offline,hybrid', 'string', 'max:200'],
             'online_url' => ['nullable', 'required_if:format,online,hybrid', 'url:https', 'max:500'],
@@ -80,6 +91,16 @@ class EventRequest extends FormRequest
      */
     public function messages(): array
     {
+        return self::messagesFor($this->route('event'));
+    }
+
+    /**
+     * Get the messages that belong to rulesFor().
+     *
+     * @return array<string, string>
+     */
+    public static function messagesFor(?Event $event): array
+    {
         $messages = [
             'starts_at.after' => 'Waktu mulai harus setelah saat ini.',
             'registration_closes_at.after' => 'Batas pendaftaran harus setelah saat ini.',
@@ -90,7 +111,7 @@ class EventRequest extends FormRequest
             'contact_phone.regex' => 'Nomor kontak harus nomor ponsel Indonesia, misalnya 0812-3456-7890.',
         ];
 
-        if ($this->route('event') !== null) {
+        if ($event !== null) {
             $messages['quota.min'] = 'Kuota tidak boleh kurang dari jumlah pendaftar (:min).';
         }
 
@@ -131,16 +152,7 @@ class EventRequest extends FormRequest
      */
     public function eventData(): array
     {
-        $data = collect($this->validated())->except(['poster', 'remove_poster'])->all();
-
-        // A link or a place left over from another format must not be shown.
-        if ($data['format'] === 'offline') {
-            $data['online_url'] = null;
-        }
-
-        if ($data['format'] === 'online') {
-            $data['location'] = null;
-        }
+        $data = self::withoutUnusedPlace(collect($this->validated())->except(['poster', 'remove_poster'])->all());
 
         // The detailed audience fields are not built yet, so they stay empty.
         $data['target_faculty_id'] = null;
@@ -148,5 +160,20 @@ class EventRequest extends FormRequest
         $data['target_batch_year'] = null;
 
         return $data;
+    }
+
+    /**
+     * Empty the link or the place left over from another format, so it is not shown.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function withoutUnusedPlace(array $data): array
+    {
+        return match ($data['format']) {
+            'offline' => [...$data, 'online_url' => null],
+            'online' => [...$data, 'location' => null],
+            default => $data,
+        };
     }
 }

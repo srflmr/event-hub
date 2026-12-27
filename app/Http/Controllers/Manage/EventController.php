@@ -9,7 +9,6 @@ use App\Models\Event;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\User;
-use App\Services\EventService;
 use App\Services\EventSubmissionService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
@@ -22,10 +21,7 @@ use Throwable;
 
 class EventController extends Controller
 {
-    public function __construct(
-        private readonly EventService $events,
-        private readonly EventSubmissionService $submissions,
-    ) {}
+    public function __construct(private readonly EventSubmissionService $submissions) {}
 
     /**
      * Show the events with a summary, search and filters: the events of one
@@ -244,7 +240,7 @@ class EventController extends Controller
     {
         Gate::authorize('cancel', $event);
 
-        $this->events->cancel($request->user(), $event);
+        $this->submissions->cancelEvent($request->user(), $event);
 
         return redirect()->route('manage.events.show', $event)->with('success', 'Kegiatan dibatalkan.');
     }
@@ -256,7 +252,7 @@ class EventController extends Controller
     {
         Gate::authorize('delete', $event);
 
-        $this->events->delete($request->user(), $event);
+        $this->submissions->deleteEvent($request->user(), $event);
 
         return redirect()
             ->to($request->user()->can('viewAny', Event::class) ? route('manage.events.index', $request->user()->eventListParameters($event)) : route('home'))

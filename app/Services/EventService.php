@@ -22,7 +22,7 @@ class EventService
     public function __construct(private readonly AuditLogService $audit) {}
 
     /**
-     * Save a new event.
+     * Save a new event and tell eligible participants when it is published.
      */
     public function create(User $actor, Event $event): void
     {
@@ -30,6 +30,19 @@ class EventService
             $event->save();
             $this->audit->record($actor, 'event.created', $event, ['title' => $event->title]);
 
+            if ($event->approved_at !== null) {
+                $this->afterCommit(fn () => $this->announce($event));
+            }
+        });
+    }
+
+    /**
+     * Publish an event that waited for an admin and tell eligible participants.
+     */
+    public function publish(Event $event): void
+    {
+        DB::transaction(function () use ($event): void {
+            $event->forceFill(['approved_at' => now()])->save();
             $this->afterCommit(fn () => $this->announce($event));
         });
     }
