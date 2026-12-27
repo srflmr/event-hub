@@ -106,17 +106,20 @@ describe('register', function () {
         'deactivated at a public event' => ['student', ['deactivated_at' => '2026-12-05 10:00:00'], [], 'not_eligible', 'Akun Anda tidak bisa mendaftar kegiatan ini.'],
     ]);
 
-    it('refuses a second registration whatever the status of the first', function (string $status) {
+    it('refuses a second registration whatever the status of the first', function (string $status, string $reason, string $message) {
         $user = User::factory()->student()->create();
         $event = serviceEvent();
         Registration::factory()->for($event)->for($user)->create(['status' => $status]);
 
         $refusal = refusalOf(fn () => $this->service->register($user, $event));
 
-        expect($refusal->reason)->toBe('already_registered')
-            ->and($refusal->getMessage())->toBe('Anda sudah terdaftar di kegiatan ini.');
+        expect($refusal->reason)->toBe($reason)
+            ->and($refusal->getMessage())->toBe($message);
         $this->assertDatabaseCount('registrations', 1);
-    })->with(['registered', 'waitlisted']);
+    })->with([
+        'registered' => ['registered', 'already_registered', 'Anda sudah terdaftar di kegiatan ini.'],
+        'waitlisted' => ['waitlisted', 'already_waitlisted', 'Anda sudah berada di antrean kegiatan ini.'],
+    ]);
 
     it('refuses when another request registers the user first', function () {
         $user = User::factory()->student()->create();
@@ -376,6 +379,7 @@ describe('actionFor', function () {
             'registration' => null,
             'conflicts' => new Collection,
             'seatsLeft' => 20,
+            'waitlistNumber' => null,
         ]);
     })->with([
         'cancelled' => ['cancelled', 'student', [], ['cancelled_at' => '2026-12-05 10:00:00']],

@@ -19,7 +19,10 @@ use Illuminate\Support\Facades\Storage;
  */
 class EventService
 {
-    public function __construct(private readonly AuditLogService $audit) {}
+    public function __construct(
+        private readonly AuditLogService $audit,
+        private readonly RegistrationService $registrations,
+    ) {}
 
     /**
      * Save a new event and tell eligible participants when it is published.
@@ -66,6 +69,10 @@ class EventService
 
             if ($event->wasChanged()) {
                 $this->afterCommit(fn () => $this->tellRegistrants($event, cancelled: false));
+            }
+
+            if ($event->wasChanged('quota')) {
+                $this->registrations->fillSeats($event);
             }
         });
     }

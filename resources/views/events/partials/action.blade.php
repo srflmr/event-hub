@@ -163,16 +163,34 @@
             @break
 
         @case('full')
-            <x-status-box tone="neutral" heading="Kuota penuh" />
+            <x-status-box tone="neutral" heading="Kuota penuh">{{ $event->waitlist_status === 'closed' ? 'Antrean ditutup.' : '' }}</x-status-box>
+            @break
+
+        @case('waitlisted')
+            <div class="eh-ticket eh-ticket-waitlisted">
+                <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+                <div class="eh-ticket-title">Antrean nomor {{ $action['waitlistNumber'] }}</div>
+                <div class="eh-ticket-text">Anda otomatis terdaftar jika ada kursi kosong.</div>
+                <span class="eh-stamp">Antrean</span>
+            </div>
+            <button type="button" class="btn btn-outline-danger mt-3" data-bs-toggle="modal" data-bs-target="#leave-waitlist-modal">Tinggalkan antrean</button>
+            @break
+
+        @case('waitlist')
+            @if ($action['conflicts']->isEmpty())
+                <form method="POST" action="{{ route('events.waitlist.store', $event) }}">
+                    @csrf
+                    <button type="submit" class="btn btn-primary">Ikut antrean</button>
+                </form>
+            @else
+                @include('events.partials.conflict-alert', ['conflicts' => $action['conflicts']])
+                <button type="button" class="btn btn-primary mt-3" data-bs-toggle="modal" data-bs-target="#conflict-modal">Ikut antrean</button>
+            @endif
+            <p class="text-body-secondary small mt-2 mb-0">Anda akan berada di antrean nomor {{ $action['waitlistNumber'] }}.</p>
             @break
 
         @case('conflict')
-            <div class="alert alert-warning d-flex gap-2" role="status">
-                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
-                <div>Jadwal kegiatan ini bentrok dengan {!! \App\Support\IndonesianList::join($action['conflicts']->map(
-                    fn ($conflict) => '<a href="'.e(route('events.show', $conflict)).'">'.e($conflict->title).'</a>',
-                )) !!}.</div>
-            </div>
+            @include('events.partials.conflict-alert', ['conflicts' => $action['conflicts']])
             <button type="button" class="btn btn-primary mt-3" data-bs-toggle="modal" data-bs-target="#conflict-modal">Daftar kegiatan</button>
             @break
 

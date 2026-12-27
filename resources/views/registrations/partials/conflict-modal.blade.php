@@ -21,10 +21,10 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Kembali</button>
-                <form method="POST" action="{{ route('events.registration.store', $event) }}">
+                <form method="POST" action="{{ route($waitlist ? 'events.waitlist.store' : 'events.registration.store', $event) }}">
                     @csrf
                     <input type="hidden" name="confirm_conflict" value="1">
-                    <button type="submit" class="btn btn-primary">Tetap daftar</button>
+                    <button type="submit" class="btn btn-primary">{{ $waitlist ? 'Tetap ikut antrean' : 'Tetap daftar' }}</button>
                 </form>
             </div>
         </div>

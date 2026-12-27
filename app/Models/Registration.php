@@ -64,6 +64,23 @@ class Registration extends Model
     }
 
     /**
+     * Get the place in the waitlist of the event, starting at 1.
+     */
+    public function waitlistNumber(): int
+    {
+        return self::where('event_id', $this->event_id)->where('status', 'waitlisted')->where('id', '<=', $this->id)->count();
+    }
+
+    /**
+     * Keep only the waitlist, first come first served. Rows are added under the
+     * event lock, so their ids follow the order in which people joined.
+     */
+    public function scopeWaitlisted(Builder $query): void
+    {
+        $query->where('status', 'waitlisted')->orderBy('id');
+    }
+
+    /**
      * Add attended_at, the time the participant was recorded as present, or null.
      */
     public function scopeWithAttendedAt(Builder $query): void

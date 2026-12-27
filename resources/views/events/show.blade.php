@@ -117,8 +117,10 @@
     {{-- The action partial renders twice, so its buttons share this one modal --}}
     @if ($action['state'] === 'registered' && $event->registrationCancellable())
         @include('registrations.partials.cancel-modal', ['id' => 'cancel-registration-modal', 'event' => $event])
-    @elseif ($action['state'] === 'conflict')
-        @include('registrations.partials.conflict-modal', ['conflicts' => $action['conflicts']])
+    @elseif ($action['state'] === 'waitlisted')
+        @include('registrations.partials.leave-waitlist-modal')
+    @elseif ($action['conflicts']->isNotEmpty())
+        @include('registrations.partials.conflict-modal', ['conflicts' => $action['conflicts'], 'waitlist' => $action['state'] === 'waitlist'])
     @endif
 @endsection
 

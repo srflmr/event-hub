@@ -18,6 +18,7 @@ use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TeamInvitationController;
+use App\Http\Controllers\WaitlistController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -64,6 +65,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/events/{event}/registration', [RegistrationController::class, 'destroy'])
         ->middleware('throttle:registrations')
         ->name('events.registration.destroy');
+    Route::post('/events/{event}/waitlist', [WaitlistController::class, 'store'])
+        ->middleware('throttle:registrations')
+        ->name('events.waitlist.store');
+    Route::delete('/events/{event}/waitlist', [WaitlistController::class, 'destroy'])
+        ->middleware('throttle:registrations')
+        ->name('events.waitlist.destroy');
     Route::post('/events/{event}/attendance', [AttendanceController::class, 'store'])
         ->middleware('throttle:attendance')
         ->name('events.attendance.store');
