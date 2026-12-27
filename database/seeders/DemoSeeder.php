@@ -90,12 +90,12 @@ class DemoSeeder extends Seeder
         $rina = User::factory()->staff()->create($account([
             'name' => 'Rina Wulandari',
             'email' => 'rina.wulandari@dummyuniversity.ac.id',
-            'unit' => 'Fakultas Teknologi dan Desain',
+            'work_unit' => 'Fakultas Teknologi dan Desain',
         ]));
         $hendra = User::factory()->staff()->create($account([
             'name' => 'Hendra Gunawan',
             'email' => 'hendra.gunawan@dummyuniversity.ac.id',
-            'unit' => 'Biro Akademik',
+            'work_unit' => 'Biro Akademik',
         ]));
 
         $andi = User::factory()->publicParticipant()->create($account([

@@ -205,7 +205,7 @@ return [
         'nim' => 'NIM',
         'study_program_id' => 'program studi',
         'batch_year' => 'angkatan',
-        'unit' => 'unit',
+        'work_unit' => 'unit kerja',
         'institution' => 'instansi',
         'captcha' => 'CAPTCHA',
     ],

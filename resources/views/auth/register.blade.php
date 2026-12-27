@@ -78,9 +78,9 @@
                     <legend class="fs-6 fw-semibold mb-3">Data dosen/staf</legend>
 
                     <x-form.group margin="mb-0">
-                        <x-form.label for="unit">Unit kerja</x-form.label>
-                        <x-form.input name="unit" maxlength="255" placeholder="Contoh: Biro Kemahasiswaan" />
-                        <x-form.error name="unit" />
+                        <x-form.label for="work_unit">Unit kerja</x-form.label>
+                        <x-form.input name="work_unit" maxlength="255" placeholder="Contoh: Biro Kemahasiswaan" />
+                        <x-form.error name="work_unit" />
                     </x-form.group>
                 </fieldset>
 

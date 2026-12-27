@@ -40,7 +40,7 @@ class UpdateProfileRequest extends FormRequest
                 'batch_year' => ['required', 'integer', Rule::in($this->user()->profileBatchYearOptions(now()->year))],
             ],
             'staff' => [
-                'unit' => ['required', 'string', 'max:255'],
+                'work_unit' => ['required', 'string', 'max:255'],
             ],
             default => [
                 'institution' => ['nullable', 'string', 'max:150'],
@@ -59,7 +59,7 @@ class UpdateProfileRequest extends FormRequest
             'name' => 'nama lengkap',
             'study_program_id' => 'program studi',
             'batch_year' => 'angkatan',
-            'unit' => 'unit kerja',
+            'work_unit' => 'unit kerja',
             'institution' => 'asal instansi',
         ];
     }

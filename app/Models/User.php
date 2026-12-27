@@ -24,7 +24,7 @@ use Illuminate\Support\Str;
     'nim',
     'study_program_id',
     'batch_year',
-    'unit',
+    'work_unit',
     'institution',
 ])]
 #[Hidden(['password', 'remember_token'])]

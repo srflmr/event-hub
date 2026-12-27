@@ -73,10 +73,10 @@ it('shows only the editable fields of each account type', function (string $stat
         $response->assertDontSee('name="'.$field.'"', false);
     }
 })->with([
-    'student' => ['student', 'Mahasiswa', ['name', 'study_program_id', 'batch_year'], ['unit', 'institution']],
-    'staff' => ['staff', 'Dosen/Staf', ['name', 'unit'], ['study_program_id', 'batch_year', 'institution']],
-    'public' => ['publicParticipant', 'Umum', ['name', 'institution'], ['study_program_id', 'batch_year', 'unit']],
-    'admin' => ['admin', 'Admin', ['name'], ['study_program_id', 'batch_year', 'unit', 'institution']],
+    'student' => ['student', 'Mahasiswa', ['name', 'study_program_id', 'batch_year'], ['work_unit', 'institution']],
+    'staff' => ['staff', 'Dosen/Staf', ['name', 'work_unit'], ['study_program_id', 'batch_year', 'institution']],
+    'public' => ['publicParticipant', 'Umum', ['name', 'institution'], ['study_program_id', 'batch_year', 'work_unit']],
+    'admin' => ['admin', 'Admin', ['name'], ['study_program_id', 'batch_year', 'work_unit', 'institution']],
 ]);
 
 it('shows the nim of a student as read-only text', function () {
@@ -108,7 +108,7 @@ it('shows organizers their data without a profile form', function () {
 
 it('lets each account type update its own fields and ignores the rest', function (string $state, Closure $editable) {
     $user = User::factory()->{$state}()->create();
-    $original = $user->fresh()->only(['email', 'nim', 'role', 'participant_type', 'study_program_id', 'batch_year', 'unit', 'institution']);
+    $original = $user->fresh()->only(['email', 'nim', 'role', 'participant_type', 'study_program_id', 'batch_year', 'work_unit', 'institution']);
     $fields = $editable();
 
     $this->actingAs($user)
@@ -121,7 +121,7 @@ it('lets each account type update its own fields and ignores the rest', function
             'participant_type' => 'staff',
             'study_program_id' => $fields['study_program_id'] ?? StudyProgram::factory()->create()->id,
             'batch_year' => $fields['batch_year'] ?? now()->year - 6,
-            'unit' => $fields['unit'] ?? 'Unit Lain',
+            'work_unit' => $fields['work_unit'] ?? 'Unit Lain',
             'institution' => $fields['institution'] ?? 'Instansi Lain',
         ])
         ->assertSessionHasNoErrors()
@@ -138,7 +138,7 @@ it('lets each account type update its own fields and ignores the rest', function
         'study_program_id' => StudyProgram::factory()->create()->id,
         'batch_year' => now()->year - 2,
     ]],
-    'staff' => ['staff', fn () => ['name' => 'Nama Staf Baru', 'unit' => 'Perpustakaan Pusat']],
+    'staff' => ['staff', fn () => ['name' => 'Nama Staf Baru', 'work_unit' => 'Perpustakaan Pusat']],
     'public' => ['publicParticipant', fn () => ['name' => 'Nama Umum Baru', 'institution' => 'Komunitas Baru']],
     'admin' => ['admin', fn () => ['name' => 'Nama Admin Baru']],
 ]);
@@ -194,7 +194,7 @@ it('rejects invalid profile data', function (string $state, array $data, string 
     'unknown study program' => ['student', ['name' => 'Budi', 'study_program_id' => 999999, 'batch_year' => now()->year - 2], 'study_program_id'],
     'batch year too early' => ['student', fn () => ['name' => 'Budi', 'batch_year' => now()->year - 8], 'batch_year'],
     'batch year in the future' => ['student', fn () => ['name' => 'Budi', 'batch_year' => now()->year + 1], 'batch_year'],
-    'missing unit for staff' => ['staff', ['name' => 'Rina', 'unit' => ''], 'unit'],
+    'missing unit for staff' => ['staff', ['name' => 'Rina', 'work_unit' => ''], 'work_unit'],
     'long name' => ['publicParticipant', ['name' => str_repeat('a', 101)], 'name'],
     'long institution' => ['publicParticipant', ['name' => 'Budi', 'institution' => str_repeat('a', 151)], 'institution'],
 ]);

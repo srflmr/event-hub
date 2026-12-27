@@ -10,7 +10,7 @@ it('allows mass assignment only for the profile fields', function () {
         'nim',
         'study_program_id',
         'batch_year',
-        'unit',
+        'work_unit',
         'institution',
     ]);
 });

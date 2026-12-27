@@ -74,7 +74,7 @@ class UserFactory extends Factory
             'email' => fake()->unique()->userName().'@dummyuniversity.ac.id',
             'role' => 'organizer',
             'participant_type' => null,
-            'unit' => null,
+            'work_unit' => null,
         ]);
     }
 
@@ -102,7 +102,7 @@ class UserFactory extends Factory
             'email' => fake()->unique()->userName().'@dummyuniversity.ac.id',
             'role' => 'participant',
             'participant_type' => 'staff',
-            'unit' => fake()->randomElement([
+            'work_unit' => fake()->randomElement([
                 'Fakultas Teknologi dan Desain',
                 'Fakultas Ekonomi dan Bisnis',
                 'Biro Akademik',

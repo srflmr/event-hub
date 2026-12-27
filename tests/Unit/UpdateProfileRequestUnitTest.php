@@ -26,6 +26,6 @@ it('validates only the fields of the account type', function (array $attributes,
     expect(array_keys(profileRequestFor($attributes)->rules()))->toBe($fields);
 })->with([
     'admin' => [['role' => 'admin'], ['name']],
-    'staff participant' => [['role' => 'participant', 'participant_type' => 'staff'], ['name', 'unit']],
+    'staff participant' => [['role' => 'participant', 'participant_type' => 'staff'], ['name', 'work_unit']],
     'public participant' => [['role' => 'participant', 'participant_type' => 'public'], ['name', 'institution']],
 ]);
