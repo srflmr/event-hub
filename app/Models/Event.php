@@ -61,6 +61,8 @@ class Event extends Model
             'ends_at' => 'datetime',
             'registration_closes_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'approved_at' => 'datetime',
+            'late_attendance_reminder_sent_at' => 'datetime',
             'quota' => 'integer',
             'target_batch_year' => 'integer',
             'review_period_days' => 'integer',

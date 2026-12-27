@@ -24,6 +24,8 @@ class RegistrationFactory extends Factory
             'user_id' => User::factory(),
             'status' => 'registered',
             'attended_at' => null,
+            'reminded_24h_at' => null,
+            'reminded_1h_at' => null,
         ];
     }
 

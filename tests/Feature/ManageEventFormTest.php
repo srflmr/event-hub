@@ -200,7 +200,9 @@ it('stores an event for organizers and admins', function (string $state) {
         ->and($event->contact_phone)->toBe('+6281234567890')
         ->and($event->quota)->toBe(30)
         ->and($event->poster)->toBeNull()
-        ->and($event->cancelled_at)->toBeNull();
+        ->and($event->cancelled_at)->toBeNull()
+        ->and($event->approved_at)->not->toBeNull()
+        ->and($event->waitlist_status)->toBe('off');
 })->with(['organizer', 'admin']);
 
 it('saves the contact phone as +62', function (string $phone) {

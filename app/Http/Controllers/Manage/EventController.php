@@ -115,6 +115,8 @@ class EventController extends Controller
         try {
             $event = new Event([...$request->eventData(), 'poster' => $path]);
             $event->organizer_id = $request->user()->id;
+            // Every event is approved right away until admin approval is built.
+            $event->approved_at = now();
             $event->save();
         } catch (Throwable $e) {
             // Keep storage and database in step: a failed save leaves no orphan poster.

@@ -24,6 +24,8 @@ class Registration extends Model
     {
         return [
             'attended_at' => 'datetime',
+            'reminded_24h_at' => 'datetime',
+            'reminded_1h_at' => 'datetime',
         ];
     }
 

@@ -385,6 +385,7 @@ class DemoSeeder extends Seeder
             'contact_name' => 'Sekretariat '.$organizer->name,
             'created_at' => $createdAt,
             'updated_at' => $attributes['cancelled_at'] ?? $createdAt,
+            'approved_at' => $createdAt,
             ...$attributes,
         ]);
     }

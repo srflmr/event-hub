@@ -24,6 +24,13 @@ it('seeds the expected accounts, faculties and events', function () {
     expect($fullEvents)->toHaveCount(1);
 });
 
+it('approves every event when it was created', function () {
+    Event::all()->each(function (Event $event) {
+        expect($event->approved_at)->not->toBeNull()
+            ->and($event->approved_at->equalTo($event->created_at))->toBeTrue();
+    });
+});
+
 it('seeds an organizer that has not set a password', function () {
     $organizer = User::where('email', 'ukm.fotografi@dummyuniversity.ac.id')->firstOrFail();
 

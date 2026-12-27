@@ -46,8 +46,11 @@ class EventFactory extends Factory
             'target_study_program_id' => null,
             'target_batch_year' => null,
             'review_period_days' => 7,
+            'waitlist_status' => 'off',
             'attendance_code' => null,
+            'approved_at' => now(),
             'cancelled_at' => null,
+            'late_attendance_reminder_sent_at' => null,
         ];
     }
 
