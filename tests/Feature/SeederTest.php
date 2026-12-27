@@ -33,6 +33,15 @@ it('approves every event when it was created', function () {
     });
 });
 
+it('seeds a member of two teams and an open invitation', function () {
+    $rina = User::where('email', 'rina.wulandari@dummyuniversity.ac.id')->sole();
+    $siti = User::where('email', 'siti.rahma@student.dummyuniversity.ac.id')->sole();
+
+    expect($rina->activeTeams->pluck('name')->all())->toBe(['Badan Eksekutif Mahasiswa', 'Himpunan Mahasiswa Informatika'])
+        ->and($siti->activeTeams)->toBeEmpty()
+        ->and($siti->teamMemberships)->toHaveCount(1);
+});
+
 it('logs who created and cancelled each event', function () {
     Event::all()->each(function (Event $event) {
         $logs = AuditLog::where('subject_type', 'event')->where('subject_id', $event->id)->orderBy('created_at')->get();

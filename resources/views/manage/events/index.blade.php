@@ -3,14 +3,34 @@
 @section('title', auth()->user()->eventListTitle().' - Event Hub')
 
 @section('content')
+    @php
+        // Links keep the organizer a team member is looking at
+        $listParameters = $teams->isEmpty() ? [] : ['organizer' => $owner->id];
+    @endphp
+
     <x-page-header :title="auth()->user()->eventListTitle()"
-        :subtitle="$all ? 'Rekap dan pengelolaan semua kegiatan di Event Hub.' : 'Akun penyelenggara: '.auth()->user()->name">
+        :subtitle="$all ? 'Rekap dan pengelolaan semua kegiatan di Event Hub.' : 'Akun penyelenggara: '.$owner->name">
         @can('create', \App\Models\Event::class)
             <x-slot:actions>
-                <a class="btn btn-primary" href="{{ route('manage.events.create') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Buat kegiatan</a>
+                <a class="btn btn-primary" href="{{ route('manage.events.create', $listParameters) }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Buat kegiatan</a>
             </x-slot:actions>
         @endcan
     </x-page-header>
+
+    @if ($teams->count() > 1)
+        {{-- tabs.js opens the picked organizer; without JavaScript the Buka button sends the form. --}}
+        <form method="GET" action="{{ route('manage.events.index') }}" class="eh-organizer-picker mb-4">
+            <label for="organizer-picker" class="form-label">Penyelenggara</label>
+            <div class="eh-search-row">
+                <select id="organizer-picker" name="organizer" class="form-select" autocomplete="off" data-section-picker>
+                    @foreach ($teams as $team)
+                        <option value="{{ $team->id }}" data-url="{{ route('manage.events.index', ['organizer' => $team->id]) }}" @selected($team->is($owner))>{{ $team->name }}</option>
+                    @endforeach
+                </select>
+                <noscript><button type="submit" class="btn btn-primary">Buka</button></noscript>
+            </div>
+        </form>
+    @endif
 
     <section class="eh-summary mb-4" aria-label="Rekap kegiatan">
         <div class="eh-summary-item">
@@ -39,6 +59,9 @@
 
     <form method="GET" action="{{ route('manage.events.index') }}" class="card mb-4" role="search"
         aria-label="Cari kegiatan">
+        @foreach ($listParameters as $name => $value)
+            <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+        @endforeach
         <details class="eh-filter" @if ($activeFilterCount > 0) open @endif>
             <summary>
                 <i class="bi bi-chevron-right" aria-hidden="true"></i>
@@ -95,9 +118,9 @@
                     <div class="eh-filter-submit">
                         <div class="eh-filter-buttons">
                             <button type="submit" class="btn btn-primary">Terapkan</button>
-                            <a class="btn btn-outline-primary d-sm-none" href="{{ route('manage.events.index') }}">Hapus filter</a>
+                            <a class="btn btn-outline-primary d-sm-none" href="{{ route('manage.events.index', $listParameters) }}">Hapus filter</a>
                             @if ($activeFilterCount > 0)
-                                <a class="btn btn-link d-none d-sm-inline-block" href="{{ route('manage.events.index') }}">Hapus filter</a>
+                                <a class="btn btn-link d-none d-sm-inline-block" href="{{ route('manage.events.index', $listParameters) }}">Hapus filter</a>
                             @endif
                         </div>
                     </div>
@@ -113,13 +136,13 @@
                     <i class="bi bi-search fs-2 text-body-secondary" aria-hidden="true"></i>
                     <h2 class="h5 mt-3 mb-2">Tidak ada kegiatan yang cocok</h2>
                     <p class="text-body-secondary mb-3">Coba kata kunci lain atau hapus sebagian filter.</p>
-                    <a class="btn btn-outline-primary" href="{{ route('manage.events.index') }}">Hapus filter</a>
+                    <a class="btn btn-outline-primary" href="{{ route('manage.events.index', $listParameters) }}">Hapus filter</a>
                 @else
                     <i class="bi bi-calendar-event fs-2 text-body-secondary" aria-hidden="true"></i>
                     <h2 class="h5 mt-3 mb-2">Belum ada kegiatan</h2>
-                    <p class="text-body-secondary mb-3">{{ $all ? 'Kegiatan yang dibuat penyelenggara akan tampil di sini.' : 'Kegiatan yang Anda buat akan tampil di sini.' }}</p>
+                    <p class="text-body-secondary mb-3">{{ $all ? 'Kegiatan yang dibuat penyelenggara akan tampil di sini.' : ($teams->isEmpty() ? 'Kegiatan yang Anda buat akan tampil di sini.' : 'Kegiatan '.$owner->name.' akan tampil di sini.') }}</p>
                     @can('create', \App\Models\Event::class)
-                        <a class="btn btn-primary" href="{{ route('manage.events.create') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Buat kegiatan</a>
+                        <a class="btn btn-primary" href="{{ route('manage.events.create', $listParameters) }}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Buat kegiatan</a>
                     @endcan
                 @endif
             </div>
@@ -186,4 +209,8 @@
 
         <div class="mt-4">{{ $events->onEachSide(1)->links() }}</div>
     @endif
+@endsection
+
+@section('scripts')
+    <script src="{{ asset('js/tabs.js') }}" defer></script>
 @endsection

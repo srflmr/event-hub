@@ -27,8 +27,8 @@ class EventController extends Controller
     public function __construct(private readonly AuditLogService $audit) {}
 
     /**
-     * Show the events with a summary, search and filters: an organizer's own
-     * events (Kegiatan yang dikelola), or every event for admins (Semua kegiatan).
+     * Show the events with a summary, search and filters: the events of one
+     * organizer (Kegiatan yang dikelola), or every event for admins (Semua kegiatan).
      */
     public function index(Request $request): View
     {
@@ -36,6 +36,7 @@ class EventController extends Controller
 
         $user = $request->user();
         $all = $user->role === 'admin';
+        $owner = $all ? null : $this->organizerFor($request);
 
         $rules = [
             'search' => ['nullable', 'string', 'max:100'],
@@ -51,7 +52,7 @@ class EventController extends Controller
 
         $filters = $request->validate($rules, [], $attributes);
 
-        $eventIds = Event::query()->select('id')->when(! $all, fn ($query) => $query->where('organizer_id', $user->id));
+        $eventIds = Event::query()->select('id')->when($owner, fn ($query) => $query->whereBelongsTo($owner, 'organizer'));
         $averageRating = Review::whereHas('attendance', fn ($query) => $query->whereIn('event_id', $eventIds))->avg('rating');
 
         $summary = [
@@ -68,7 +69,7 @@ class EventController extends Controller
         $now = now();
 
         $events = Event::query()
-            ->when(! $all, fn ($query) => $query->where('organizer_id', $user->id))
+            ->when($owner, fn ($query) => $query->whereBelongsTo($owner, 'organizer'))
             ->when($all, fn ($query) => $query->with('organizer:id,name'))
             ->withSummary()
             ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where('title', 'like', "%{$search}%"))
@@ -84,6 +85,8 @@ class EventController extends Controller
 
         return view('manage.events.index', [
             'all' => $all,
+            'owner' => $owner,
+            'teams' => $user->activeTeams,
             'events' => $events,
             'filters' => $filters,
             'summary' => $summary,
@@ -96,12 +99,13 @@ class EventController extends Controller
     /**
      * Show the form that creates an event.
      */
-    public function create(): View
+    public function create(Request $request): View
     {
         Gate::authorize('create', Event::class);
 
         return view('manage.events.form', [
             'event' => new Event(['format' => 'offline', 'audience' => 'public', 'review_period_days' => 7]),
+            'owner' => $this->organizerFor($request),
             'minQuota' => 1,
         ]);
     }
@@ -113,11 +117,12 @@ class EventController extends Controller
     {
         Gate::authorize('create', Event::class);
 
+        $organizer = $this->organizerFor($request);
         $path = $request->file('poster')?->store('posters', 'public');
 
         try {
             $event = new Event([...$request->eventData(), 'poster' => $path]);
-            $event->organizer_id = $request->user()->id;
+            $event->organizer()->associate($organizer);
             // Every event is approved right away until admin approval is built.
             $event->approved_at = now();
 
@@ -268,8 +273,30 @@ class EventController extends Controller
         }
 
         return redirect()
-            ->to($request->user()->can('viewAny', Event::class) ? route('manage.events.index') : route('home'))
+            ->to($request->user()->can('viewAny', Event::class) ? route('manage.events.index', $request->user()->eventListParameters($event)) : route('home'))
             ->with('success', 'Kegiatan dihapus.');
+    }
+
+    /**
+     * Get the account whose events are shown or created: the user's own, or for
+     * a team member the organizer from the request, with the first team as default.
+     */
+    private function organizerFor(Request $request): User
+    {
+        $user = $request->user();
+
+        if ($user->role !== 'participant') {
+            return $user;
+        }
+
+        $organizer = $request->filled('organizer')
+            ? $user->activeTeams->firstWhere('id', $request->integer('organizer'))
+            : $user->activeTeams->first();
+
+        // A team the user is not in, or no longer in.
+        abort_if($organizer === null, 403);
+
+        return $organizer;
     }
 
     /**

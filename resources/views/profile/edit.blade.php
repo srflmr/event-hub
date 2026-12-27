@@ -3,7 +3,10 @@
 @section('title', 'Profil saya - Event Hub')
 
 @section('content')
-    <x-page-header title="Profil saya" subtitle="Kelola data diri dan kata sandi akun Anda." />
+    @php($hasTeams = $invitations->isNotEmpty() || $memberships->isNotEmpty())
+
+    <x-page-header title="Profil saya"
+        :subtitle="$hasTeams ? 'Kelola data diri, kata sandi, dan keanggotaan tim.' : 'Kelola data diri dan kata sandi akun Anda.'" />
 
     <div class="row g-4">
         <div class="col-lg-6">
@@ -142,4 +145,55 @@
             </div>
         </div>
     </div>
+
+    @if ($hasTeams)
+        <section id="team" class="card shadow-sm mt-4" aria-labelledby="team-title">
+            <div class="card-body p-4">
+                <h2 id="team-title" class="h5 mb-3">Tim penyelenggara</h2>
+
+                @if ($invitations->isNotEmpty())
+                    <h3 class="h6 fw-semibold mb-3">Undangan ({{ $invitations->count() }})</h3>
+                    <ul class="eh-team-list">
+                        @foreach ($invitations as $invitation)
+                            <li class="eh-team-item">
+                                <div>
+                                    <div class="fw-semibold">{{ $invitation->organizer->name }}</div>
+                                    <div class="small text-body-secondary">Diundang <time datetime="{{ $invitation->created_at->toAtomString() }}">{{ \App\Support\IndonesianDate::shortWithTime($invitation->created_at) }}</time></div>
+                                </div>
+                                <div class="eh-team-actions">
+                                    <form method="POST" action="{{ route('team-invitations.accept', $invitation) }}">
+                                        @csrf
+                                        <button type="submit" class="btn btn-primary" aria-label="Terima undangan {{ $invitation->organizer->name }}">Terima undangan</button>
+                                    </form>
+                                    <form method="POST" action="{{ route('team-invitations.decline', $invitation) }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-outline-danger" aria-label="Tolak undangan {{ $invitation->organizer->name }}">Tolak undangan</button>
+                                    </form>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+
+                @if ($memberships->isNotEmpty())
+                    <h3 @class(['h6 fw-semibold mb-3', 'mt-4' => $invitations->isNotEmpty()])>Anggota tim aktif ({{ $memberships->count() }})</h3>
+                    <ul class="eh-team-list">
+                        @foreach ($memberships as $membership)
+                            <li class="eh-team-item">
+                                <div>
+                                    <div class="fw-semibold">{{ $membership->organizer->name }}</div>
+                                    <div class="small text-body-secondary">Bergabung <time datetime="{{ $membership->accepted_at->toAtomString() }}">{{ \App\Support\IndonesianDate::shortWithTime($membership->accepted_at) }}</time></div>
+                                </div>
+                                <div class="eh-team-actions">
+                                    <a class="btn btn-outline-primary" href="{{ route('manage.events.index', ['organizer' => $membership->organizer_id]) }}"
+                                        aria-label="Kegiatan yang dikelola {{ $membership->organizer->name }}">Kegiatan yang dikelola</a>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        </section>
+    @endif
 @endsection

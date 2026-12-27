@@ -55,10 +55,10 @@ Full instructions for Docker and native MySQL on Linux, WSL, Windows and macOS a
 | `bem@dummyuniversity.ac.id` | Organizer (Badan Eksekutif Mahasiswa) |
 | `karier@dummyuniversity.ac.id` | Organizer (Pusat Karier) |
 | `budi.santoso@student.dummyuniversity.ac.id` | Participant, student |
-| `siti.rahma@student.dummyuniversity.ac.id` | Participant, student |
+| `siti.rahma@student.dummyuniversity.ac.id` | Participant, student, invited to a team |
 | `agus.wijaya@student.dummyuniversity.ac.id` | Participant, student |
 | `nadia.putri@student.dummyuniversity.ac.id` | Participant, student |
-| `rina.wulandari@dummyuniversity.ac.id` | Participant, staff |
+| `rina.wulandari@dummyuniversity.ac.id` | Participant, staff, team member of two organizers |
 | `hendra.gunawan@dummyuniversity.ac.id` | Participant, staff |
 | `andi.pratama@example.com` | Participant, public |
 | `maya.kusuma@example.net` | Participant, public |

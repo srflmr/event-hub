@@ -367,6 +367,56 @@ h4, .h4, h5, .h5, h6, .h6 {
     gap: .5rem;
 }
 
+/* The organizer select on Kegiatan yang dikelola, for members of several teams */
+.eh-organizer-picker {
+    max-width: 26.25rem;
+}
+
+/* The invite form on Anggota tim: the button sits next to the email field from 768px */
+.eh-invite-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: .75rem;
+}
+
+.eh-invite-email {
+    flex: 1 1 100%;
+}
+
+@media (min-width: 768px) {
+    .eh-invite-email {
+        flex: 0 1 30rem;
+    }
+}
+
+/* Teams on the profile page: one bordered row per organizer, with its buttons
+   below the name on phones and beside it from 768px */
+.eh-team-list {
+    display: grid;
+    gap: .75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.eh-team-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: 1rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+}
+
+.eh-team-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
 /* Buttons: 16px semibold with 8px by 16px padding, and 50%
    opacity when disabled. This rule stays above .eh-navbar-btn and .btn-sm
    so their own padding and font size still win. */

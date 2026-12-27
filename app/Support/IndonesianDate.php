@@ -44,6 +44,14 @@ final class IndonesianDate
     }
 
     /**
+     * Lists where the date and time share a line: "20 Des 2026 19.30 WIB".
+     */
+    public static function shortWithTime(CarbonInterface $date): string
+    {
+        return self::short($date).' '.self::time($date);
+    }
+
+    /**
      * Month of the date block on posters: "Des".
      */
     public static function shortMonth(CarbonInterface $date): string

@@ -72,6 +72,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by((string) $request->user()->id);
         });
 
+        RateLimiter::for('team', function (Request $request) {
+            return Limit::perMinute(10)->by((string) $request->user()->id);
+        });
+
         RateLimiter::for('registrations', function (Request $request) {
             return Limit::perMinute(10)->by((string) $request->user()->id);
         });
