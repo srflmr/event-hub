@@ -82,9 +82,9 @@
                                 </div>
                             @elseif ($user->role === 'participant' && $user->participant_type === 'staff')
                                 <x-form.group>
-                                    <x-form.label for="unit">Unit kerja</x-form.label>
-                                    <x-form.input name="unit" :value="$user->unit" maxlength="255" required />
-                                    <x-form.error name="unit" />
+                                    <x-form.label for="work_unit">Unit kerja</x-form.label>
+                                    <x-form.input name="work_unit" :value="$user->work_unit" maxlength="255" required />
+                                    <x-form.error name="work_unit" />
                                 </x-form.group>
                             @elseif ($user->role === 'participant')
                                 <x-form.group>

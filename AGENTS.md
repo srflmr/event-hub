@@ -156,7 +156,8 @@ Reuse the existing Blade components and `eh-` classes before adding new ones.
 - The migrations must match the ERD exactly. A pull request that changes a
   migration must say so in its description, so the ERD can be updated.
 - Once a migration is merged into `main`, do not edit it. Add a new migration.
-- Every table gets sample data through a factory and a seeder.
+- Every table gets a factory. Add its sample data to the seeder together with the
+  feature that uses the table.
 
 ## Tests
 
@@ -194,8 +195,8 @@ Reuse the existing Blade components and `eh-` classes before adding new ones.
 | Terbuka untuk: Umum / Warga kampus / Mahasiswa saja | `audience`: `public` / `campus` / `students` |
 | Masa ulasan; Ulasan dibuka / Ulasan ditutup | `review_period_days`; opens at `ends_at` + 24 h, closes at `ends_at` + 24 h + `review_period_days` days |
 | Ikut antrean / Tinggalkan antrean | join / leave the waitlist |
-| Kehadiran susulan; Ajukan kehadiran susulan | late attendance (`attendance_requests`) |
-| Hadir tanpa pendaftaran | walk-in attendance (`walk_in_attendees`) |
+| Kehadiran susulan; Ajukan kehadiran susulan | late attendance (`late_attendance_submissions`) |
+| Hadir tanpa pendaftaran | walk-in attendance (`attendances` without a registration) |
 | Kirim kode; Buat kode baru | submit / regenerate attendance code |
 | Kegiatan saya | participant registrations page |
 | Kegiatan yang dikelola | organizer dashboard |
@@ -217,4 +218,4 @@ sasaran, tatap muka, hadir tanpa daftar, masuk antrean, keluar antrean, Role.
 | Registered participant | A participant whose event registration was accepted, not waitlisted |
 | Event organizer | The organizer who created that event |
 | Core features | Required features listed in the SRS |
-| Development features | Optional features: account deactivation, detailed audience, waitlist, late attendance, walk-in attendance, CSV export, automatic reminders |
+| Development features | Optional features: account deactivation, detailed audience, CSV export |

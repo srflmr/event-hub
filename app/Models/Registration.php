@@ -4,10 +4,12 @@ namespace App\Models;
 
 use Database\Factories\RegistrationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Query\JoinClause;
 
 #[Fillable(['event_id', 'user_id'])]
 class Registration extends Model
@@ -23,7 +25,8 @@ class Registration extends Model
     protected function casts(): array
     {
         return [
-            'attended_at' => 'datetime',
+            'reminded_24h_at' => 'datetime',
+            'reminded_1h_at' => 'datetime',
         ];
     }
 
@@ -48,22 +51,39 @@ class Registration extends Model
     }
 
     /**
-     * Get the late attendance request of the registration.
+     * Get the attendance of the participant at the event, or null.
      *
-     * @return HasOne<AttendanceRequest, $this>
+     * An attendance belongs to an event and a person, not to a registration, so this is a query and not a relation.
      */
-    public function attendanceRequest(): HasOne
+    public function findAttendance(): ?Attendance
     {
-        return $this->hasOne(AttendanceRequest::class);
+        return Attendance::query()
+            ->where('event_id', $this->event_id)
+            ->where('user_id', $this->user_id)
+            ->first();
     }
 
     /**
-     * Get the review of the registration.
-     *
-     * @return HasOne<Review, $this>
+     * Add attended_at, the time the participant was recorded as present, or null.
      */
-    public function review(): HasOne
+    public function scopeWithAttendedAt(Builder $query): void
     {
-        return $this->hasOne(Review::class);
+        $query
+            ->leftJoin('attendances', fn (JoinClause $join) => $join
+                ->on('attendances.event_id', '=', 'registrations.event_id')
+                ->on('attendances.user_id', '=', 'registrations.user_id'))
+            // The joined table has columns with the same names, such as id.
+            ->select(['registrations.*', 'attendances.attended_at'])
+            ->withCasts(['attended_at' => 'datetime']);
+    }
+
+    /**
+     * Get the late attendance submission of the registration.
+     *
+     * @return HasOne<LateAttendanceSubmission, $this>
+     */
+    public function lateAttendanceSubmission(): HasOne
+    {
+        return $this->hasOne(LateAttendanceSubmission::class);
     }
 }

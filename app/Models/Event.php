@@ -61,6 +61,8 @@ class Event extends Model
             'ends_at' => 'datetime',
             'registration_closes_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'approved_at' => 'datetime',
+            'late_attendance_reminder_sent_at' => 'datetime',
             'quota' => 'integer',
             'target_batch_year' => 'integer',
             'review_period_days' => 'integer',
@@ -74,7 +76,7 @@ class Event extends Model
      */
     public function organizer(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(User::class, 'organizer_id');
     }
 
     /**
@@ -98,6 +100,16 @@ class Event extends Model
     }
 
     /**
+     * Get the submissions of the event to the admin.
+     *
+     * @return HasMany<EventSubmission, $this>
+     */
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(EventSubmission::class);
+    }
+
+    /**
      * Get the registrations of the event.
      *
      * @return HasMany<Registration, $this>
@@ -108,23 +120,23 @@ class Event extends Model
     }
 
     /**
-     * Get the walk-in attendees of the event.
+     * Get everyone recorded as present at the event, registered or not.
      *
-     * @return HasMany<WalkInAttendee, $this>
+     * @return HasMany<Attendance, $this>
      */
-    public function walkInAttendees(): HasMany
+    public function attendances(): HasMany
     {
-        return $this->hasMany(WalkInAttendee::class);
+        return $this->hasMany(Attendance::class);
     }
 
     /**
      * Get the reviews of the event.
      *
-     * @return HasManyThrough<Review, Registration, $this>
+     * @return HasManyThrough<Review, Attendance, $this>
      */
     public function reviews(): HasManyThrough
     {
-        return $this->hasManyThrough(Review::class, Registration::class);
+        return $this->hasManyThrough(Review::class, Attendance::class);
     }
 
     /**
@@ -426,8 +438,8 @@ class Event extends Model
         $query->withCount([
             'registrations as registered_count' => fn (Builder $query) => $query->where('status', 'registered'),
             'registrations as waitlisted_count' => fn (Builder $query) => $query->where('status', 'waitlisted'),
-            'registrations as attended_count' => fn (Builder $query) => $query->whereNotNull('attended_at'),
-            'walkInAttendees as walk_in_count',
+            'attendances as attended_count' => fn (Builder $query) => $query->registered(),
+            'attendances as walk_in_count' => fn (Builder $query) => $query->walkIn(),
             'reviews',
         ])->withAvg('reviews', 'rating');
     }

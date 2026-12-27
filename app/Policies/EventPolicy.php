@@ -20,7 +20,7 @@ class EventPolicy
      */
     public function view(User $user, Event $event): bool
     {
-        return $user->role === 'admin' || $event->user_id === $user->id;
+        return $user->role === 'admin' || $event->organizer_id === $user->id;
     }
 
     /**
@@ -36,7 +36,7 @@ class EventPolicy
      */
     public function update(User $user, Event $event): bool
     {
-        return ($user->role === 'admin' || $event->user_id === $user->id)
+        return ($user->role === 'admin' || $event->organizer_id === $user->id)
             && $event->cancelled_at === null;
     }
 
@@ -45,7 +45,7 @@ class EventPolicy
      */
     public function cancel(User $user, Event $event): bool
     {
-        return ($user->role === 'admin' || $event->user_id === $user->id)
+        return ($user->role === 'admin' || $event->organizer_id === $user->id)
             && $event->cancelled_at === null
             && $event->status !== 'finished';
     }
@@ -55,7 +55,7 @@ class EventPolicy
      */
     public function delete(User $user, Event $event): bool
     {
-        return ($user->role === 'admin' || $event->user_id === $user->id)
+        return ($user->role === 'admin' || $event->organizer_id === $user->id)
             && $event->status !== 'finished'
             && ! $event->registrations()->exists();
     }
@@ -65,7 +65,7 @@ class EventPolicy
      */
     public function manageAttendance(User $user, Event $event): bool
     {
-        return $user->role === 'admin' || $event->user_id === $user->id;
+        return $user->role === 'admin' || $event->organizer_id === $user->id;
     }
 
     /**
@@ -73,7 +73,7 @@ class EventPolicy
      */
     public function viewReviews(User $user, Event $event): bool
     {
-        return $user->role === 'admin' || $event->user_id === $user->id;
+        return $user->role === 'admin' || $event->organizer_id === $user->id;
     }
 
     /**

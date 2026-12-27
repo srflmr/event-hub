@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Manage;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\EventRequest;
+use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\User;
-use App\Models\WalkInAttendee;
 use App\Notifications\EventChanged;
 use App\Notifications\EventPublished;
 use Illuminate\Http\RedirectResponse;
@@ -47,14 +47,13 @@ class EventController extends Controller
 
         $filters = $request->validate($rules, [], $attributes);
 
-        $eventIds = Event::query()->select('id')->when(! $all, fn ($query) => $query->where('user_id', $user->id));
-        $averageRating = Review::whereHas('registration', fn ($query) => $query->whereIn('event_id', $eventIds))->avg('rating');
+        $eventIds = Event::query()->select('id')->when(! $all, fn ($query) => $query->where('organizer_id', $user->id));
+        $averageRating = Review::whereHas('attendance', fn ($query) => $query->whereIn('event_id', $eventIds))->avg('rating');
 
         $summary = [
             'events' => Event::whereIn('id', $eventIds)->count(),
             'registered' => Registration::whereIn('event_id', $eventIds)->where('status', 'registered')->count(),
-            'attended' => Registration::whereIn('event_id', $eventIds)->whereNotNull('attended_at')->count()
-                + WalkInAttendee::whereIn('event_id', $eventIds)->count(),
+            'attended' => Attendance::whereIn('event_id', $eventIds)->count(),
             'rating' => Event::formatRating($averageRating === null ? null : (float) $averageRating),
         ];
 
@@ -65,11 +64,11 @@ class EventController extends Controller
         $now = now();
 
         $events = Event::query()
-            ->when(! $all, fn ($query) => $query->where('user_id', $user->id))
+            ->when(! $all, fn ($query) => $query->where('organizer_id', $user->id))
             ->when($all, fn ($query) => $query->with('organizer:id,name'))
             ->withSummary()
             ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where('title', 'like', "%{$search}%"))
-            ->when($filters['organizer'] ?? null, fn ($query, string $organizer) => $query->where('user_id', $organizer))
+            ->when($filters['organizer'] ?? null, fn ($query, string $organizer) => $query->where('organizer_id', $organizer))
             ->when($filters['category'] ?? null, fn ($query, string $category) => $query->where('category', $category))
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->status($status))
             // Events that have not ended come first, soonest first; ended events follow, newest first.
@@ -114,7 +113,9 @@ class EventController extends Controller
 
         try {
             $event = new Event([...$request->eventData(), 'poster' => $path]);
-            $event->user_id = $request->user()->id;
+            $event->organizer_id = $request->user()->id;
+            // Every event is approved right away until admin approval is built.
+            $event->approved_at = now();
             $event->save();
         } catch (Throwable $e) {
             // Keep storage and database in step: a failed save leaves no orphan poster.

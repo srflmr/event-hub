@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Models\Review;
@@ -90,12 +91,12 @@ class DemoSeeder extends Seeder
         $rina = User::factory()->staff()->create($account([
             'name' => 'Rina Wulandari',
             'email' => 'rina.wulandari@dummyuniversity.ac.id',
-            'unit' => 'Fakultas Teknologi dan Desain',
+            'work_unit' => 'Fakultas Teknologi dan Desain',
         ]));
         $hendra = User::factory()->staff()->create($account([
             'name' => 'Hendra Gunawan',
             'email' => 'hendra.gunawan@dummyuniversity.ac.id',
-            'unit' => 'Biro Akademik',
+            'work_unit' => 'Biro Akademik',
         ]));
 
         $andi = User::factory()->publicParticipant()->create($account([
@@ -375,7 +376,7 @@ class DemoSeeder extends Seeder
         $createdAt = $startsAt->copy()->subDays(30)->min(now());
 
         return Event::factory()->create([
-            'user_id' => $organizer->id,
+            'organizer_id' => $organizer->id,
             'location' => null,
             'online_url' => null,
             'requirements' => null,
@@ -385,6 +386,7 @@ class DemoSeeder extends Seeder
             'contact_name' => 'Sekretariat '.$organizer->name,
             'created_at' => $createdAt,
             'updated_at' => $attributes['cancelled_at'] ?? $createdAt,
+            'approved_at' => $createdAt,
             ...$attributes,
         ]);
     }
@@ -405,14 +407,25 @@ class DemoSeeder extends Seeder
         foreach ($participants as $participant) {
             $createdAt = $this->between($event->created_at, $closesAt);
 
-            $registration = Registration::factory()->create([
+            Registration::factory()->create([
                 'event_id' => $event->id,
                 'user_id' => $participant->id,
-                'attended_at' => $attendedIds->contains($participant->id)
-                    ? $this->between($event->starts_at, $event->ends_at->copy()->min(now()))
-                    : null,
                 'created_at' => $createdAt,
                 'updated_at' => $createdAt,
+            ]);
+
+            if (! $attendedIds->contains($participant->id)) {
+                continue;
+            }
+
+            $attendedAt = $this->between($event->starts_at, $event->ends_at->copy()->min(now()));
+
+            $attendance = Attendance::factory()->create([
+                'event_id' => $event->id,
+                'user_id' => $participant->id,
+                'attended_at' => $attendedAt,
+                'created_at' => $attendedAt,
+                'updated_at' => $attendedAt,
             ]);
 
             if ($reviewedIds->contains($participant->id)) {
@@ -420,7 +433,8 @@ class DemoSeeder extends Seeder
                 $reviewedAt = $this->between($opensAt, $opensAt->copy()->addDays($event->review_period_days)->min(now()));
 
                 Review::factory()->create([
-                    'registration_id' => $registration->id,
+                    'attendance_id' => $attendance->id,
+                    'is_anonymous' => true,
                     'created_at' => $reviewedAt,
                     'updated_at' => $reviewedAt,
                 ]);

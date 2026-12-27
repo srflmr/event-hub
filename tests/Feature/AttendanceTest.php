@@ -36,7 +36,7 @@ it('records attendance and redirects to the event detail page', function () {
         ->assertRedirect(route('events.show', $event))
         ->assertSessionHas('success', 'Kehadiran Anda tercatat.');
 
-    expect($registration->fresh()->attended_at->format('Y-m-d H:i:s'))->toBe('2026-12-06 10:00:00');
+    expect($registration->findAttendance()->attended_at->format('Y-m-d H:i:s'))->toBe('2026-12-06 10:00:00');
     Notification::assertNothingSent();
 });
 
@@ -51,7 +51,7 @@ it('shows a field error and keeps old input when the code is wrong', function ()
         ->assertSessionHasErrors(['code' => 'Kode hadir salah.'])
         ->assertSessionHas('_old_input.code', 'WRONG1');
 
-    expect($registration->fresh()->attended_at)->toBeNull();
+    expect($registration->findAttendance())->toBeNull();
     Notification::assertNothingSent();
 });
 
@@ -59,7 +59,7 @@ it('returns back with an error message for other attendance refusals', function 
     $event = ongoingAttendanceEvent($eventAttributes);
     $registration = match ($registrationState) {
         'registered' => Registration::factory()->for($event)->for($this->user)->create(),
-        'attended' => Registration::factory()->for($event)->for($this->user)->create(['attended_at' => '2026-12-06 09:30:00']),
+        'attended' => Registration::factory()->for($event)->for($this->user)->attended('2026-12-06 09:30:00')->create(),
         'waitlisted' => Registration::factory()->for($event)->for($this->user)->create(['status' => 'waitlisted']),
         'none' => null,
     };
@@ -72,7 +72,7 @@ it('returns back with an error message for other attendance refusals', function 
         ->assertSessionMissing('success');
 
     if ($registration !== null && $registrationState !== 'attended') {
-        expect($registration->fresh()->attended_at)->toBeNull();
+        expect($registration->findAttendance())->toBeNull();
     }
 
     Notification::assertNothingSent();
@@ -138,5 +138,5 @@ it('limits attendance code attempts to 5 per minute', function () {
     $this->post(route('events.attendance.store', $event), ['code' => 'K7Q2PX'])
         ->assertTooManyRequests();
 
-    expect($registration->fresh()->attended_at)->toBeNull();
+    expect($registration->findAttendance())->toBeNull();
 });

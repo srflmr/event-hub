@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Registration;
+use App\Models\Review;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -27,10 +28,10 @@ class MyEventController extends Controller
         $direction = $tab === 'riwayat' ? 'desc' : 'asc';
 
         $registrations = $this->registrations($user, $tab)
-            // The joined events table has columns with the same names, such as id.
-            ->select('registrations.*')
-            // Load only the review keys to check whether one exists without reading its rating or comment.
-            ->with(['event.organizer:id,name', 'review:id,registration_id'])
+            ->withAttendedAt()
+            // Only the key of the review, to know whether one exists without reading its rating or comment.
+            ->addSelect(['review_id' => Review::select('id')->whereColumn('reviews.attendance_id', 'attendances.id')])
+            ->with('event.organizer:id,name')
             ->orderBy('events.starts_at', $direction)
             ->orderBy('registrations.id', $direction)
             ->paginate(15)

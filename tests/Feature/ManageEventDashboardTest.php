@@ -1,10 +1,10 @@
 <?php
 
+use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\User;
-use App\Models\WalkInAttendee;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Testing\TestResponse;
 
@@ -84,19 +84,19 @@ it('sums the figures of the organizer events', function () {
 
     $finished = dashboardEvent($organizer, 'finished');
     foreach ([4, 5] as $rating) {
-        $registration = Registration::factory()->for($finished)->create(['attended_at' => $finished->starts_at]);
-        Review::factory()->for($registration)->create(['rating' => $rating]);
+        $registration = Registration::factory()->for($finished)->attended($finished->starts_at)->create();
+        Review::factory()->for($registration->findAttendance())->create(['rating' => $rating]);
     }
     Registration::factory()->for($finished)->create();
     Registration::factory()->for($finished)->create(['status' => 'waitlisted']);
-    WalkInAttendee::factory()->count(2)->for($finished)->create();
+    Attendance::factory()->walkIn()->count(2)->for($finished)->create();
 
     Registration::factory()->for(dashboardEvent($organizer, 'upcoming'))->create();
 
     $other = dashboardEvent(User::factory()->organizer()->create(), 'finished');
-    $otherRegistration = Registration::factory()->for($other)->create(['attended_at' => $other->starts_at]);
-    Review::factory()->for($otherRegistration)->create(['rating' => 1]);
-    WalkInAttendee::factory()->for($other)->create();
+    $otherRegistration = Registration::factory()->for($other)->attended($other->starts_at)->create();
+    Review::factory()->for($otherRegistration->findAttendance())->create(['rating' => 1]);
+    Attendance::factory()->walkIn()->for($other)->create();
 
     $response = $this->actingAs($organizer)->get(route('manage.events.index'))->assertOk();
 
@@ -121,11 +121,11 @@ it('shows the figures of a finished event', function () {
     $organizer = User::factory()->organizer()->create();
     $event = dashboardEvent($organizer, 'finished', ['quota' => 30]);
 
-    $attended = Registration::factory()->for($event)->create(['attended_at' => $event->starts_at]);
-    Review::factory()->for($attended)->create(['rating' => 4]);
+    $attended = Registration::factory()->for($event)->attended($event->starts_at)->create();
+    Review::factory()->for($attended->findAttendance())->create(['rating' => 4]);
     Registration::factory()->for($event)->create();
     Registration::factory()->count(3)->for($event)->create(['status' => 'waitlisted']);
-    WalkInAttendee::factory()->count(2)->for($event)->create();
+    Attendance::factory()->walkIn()->count(2)->for($event)->create();
 
     $response = $this->actingAs($organizer)->get(route('manage.events.index'))->assertOk();
 
@@ -147,7 +147,7 @@ it('shows dashes for figures of an event that has not started', function (string
     $event = dashboardEvent($organizer, $status, ['quota' => 30]);
     Registration::factory()->count(2)->for($event)->create();
     Registration::factory()->for($event)->create(['status' => 'waitlisted']);
-    WalkInAttendee::factory()->for($event)->create();
+    Attendance::factory()->walkIn()->for($event)->create();
 
     $response = $this->actingAs($organizer)->get(route('manage.events.index'))->assertOk();
 
@@ -431,15 +431,15 @@ it('sums the figures of all events for admins, with Akan datang', function () {
     $second = User::factory()->organizer()->create();
 
     $finished = dashboardEvent($first, 'finished');
-    $registration = Registration::factory()->for($finished)->create(['attended_at' => $finished->starts_at]);
-    Review::factory()->for($registration)->create(['rating' => 5]);
+    $registration = Registration::factory()->for($finished)->attended($finished->starts_at)->create();
+    Review::factory()->for($registration->findAttendance())->create(['rating' => 5]);
     Registration::factory()->for($finished)->create(['status' => 'waitlisted']);
-    WalkInAttendee::factory()->for($finished)->create();
+    Attendance::factory()->walkIn()->for($finished)->create();
 
     $other = dashboardEvent($second, 'finished');
-    $otherRegistration = Registration::factory()->for($other)->create(['attended_at' => $other->starts_at]);
-    Review::factory()->for($otherRegistration)->create(['rating' => 4]);
-    WalkInAttendee::factory()->count(2)->for($other)->create();
+    $otherRegistration = Registration::factory()->for($other)->attended($other->starts_at)->create();
+    Review::factory()->for($otherRegistration->findAttendance())->create(['rating' => 4]);
+    Attendance::factory()->walkIn()->count(2)->for($other)->create();
 
     Registration::factory()->for(dashboardEvent($first, 'upcoming'))->create();
     dashboardEvent($second, 'upcoming');
@@ -459,9 +459,9 @@ it('sums the figures of all events for admins, with Akan datang', function () {
 
 it('shows registered and walk-in attendance as one Hadir total for admins', function () {
     $finished = dashboardEvent(User::factory()->organizer()->create(), 'finished');
-    Registration::factory()->count(2)->for($finished)->create(['attended_at' => $finished->starts_at]);
+    Registration::factory()->count(2)->for($finished)->attended($finished->starts_at)->create();
     Registration::factory()->for($finished)->create();
-    WalkInAttendee::factory()->count(3)->for($finished)->create();
+    Attendance::factory()->walkIn()->count(3)->for($finished)->create();
 
     $response = $this->actingAs(User::factory()->admin()->create())->get(route('manage.events.index'))->assertOk();
 
@@ -489,7 +489,7 @@ it('shows the admin empty state when there are no events', function () {
 it('loads the admin list without lazy loading', function () {
     foreach (range(1, 3) as $i) {
         $finished = dashboardEvent(User::factory()->organizer()->create(), 'finished');
-        Registration::factory()->for($finished)->create(['attended_at' => $finished->starts_at]);
+        Registration::factory()->for($finished)->attended($finished->starts_at)->create();
     }
 
     expect(Model::preventsLazyLoading())->toBeTrue();

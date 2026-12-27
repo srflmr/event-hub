@@ -4,6 +4,7 @@ use App\Models\Event;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\User;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Testing\TestResponse;
 
@@ -27,7 +28,12 @@ function myEvent(User $user, string $title, string $startsAt, array $eventAttrib
         ...$eventAttributes,
     ]);
 
-    return Registration::factory()->for($event)->for($user)->create($registrationAttributes);
+    // attended_at is not a column of the registration, so it becomes an attendance.
+    return Registration::factory()
+        ->for($event)
+        ->for($user)
+        ->when(isset($registrationAttributes['attended_at']), fn ($factory) => $factory->attended($registrationAttributes['attended_at']))
+        ->create(Arr::except($registrationAttributes, 'attended_at'));
 }
 
 /**
@@ -265,7 +271,7 @@ it('shows the review action of each row in Riwayat', function (string $startsAt,
     $registration = myEvent($this->user, 'Target Event', $startsAt, $eventAttributes, $registrationAttributes);
 
     if ($reviewed) {
-        Review::factory()->for($registration)->create();
+        Review::factory()->for($registration->findAttendance())->create();
     }
 
     $response = $this->actingAs($this->user)
@@ -314,7 +320,7 @@ it('shows attendance as status labels', function () {
 it('does not lazy load in Riwayat', function () {
     $first = myEvent($this->user, 'First Finished', '2026-12-02 13:00:00', [], ['attended_at' => '2026-12-02 13:30:00']);
     myEvent($this->user, 'Second Finished', '2026-12-01 13:00:00', [], ['attended_at' => '2026-12-01 13:30:00']);
-    Review::factory()->for($first)->create();
+    Review::factory()->for($first->findAttendance())->create();
 
     $this->withoutExceptionHandling()
         ->actingAs($this->user)

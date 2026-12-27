@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Faculty;
 use App\Models\Registration;
@@ -22,6 +23,13 @@ it('seeds the expected accounts, faculties and events', function () {
         ->filter(fn (Event $event) => $event->registrations_count === $event->quota);
 
     expect($fullEvents)->toHaveCount(1);
+});
+
+it('approves every event when it was created', function () {
+    Event::all()->each(function (Event $event) {
+        expect($event->approved_at)->not->toBeNull()
+            ->and($event->approved_at->equalTo($event->created_at))->toBeTrue();
+    });
 });
 
 it('seeds an organizer that has not set a password', function () {
@@ -60,16 +68,16 @@ it('has no overlapping registrations per participant', function () {
     });
 });
 
-it('gives reviews only to attended registrations inside the review window', function () {
-    $reviews = Review::with('registration.event')->get();
+it('gives anonymous reviews only to attendees inside the review window', function () {
+    $reviews = Review::with('attendance.event')->get();
 
     expect($reviews)->not->toBeEmpty();
 
     $reviews->each(function (Review $review) {
-        $event = $review->registration->event;
+        $event = $review->attendance->event;
         $opensAt = $event->ends_at->copy()->addDay();
 
-        expect($review->registration->attended_at)->not->toBeNull()
+        expect($review->is_anonymous)->toBeTrue()
             ->and($review->created_at->gte($opensAt))->toBeTrue()
             ->and($review->created_at->lte($opensAt->copy()->addDays($event->review_period_days)))->toBeTrue();
     });
@@ -109,7 +117,7 @@ it('seeds every attendance state in the Riwayat of Budi', function () {
 
     expect($registrations['Webinar Kewirausahaan Mahasiswa']->event->cancelled_at)->not->toBeNull()
         ->and($registrations['Workshop Public Speaking']->event->status)->toBe('finished')
-        ->and($registrations['Workshop Public Speaking']->attended_at)->toBeNull();
+        ->and($registrations['Workshop Public Speaking']->findAttendance())->toBeNull();
 });
 
 it('seeds a participant who has not verified the email', function () {
@@ -128,7 +136,7 @@ it('never registers more participants than the quota', function () {
 });
 
 it('gives an attendance code to every event with attended registrations', function () {
-    $events = Event::whereHas('registrations', fn ($query) => $query->whereNotNull('attended_at'))->get();
+    $events = Event::has('attendances')->get();
 
     expect($events)->not->toBeEmpty();
 
@@ -145,14 +153,14 @@ it('gives no attendance code to upcoming events', function () {
 
 it('keeps every attended timestamp within the event schedule and not in the future', function () {
     $now = now();
-    $attended = Registration::with('event')->whereNotNull('attended_at')->get();
+    $attended = Attendance::with('event')->get();
 
     expect($attended)->not->toBeEmpty();
 
-    $attended->each(function (Registration $registration) use ($now) {
-        expect($registration->attended_at->lte($now))->toBeTrue()
-            ->and($registration->attended_at->gte($registration->event->starts_at))->toBeTrue()
-            ->and($registration->attended_at->lte($registration->event->ends_at))->toBeTrue();
+    $attended->each(function (Attendance $attendance) use ($now) {
+        expect($attendance->attended_at->lte($now))->toBeTrue()
+            ->and($attendance->attended_at->gte($attendance->event->starts_at))->toBeTrue()
+            ->and($attendance->attended_at->lte($attendance->event->ends_at))->toBeTrue();
     });
 });
 
@@ -171,8 +179,8 @@ it('seeds one ongoing event with an attendance code for Budi and Siti', function
     expect($event->attendance_code)->not->toBeNull()
         ->and($budiRegistration)->not->toBeNull()
         ->and($budiRegistration->status)->toBe('registered')
-        ->and($budiRegistration->attended_at)->toBeNull()
+        ->and($budiRegistration->findAttendance())->toBeNull()
         ->and($sitiRegistration)->not->toBeNull()
         ->and($sitiRegistration->status)->toBe('registered')
-        ->and($sitiRegistration->attended_at)->not->toBeNull();
+        ->and($sitiRegistration->findAttendance())->not->toBeNull();
 });

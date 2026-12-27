@@ -2,9 +2,11 @@
 
 namespace Database\Factories;
 
+use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Models\User;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -23,19 +25,24 @@ class RegistrationFactory extends Factory
             'event_id' => Event::factory(),
             'user_id' => User::factory(),
             'status' => 'registered',
-            'attended_at' => null,
+            'reminded_24h_at' => null,
+            'reminded_1h_at' => null,
         ];
     }
 
     /**
-     * Indicate that the participant attended the event.
+     * Record the participant as present with the attendance code, at the given time or at a random time during the event.
      */
-    public function attended(): static
+    public function attended(DateTimeInterface|string|null $at = null): static
     {
-        return $this->afterMaking(function (Registration $registration) {
+        return $this->afterCreating(function (Registration $registration) use ($at) {
             $event = $registration->event;
 
-            $registration->attended_at = fake()->dateTimeBetween($event->starts_at, $event->ends_at);
+            Attendance::factory()->create([
+                'event_id' => $registration->event_id,
+                'user_id' => $registration->user_id,
+                'attended_at' => $at ?? fake()->dateTimeBetween($event->starts_at, $event->ends_at),
+            ]);
         });
     }
 }

@@ -55,7 +55,7 @@ class RegisterRequest extends FormRequest
                 'batch_year' => ['required', 'integer', Rule::in(User::batchYearOptions(now()->year))],
             ],
             'staff' => [
-                'unit' => ['required', 'string', 'max:255'],
+                'work_unit' => ['required', 'string', 'max:255'],
             ],
             default => [
                 'institution' => ['nullable', 'string', 'max:150'],
@@ -78,7 +78,7 @@ class RegisterRequest extends FormRequest
             'nim' => 'NIM',
             'study_program_id' => 'program studi',
             'batch_year' => 'angkatan',
-            'unit' => 'unit kerja',
+            'work_unit' => 'unit kerja',
             'institution' => 'asal instansi',
         ];
     }

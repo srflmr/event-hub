@@ -78,7 +78,7 @@
                                 <td data-label="Aksi" class="eh-col-fit">
                                     @if ($cancelled || $registration->attended_at === null)
                                         <span class="eh-table-empty">–</span>
-                                    @elseif ($registration->review !== null)
+                                    @elseif ($registration->review_id !== null)
                                         <span class="small text-body-secondary">Ulasan terkirim</span>
                                     @elseif ($event->reviewPeriodNotStarted())
                                         <span class="eh-table-empty">–</span>

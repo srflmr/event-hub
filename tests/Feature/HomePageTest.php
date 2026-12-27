@@ -79,10 +79,10 @@ it('searches the title, the description and the organizer name', function () {
     // Fixed names, because the organizer factory may also pick "Pusat Karier".
     $career = User::factory()->organizer()->create(['name' => 'Pusat Karier']);
     $other = User::factory()->organizer()->create(['name' => 'Badan Eksekutif Mahasiswa']);
-    homeEvent('Kelas Git untuk Pemula', 3, ['user_id' => $other->id, 'description' => 'Belajar dasar.']);
-    homeEvent('Talkshow Wirausaha', 4, ['user_id' => $other->id, 'description' => 'Belajar git bersama alumni.']);
-    homeEvent('Seminar Karier', 5, ['user_id' => $career->id, 'description' => 'Persiapan kerja.']);
-    homeEvent('Donor Darah', 6, ['user_id' => $other->id, 'description' => 'Kegiatan sosial.']);
+    homeEvent('Kelas Git untuk Pemula', 3, ['organizer_id' => $other->id, 'description' => 'Belajar dasar.']);
+    homeEvent('Talkshow Wirausaha', 4, ['organizer_id' => $other->id, 'description' => 'Belajar git bersama alumni.']);
+    homeEvent('Seminar Karier', 5, ['organizer_id' => $career->id, 'description' => 'Persiapan kerja.']);
+    homeEvent('Donor Darah', 6, ['organizer_id' => $other->id, 'description' => 'Kegiatan sosial.']);
 
     expect(homeTitles($this->get(route('home', ['search' => 'git']))))->toBe(['Kelas Git untuk Pemula', 'Talkshow Wirausaha'])
         ->and(homeTitles($this->get(route('home', ['search' => 'Pusat Karier']))))->toBe(['Seminar Karier']);

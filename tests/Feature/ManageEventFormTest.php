@@ -195,12 +195,14 @@ it('stores an event for organizers and admins', function (string $state) {
     $response->assertRedirect(route('manage.events.show', $event))
         ->assertSessionHas('success', 'Kegiatan disimpan.');
 
-    expect($event->user_id)->toBe($user->id)
+    expect($event->organizer_id)->toBe($user->id)
         ->and($event->title)->toBe('Workshop Laravel untuk Pemula')
         ->and($event->contact_phone)->toBe('+6281234567890')
         ->and($event->quota)->toBe(30)
         ->and($event->poster)->toBeNull()
-        ->and($event->cancelled_at)->toBeNull();
+        ->and($event->cancelled_at)->toBeNull()
+        ->and($event->approved_at)->not->toBeNull()
+        ->and($event->waitlist_status)->toBe('off');
 })->with(['organizer', 'admin']);
 
 it('saves the contact phone as +62', function (string $phone) {
@@ -413,7 +415,7 @@ it('updates an event and tells registered and waitlisted participants only', fun
     expect($event->fresh())
         ->title->toBe('Judul Baru')
         ->quota->toBe(40)
-        ->user_id->toBe($organizer->id);
+        ->organizer_id->toBe($organizer->id);
 
     foreach ([$registered, $waitlisted] as $participant) {
         Notification::assertSentToTimes($participant, EventChanged::class, 1);

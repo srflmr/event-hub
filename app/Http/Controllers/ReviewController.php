@@ -44,7 +44,9 @@ class ReviewController extends Controller
             return back()->with('error', 'Kegiatan ini dibatalkan oleh penyelenggara.');
         }
 
-        if ($registration->attended_at === null) {
+        $attendance = $registration->findAttendance();
+
+        if ($attendance === null) {
             return back()->with('error', 'Ulasan hanya bisa dikirim oleh peserta yang tercatat hadir.');
         }
 
@@ -56,15 +58,17 @@ class ReviewController extends Controller
             return back()->with('error', 'Masa ulasan sudah berakhir.');
         }
 
-        if ($registration->review()->exists()) {
+        if ($attendance->review()->exists()) {
             return back()->with('error', 'Anda sudah mengirim ulasan untuk kegiatan ini.');
         }
 
-        // The unique index on registration_id stops a second review sent at the same moment.
+        // The unique index on attendance_id stops a second review sent at the same moment.
         try {
-            $registration->review()->create([
+            $attendance->review()->create([
                 'rating' => $validated['rating'],
                 'comment' => $validated['comment'] ?? null,
+                // The form promises anonymity until it offers a choice.
+                'is_anonymous' => true,
             ]);
         } catch (UniqueConstraintViolationException) {
             return back()->with('error', 'Anda sudah mengirim ulasan untuk kegiatan ini.');

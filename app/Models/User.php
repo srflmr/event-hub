@@ -24,7 +24,7 @@ use Illuminate\Support\Str;
     'nim',
     'study_program_id',
     'batch_year',
-    'unit',
+    'work_unit',
     'institution',
 ])]
 #[Hidden(['password', 'remember_token'])]
@@ -243,7 +243,7 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function events(): HasMany
     {
-        return $this->hasMany(Event::class, 'user_id');
+        return $this->hasMany(Event::class, 'organizer_id');
     }
 
     /**
@@ -254,5 +254,25 @@ class User extends Authenticatable implements MustVerifyEmail
     public function registrations(): HasMany
     {
         return $this->hasMany(Registration::class);
+    }
+
+    /**
+     * Get the members and open invitations of the organizer's team.
+     *
+     * @return HasMany<TeamMember, $this>
+     */
+    public function teamMembers(): HasMany
+    {
+        return $this->hasMany(TeamMember::class, 'organizer_id');
+    }
+
+    /**
+     * Get the teams the participant belongs to or is invited to.
+     *
+     * @return HasMany<TeamMember, $this>
+     */
+    public function teamMemberships(): HasMany
+    {
+        return $this->hasMany(TeamMember::class, 'member_id');
     }
 }

@@ -66,7 +66,7 @@ it('registers a student with only the student fields', function () {
         'nim' => '2201234567',
         'study_program_id' => $studyProgram->id,
         'batch_year' => now()->year - 4,
-        'unit' => 'Biro Akademik',
+        'work_unit' => 'Biro Akademik',
         'institution' => 'PT Contoh',
     ]))
         ->assertRedirect(route('verification.notice'))
@@ -79,7 +79,7 @@ it('registers a student with only the student fields', function () {
         ->and($user->nim)->toBe('2201234567')
         ->and($user->study_program_id)->toBe($studyProgram->id)
         ->and($user->batch_year)->toBe(now()->year - 4)
-        ->and($user->unit)->toBeNull()
+        ->and($user->work_unit)->toBeNull()
         ->and($user->institution)->toBeNull()
         ->and($user->password)->not->toBe('kata-sandi-yang-panjang')
         ->and(Hash::check('kata-sandi-yang-panjang', $user->password))->toBeTrue();
@@ -92,7 +92,7 @@ it('registers a staff member with only the staff fields', function () {
 
     submitRegistration(registrationData([
         'email' => 'siti@dummyuniversity.ac.id',
-        'unit' => 'Biro Akademik',
+        'work_unit' => 'Biro Akademik',
         'nim' => '2201234567',
         'study_program_id' => $studyProgram->id,
         'batch_year' => now()->year - 4,
@@ -103,7 +103,7 @@ it('registers a staff member with only the staff fields', function () {
 
     expect($user->role)->toBe('participant')
         ->and($user->participant_type)->toBe('staff')
-        ->and($user->unit)->toBe('Biro Akademik')
+        ->and($user->work_unit)->toBe('Biro Akademik')
         ->and($user->nim)->toBeNull()
         ->and($user->study_program_id)->toBeNull()
         ->and($user->batch_year)->toBeNull()
@@ -117,7 +117,7 @@ it('registers a public participant with only the public fields', function () {
     submitRegistration(registrationData([
         'institution' => 'PT Contoh',
         'nim' => '2201234567',
-        'unit' => 'Biro Akademik',
+        'work_unit' => 'Biro Akademik',
     ]))->assertRedirect(route('verification.notice'));
 
     $user = User::where('email', 'budi@example.com')->firstOrFail();
@@ -126,7 +126,7 @@ it('registers a public participant with only the public fields', function () {
         ->and($user->participant_type)->toBe('public')
         ->and($user->institution)->toBe('PT Contoh')
         ->and($user->nim)->toBeNull()
-        ->and($user->unit)->toBeNull()
+        ->and($user->work_unit)->toBeNull()
         ->and(Hash::check('kata-sandi-yang-panjang', $user->password))->toBeTrue();
 
     $this->assertAuthenticatedAs($user);
@@ -141,7 +141,7 @@ it('registers a public participant without an institution', function () {
 it('stores the email in lowercase and takes the type from it', function () {
     submitRegistration(registrationData([
         'email' => '  Siti@DummyUniversity.AC.ID ',
-        'unit' => 'Biro Akademik',
+        'work_unit' => 'Biro Akademik',
     ]))->assertRedirect(route('verification.notice'));
 
     $user = User::where('email', 'siti@dummyuniversity.ac.id')->firstOrFail();
@@ -247,7 +247,7 @@ it('validates the registration form', function (array $overrides, string $field)
     'batch year in the future' => [['batch_year' => now()->year + 1], 'batch_year'],
     'missing study program' => [['study_program_id' => ''], 'study_program_id'],
     'unknown study program' => [['study_program_id' => 999], 'study_program_id'],
-    'missing unit for staff' => [['email' => 'siti@dummyuniversity.ac.id', 'unit' => ''], 'unit'],
+    'missing unit for staff' => [['email' => 'siti@dummyuniversity.ac.id', 'work_unit' => ''], 'work_unit'],
 ]);
 
 it('names the fields in Indonesian in error messages', function () {
@@ -261,6 +261,13 @@ it('names the fields in Indonesian in error messages', function () {
     ]))->assertSessionHasErrors('batch_year');
 
     expect(session('errors')->first('batch_year'))->toContain('angkatan');
+});
+
+it('names the work unit in Indonesian in the error message', function () {
+    submitRegistration(registrationData(['email' => 'siti@dummyuniversity.ac.id', 'work_unit' => '']))
+        ->assertSessionHasErrors('work_unit');
+
+    expect(session('errors')->first('work_unit'))->toContain('unit kerja');
 });
 
 it('limits registration attempts to three per minute', function () {

@@ -1,11 +1,13 @@
 <?php
 
 use App\Exceptions\AttendanceRefused;
+use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Models\User;
 use App\Services\AttendanceService;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
@@ -45,15 +47,16 @@ function attendanceRefusalOf(Closure $action): AttendanceRefused
     test()->fail('Expected the attendance action to be refused.');
 }
 
-it('records attendance with the current timestamp and returns the registration', function () {
+it('records attendance by code with the current timestamp', function () {
     $event = attendanceServiceEvent();
     $registration = Registration::factory()->for($event)->create();
 
     $recorded = $this->service->recordWithCode($registration->user, $event, 'K7Q2PX');
 
-    expect($recorded->is($registration))->toBeTrue()
-        ->and($recorded->attended_at->format('Y-m-d H:i:s'))->toBe('2026-12-06 10:00:00')
-        ->and($registration->fresh()->attended_at->format('Y-m-d H:i:s'))->toBe('2026-12-06 10:00:00');
+    expect($registration->findAttendance()->is($recorded))->toBeTrue()
+        ->and($recorded->fresh()->attended_at->format('Y-m-d H:i:s'))->toBe('2026-12-06 10:00:00')
+        ->and($recorded->fresh()->source)->toBe('code')
+        ->and($recorded->fresh()->recorded_by)->toBeNull();
     Notification::assertNothingSent();
 });
 
@@ -95,7 +98,7 @@ it('refuses when the user has no registered row', function (string $status) {
 
     expect($refusal->reason)->toBe('not_registered')
         ->and($refusal->getMessage())->toBe('Anda belum terdaftar di kegiatan ini.')
-        ->and($registration?->fresh()->attended_at)->toBeNull();
+        ->and($registration?->findAttendance())->toBeNull();
 })->with([
     'no registration' => ['none'],
     'waitlisted' => ['waitlisted'],
@@ -109,7 +112,7 @@ it('refuses when the event is not ongoing', function (array $attributes) {
 
     expect($refusal->reason)->toBe('not_ongoing')
         ->and($refusal->getMessage())->toBe('Kode hadir hanya bisa dimasukkan selama kegiatan berlangsung.')
-        ->and($registration->fresh()->attended_at)->toBeNull();
+        ->and($registration->findAttendance())->toBeNull();
 })->with([
     'before start' => [['starts_at' => '2026-12-06 10:00:01', 'ends_at' => '2026-12-06 12:00:00']],
     'after end' => [['starts_at' => '2026-12-06 08:00:00', 'ends_at' => '2026-12-06 10:00:00']],
@@ -124,7 +127,7 @@ it('refuses when the organizer has not created an attendance code yet', function
 
     expect($refusal->reason)->toBe('no_code')
         ->and($refusal->getMessage())->toBe('Panitia belum membuat kode hadir.')
-        ->and($registration->fresh()->attended_at)->toBeNull();
+        ->and($registration->findAttendance())->toBeNull();
 });
 
 it('refuses a second attempt after attendance was already recorded', function () {
@@ -138,7 +141,18 @@ it('refuses a second attempt after attendance was already recorded', function ()
 
     expect($refusal->reason)->toBe('already_attended')
         ->and($refusal->getMessage())->toBe('Kehadiran Anda sudah tercatat.')
-        ->and($registration->fresh()->attended_at->format('Y-m-d H:i:s'))->toBe('2026-12-06 10:00:00');
+        ->and($registration->findAttendance()->attended_at->format('Y-m-d H:i:s'))->toBe('2026-12-06 10:00:00');
+});
+
+it('refuses when the same attendance is recorded at the same moment', function () {
+    $event = attendanceServiceEvent();
+    $registration = Registration::factory()->for($event)->create();
+    // Another request saves its attendance just before this one does.
+    Attendance::creating(fn (Attendance $attendance) => DB::table('attendances')->insert($attendance->getAttributes()));
+
+    $refusal = attendanceRefusalOf(fn () => $this->service->recordWithCode($registration->user, $event, 'K7Q2PX'));
+
+    expect($refusal->reason)->toBe('already_attended');
 });
 
 it('refuses a wrong or empty-after-normalization code', function (string $input) {
@@ -149,7 +163,7 @@ it('refuses a wrong or empty-after-normalization code', function (string $input)
 
     expect($refusal->reason)->toBe('wrong_code')
         ->and($refusal->getMessage())->toBe('Kode hadir salah.')
-        ->and($registration->fresh()->attended_at)->toBeNull();
+        ->and($registration->findAttendance())->toBeNull();
 })->with([
     'different code' => ['AAAAAA'],
     'only punctuation' => ['---'],

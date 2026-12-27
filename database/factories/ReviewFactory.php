@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Models\Registration;
+use App\Models\Attendance;
 use App\Models\Review;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -19,7 +19,7 @@ class ReviewFactory extends Factory
     public function definition(): array
     {
         return [
-            'registration_id' => Registration::factory()->attended(),
+            'attendance_id' => Attendance::factory(),
             'rating' => fake()->numberBetween(1, 5),
             'comment' => fake()->optional()->randomElement([
                 'Materinya jelas dan mudah dipahami.',
@@ -28,6 +28,7 @@ class ReviewFactory extends Factory
                 'Ruangannya nyaman dan acaranya tepat waktu.',
                 'Semoga ada sesi lanjutan.',
             ]),
+            'is_anonymous' => false,
         ];
     }
 }

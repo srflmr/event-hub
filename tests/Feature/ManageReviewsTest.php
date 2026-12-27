@@ -41,9 +41,9 @@ function addEventReview(Event $event, array $reviewAttributes = [], array $userA
     $registration = Registration::factory()
         ->for($event)
         ->for($user)
-        ->create(['attended_at' => $event->starts_at->copy()->addMinutes(15)]);
+        ->attended($event->starts_at->copy()->addMinutes(15))->create();
 
-    return Review::factory()->for($registration)->create($reviewAttributes);
+    return Review::factory()->for($registration->findAttendance())->create($reviewAttributes);
 }
 
 it('shows the Ulasan tab to the event organizer and admins, and blocks others', function (string $actor, int $statusOrRedirect) {
@@ -387,10 +387,8 @@ it('returns 404 for a review of another event', function () {
 
 it('lets the participant review again after an admin deletes the review', function () {
     $participant = User::factory()->student()->create();
-    $registration = Registration::factory()->for($this->event)->for($participant)->create([
-        'attended_at' => $this->event->starts_at->copy()->addMinutes(15),
-    ]);
-    $review = Review::factory()->for($registration)->create(['rating' => 5]);
+    $registration = Registration::factory()->for($this->event)->for($participant)->attended($this->event->starts_at->copy()->addMinutes(15))->create();
+    $review = Review::factory()->for($registration->findAttendance())->create(['rating' => 5]);
     $admin = User::factory()->admin()->create();
 
     $this->actingAs($admin)
@@ -402,8 +400,8 @@ it('lets the participant review again after an admin deletes the review', functi
         ->assertRedirect(route('events.show', $this->event))
         ->assertSessionHas('success', 'Terima kasih, ulasan Anda sudah tersimpan.');
 
-    expect($registration->review()->count())->toBe(1)
-        ->and($registration->review()->value('rating'))->toBe(3);
+    expect($registration->findAttendance()->review()->count())->toBe(1)
+        ->and($registration->findAttendance()->review()->value('rating'))->toBe(3);
 });
 
 it('limits review deletions per minute', function () {

@@ -3,9 +3,10 @@
 namespace App\Services;
 
 use App\Exceptions\AttendanceRefused;
+use App\Models\Attendance;
 use App\Models\Event;
-use App\Models\Registration;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -18,11 +19,11 @@ class AttendanceService
      *
      * @throws AttendanceRefused
      */
-    public function recordWithCode(User $user, Event $event, string $input): Registration
+    public function recordWithCode(User $user, Event $event, string $input): Attendance
     {
         $code = strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', $input));
 
-        return DB::transaction(function () use ($user, $event, $code): Registration {
+        return DB::transaction(function () use ($user, $event, $code): Attendance {
             // Load a fresh copy of the event inside the transaction so a code replaced a moment ago is respected.
             $event = Event::query()->findOrFail($event->id);
             $registration = $event->registrations()->whereBelongsTo($user)->lockForUpdate()->first();
@@ -39,17 +40,30 @@ class AttendanceService
                 throw new AttendanceRefused('no_code', 'Panitia belum membuat kode hadir.');
             }
 
-            if ($registration->attended_at !== null) {
-                throw new AttendanceRefused('already_attended', 'Kehadiran Anda sudah tercatat.');
+            if ($registration->findAttendance() !== null) {
+                throw $this->alreadyAttended();
             }
 
             if ($code === '' || ! hash_equals($event->attendance_code, $code)) {
                 throw new AttendanceRefused('wrong_code', 'Kode hadir salah.');
             }
 
-            $registration->forceFill(['attended_at' => now()])->save();
+            $attendance = new Attendance(['event_id' => $event->id, 'user_id' => $user->id]);
+            $attendance->forceFill(['source' => 'code', 'attended_at' => now()]);
 
-            return $registration;
+            // The unique index stops a second attendance recorded at the same moment.
+            try {
+                $attendance->save();
+            } catch (UniqueConstraintViolationException) {
+                throw $this->alreadyAttended();
+            }
+
+            return $attendance;
         });
+    }
+
+    private function alreadyAttended(): AttendanceRefused
+    {
+        return new AttendanceRefused('already_attended', 'Kehadiran Anda sudah tercatat.');
     }
 }
