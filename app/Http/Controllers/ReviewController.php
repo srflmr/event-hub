@@ -29,26 +29,18 @@ class ReviewController extends Controller
             ['rating' => 'rating', 'comment' => 'komentar'],
         );
 
-        $registration = $event->registrations()
-            ->whereBelongsTo($request->user())
-            ->where('status', 'registered')
-            ->first();
-
-        if ($registration === null) {
-            return back()->with('error', 'Anda belum terdaftar di kegiatan ini.');
-        }
-
-        Gate::authorize('create', [Review::class, $registration]);
-
         if ($event->cancelled_at !== null) {
             return back()->with('error', 'Kegiatan ini dibatalkan oleh penyelenggara.');
         }
 
-        $attendance = $registration->findAttendance();
+        // Only the attendance of the user, with or without a registration.
+        $attendance = $event->attendances()->whereBelongsTo($request->user())->first();
 
         if ($attendance === null) {
             return back()->with('error', 'Ulasan hanya bisa dikirim oleh peserta yang tercatat hadir.');
         }
+
+        Gate::authorize('create', [Review::class, $attendance]);
 
         if ($event->reviewPeriodNotStarted()) {
             return back()->with('error', 'Ulasan bisa dikirim mulai '.IndonesianDate::longWithTime($event->review_opens_at).'.');

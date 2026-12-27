@@ -56,6 +56,7 @@
                 <div class="eh-ticket-text">Kehadiran Anda tercatat.</div>
                 <span class="eh-stamp">Hadir</span>
             </div>
+            @include('events.partials.walk-in-note')
             @break
 
         @case('review_pending')
@@ -65,6 +66,7 @@
                 <div class="eh-ticket-text">Ulasan bisa dikirim mulai <time datetime="{{ $event->review_opens_at->toAtomString() }}">{{ \App\Support\IndonesianDate::longWithTime($event->review_opens_at) }}</time>.</div>
                 <span class="eh-stamp">Hadir</span>
             </div>
+            @include('events.partials.walk-in-note')
             @break
 
         @case('review_open')
@@ -74,6 +76,7 @@
                 <div class="eh-ticket-text">Ulasan bisa dikirim sampai <time datetime="{{ $event->review_closes_at->toAtomString() }}">{{ \App\Support\IndonesianDate::longWithTime($event->review_closes_at) }}</time>.</div>
                 <span class="eh-stamp">Hadir</span>
             </div>
+            @include('events.partials.walk-in-note')
             <form method="POST" action="{{ route('events.review.store', $event) }}" class="eh-review-form mt-3" id="{{ $placement === 'inline' ? 'ulasan' : 'ulasan-atas' }}">
                 @csrf
                 <h3 class="h6 fw-semibold mb-2">Beri ulasan</h3>
@@ -108,6 +111,7 @@
                 <div class="eh-ticket-text">Anda tercatat hadir di kegiatan ini.</div>
                 <span class="eh-stamp">Hadir</span>
             </div>
+            @include('events.partials.walk-in-note')
             <div class="alert alert-success d-flex gap-2 mt-3 mb-0" role="status">
                 <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
                 <div>Terima kasih, ulasan Anda sudah tersimpan.</div>
@@ -121,6 +125,7 @@
                 <div class="eh-ticket-text">Masa ulasan sudah berakhir.</div>
                 <span class="eh-stamp">Hadir</span>
             </div>
+            @include('events.partials.walk-in-note')
             @break
 
         @case('not_attended')

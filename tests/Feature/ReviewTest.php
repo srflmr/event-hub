@@ -143,7 +143,7 @@ it('refuses participants who are not registered', function (bool $waitlisted) {
         ->from(route('events.show', $event))
         ->post(route('events.review.store', $event), ['rating' => 4])
         ->assertRedirect(route('events.show', $event))
-        ->assertSessionHas('error', 'Anda belum terdaftar di kegiatan ini.');
+        ->assertSessionHas('error', 'Ulasan hanya bisa dikirim oleh peserta yang tercatat hadir.');
 
     $this->assertDatabaseEmpty('reviews');
 })->with([

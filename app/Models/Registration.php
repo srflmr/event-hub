@@ -76,12 +76,20 @@ class Registration extends Model
      */
     public function scopeWithWaitlistNumber(Builder $query): void
     {
-        $query->addSelect(['waitlist_number' => self::query()
+        $query->addSelect(['waitlist_number' => self::waitlistNumberQuery()]);
+    }
+
+    /**
+     * Get the subquery for the place in the waitlist, for a query that has the registrations table.
+     */
+    public static function waitlistNumberQuery(): Builder
+    {
+        return self::query()
             ->from('registrations', 'earlier')
             ->selectRaw('count(*)')
             ->whereColumn('earlier.event_id', 'registrations.event_id')
             ->where('earlier.status', 'waitlisted')
-            ->whereColumn('earlier.id', '<=', 'registrations.id')]);
+            ->whereColumn('earlier.id', '<=', 'registrations.id');
     }
 
     /**

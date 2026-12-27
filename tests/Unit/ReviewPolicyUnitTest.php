@@ -1,15 +1,15 @@
 <?php
 
-use App\Models\Registration;
+use App\Models\Attendance;
 use App\Models\Review;
 use App\Models\User;
 use App\Policies\ReviewPolicy;
 
 it('lets only the owning participant create a review', function (string $role, int $userId, bool $allowed) {
     $user = (new User)->forceFill(['id' => $userId, 'role' => $role]);
-    $registration = (new Registration)->forceFill(['user_id' => 1]);
+    $attendance = (new Attendance)->forceFill(['user_id' => 1]);
 
-    expect((new ReviewPolicy)->create($user, $registration))->toBe($allowed);
+    expect((new ReviewPolicy)->create($user, $attendance))->toBe($allowed);
 })->with([
     'owner' => ['participant', 1, true],
     'other participant' => ['participant', 2, false],

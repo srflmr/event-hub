@@ -14,7 +14,7 @@
             href="{{ route('my-events.index', ['tab' => 'riwayat']) }}">Riwayat ({{ $counts['riwayat'] }})</a>
     </nav>
 
-    @if ($registrations->isEmpty())
+    @if ($events->isEmpty())
         <div class="card">
             <div class="card-body text-center py-5 px-4">
                 <i class="bi bi-calendar-event fs-2 text-body-secondary" aria-hidden="true"></i>
@@ -47,9 +47,8 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($registrations as $registration)
+                    @foreach ($events as $event)
                         @php
-                            $event = $registration->event;
                             $cancelled = $event->cancelled_at !== null;
                         @endphp
                         <tr>
@@ -64,7 +63,9 @@
                                 @if ($cancelled)
                                     <x-status-label tone="warning">Kegiatan dibatalkan</x-status-label>
                                 @elseif ($tab === 'antrean')
-                                    <x-status-label tone="warning">Antrean nomor {{ $registration->waitlist_number }}</x-status-label>
+                                    <x-status-label tone="warning">Antrean nomor {{ $event->waitlist_number }}</x-status-label>
+                                @elseif ($event->registration_status !== 'registered')
+                                    <x-status-label tone="neutral">Hadir tanpa pendaftaran</x-status-label>
                                 @else
                                     <x-status-label tone="success">Terdaftar</x-status-label>
                                 @endif
@@ -72,7 +73,7 @@
                             <td data-label="Kehadiran" class="eh-col-fit">
                                 @if ($cancelled)
                                     –
-                                @elseif ($registration->attended_at !== null)
+                                @elseif ($event->attended_at !== null)
                                     <x-status-label tone="success">Hadir</x-status-label>
                                 @elseif ($tab !== 'riwayat')
                                     –
@@ -83,9 +84,9 @@
                             @if ($tab === 'riwayat')
                                 {{-- Links to the review form on the event detail page; "–" covers cancelled events, missing attendance and the day before reviews open. --}}
                                 <td data-label="Aksi" class="eh-col-fit">
-                                    @if ($cancelled || $registration->attended_at === null)
+                                    @if ($cancelled || $event->attended_at === null)
                                         <span class="eh-table-empty">–</span>
-                                    @elseif ($registration->review_id !== null)
+                                    @elseif ($event->review_id !== null)
                                         <span class="small text-body-secondary">Ulasan terkirim</span>
                                     @elseif ($event->reviewPeriodNotStarted())
                                         <span class="eh-table-empty">–</span>
@@ -106,6 +107,6 @@
             </table>
         </div>
 
-        <div class="mt-4">{{ $registrations->onEachSide(1)->links() }}</div>
+        <div class="mt-4">{{ $events->onEachSide(1)->links() }}</div>
     @endif
 @endsection

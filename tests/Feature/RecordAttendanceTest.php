@@ -273,3 +273,50 @@ it('says how much attendance is deleted with an event', function () {
     EventSubmission::factory()->for($this->event)->create(['type' => 'delete', 'changes' => null]);
     $this->actingAs($admin)->get(route('admin.event-submissions.show', $this->event))->assertSee('Data kehadiran 2 orang ikut dihapus.');
 });
+
+it('shows the attendance to a participant who came without registering', function () {
+    Attendance::factory()->for($this->event)->for($this->user)->create(['source' => 'manual']);
+
+    $page = fn () => $this->actingAs($this->user)->get(route('events.show', $this->event))->assertSee('Kehadiran Anda dicatat panitia.');
+    $history = fn () => $this->actingAs($this->user)->get(route('my-events.index', ['tab' => 'riwayat']));
+
+    $page()->assertSee('Kehadiran Anda tercatat.');
+    $history()->assertDontSee('Seminar Karier');
+
+    $this->travelTo('2026-12-18 09:00:00');
+    $page()->assertSee('Kirim ulasan');
+    $history()->assertSee('Riwayat (1)')->assertSeeInOrder(['Seminar Karier', 'Hadir tanpa pendaftaran', 'Hadir', 'Beri ulasan']);
+
+    $this->actingAs($this->user)->post(route('events.review.store', $this->event), ['rating' => 5])->assertSessionHas('success');
+    expect(Review::sole()->attendance->user_id)->toBe($this->user->id);
+    $history()->assertSee('Ulasan terkirim');
+});
+
+it('shows the attendance before the start and keeps the registration', function () {
+    $this->travelTo('2026-12-16 12:15:00');
+    $registration = Registration::factory()->for($this->event)->for($this->user)->create();
+
+    $this->actingAs($this->organizer)->post(route('manage.events.attendance.store', [$this->event, $registration]))->assertSessionHas('recorded');
+
+    $this->actingAs($this->user)->get(route('events.show', $this->event))
+        ->assertSee('Kehadiran Anda tercatat.')
+        ->assertDontSee('Kehadiran Anda dicatat panitia.');
+    $this->get(route('my-events.index'))->assertSeeInOrder(['Seminar Karier', 'Terdaftar', 'Hadir']);
+});
+
+it('does not let someone who is present register or join the waitlist', function (string $route) {
+    $this->travelTo('2026-12-16 12:15:00');
+    $this->event->forceFill(['waitlist_status' => 'open'])->save();
+    Attendance::factory()->for($this->event)->for($this->user)->create();
+
+    $this->actingAs($this->user)->get(route('events.show', $this->event))->assertDontSee('Daftar kegiatan');
+    $this->actingAs($this->user)->post(route($route, $this->event))->assertSessionHas('error', 'Kehadiran Anda di kegiatan ini sudah tercatat.');
+    expect(Registration::count())->toBe(0);
+})->with(['events.registration.store', 'events.waitlist.store']);
+
+it('hides the online link from someone who came without registering', function () {
+    $this->event->forceFill(['format' => 'hybrid', 'online_url' => 'https://meet.example.com/seminar'])->save();
+    Attendance::factory()->for($this->event)->for($this->user)->create();
+
+    $this->actingAs($this->user)->get(route('events.show', $this->event))->assertDontSee('https://meet.example.com/seminar');
+});
