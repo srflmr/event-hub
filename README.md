@@ -65,7 +65,9 @@ Full instructions for Docker and native MySQL on Linux, WSL, Windows and macOS a
 | `maya.kusuma@example.net` | Participant, public |
 | `dewi.anggraini@example.com` | Participant, public, email not verified |
 
-The demo data has one event in progress, Workshop Docker untuk Pemula by Himpunan Mahasiswa Informatika, from one hour before seeding until three hours after it. Budi Santoso is registered but not yet recorded as present, so he can enter the attendance code shown to the organizer in the Kehadiran tab. Run `php artisan migrate:fresh --seed` again to reset it.
+The demo data has one event in progress, Workshop Docker untuk Pemula by Himpunan Mahasiswa Informatika, from one hour before seeding until three hours after it. Budi Santoso is registered but not yet recorded as present, so he can enter the attendance code shown to the organizer in the Kehadiran tab. Agus Wijaya is registered too, so the organizer can record him under Catat kehadiran. Hartono came without registering and has no account. Run `php artisan migrate:fresh --seed` again to reset it.
+
+Agus Wijaya also came to Kompetisi Desain Poster by the same organizer without registering. He sees it in the Riwayat tab and can review it.
 
 Four submissions wait for Admin Kemahasiswaan on the Pengajuan kegiatan page: a new event, two changes to Kelas Git untuk Pemula and a cancellation. Pentas Seni Mahasiswa by Badan Eksekutif Mahasiswa was rejected and can be submitted again.
 
