@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\StudyProgram;
+use App\Models\TeamMember;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -22,7 +23,7 @@ class DemoSeeder extends Seeder
     private const PASSWORD = 'EventHubDemo2026!';
 
     /**
-     * Seed demo accounts, events, registrations and reviews.
+     * Seed demo accounts, teams, events, registrations and reviews.
      *
      * Every event falls on a different day, so no participant has two
      * registrations whose event times overlap. The one exception overlaps
@@ -117,6 +118,22 @@ class DemoSeeder extends Seeder
             'institution' => null,
             'email_verified_at' => null,
         ]));
+
+        // Rina is in two teams, so she can pick the organizer. Siti has an open invitation to answer.
+        foreach ([$hmif, $bem] as $days => $organizer) {
+            TeamMember::factory()->create([
+                'organizer_id' => $organizer->id,
+                'member_id' => $rina->id,
+                'created_at' => now()->subDays(60 - $days),
+                'accepted_at' => now()->subDays(59 - $days),
+            ]);
+        }
+
+        TeamMember::factory()->create([
+            'organizer_id' => $hmif->id,
+            'member_id' => $siti->id,
+            'created_at' => now()->subDay(),
+        ]);
 
         // Upcoming events.
         $careerSeminar = $this->event($career, 7, 9, 3, [

@@ -40,7 +40,8 @@ features over new packages.
   or other starter kit.
 - **Authorization:** one Policy per model, checked with `Gate::authorize()` in
   controllers and `@can` in Blade. Admin rights are written explicitly in each
-  Policy method, not through `Gate::before`.
+  Policy method, not through `Gate::before`. Ask `User::managesEvent()` whether
+  a user manages an event, never the role or `organizer_id` alone.
 - **Validation:** a FormRequest for large forms or forms shared by web and API,
   `$request->validate()` for small forms. Use only validated data.
 - **Models:** `#[Fillable([...])]` allowlists. Never use `$guarded = []` with
@@ -203,7 +204,10 @@ Reuse the existing Blade components and `eh-` classes before adding new ones.
 | Hadir tanpa pendaftaran | walk-in attendance (`attendances` without a registration) |
 | Kirim kode; Buat kode baru | submit / regenerate attendance code |
 | Kegiatan saya | participant registrations page |
-| Kegiatan yang dikelola | organizer dashboard |
+| Kegiatan yang dikelola | event list of an organizer, also for its active team members |
+| Anggota tim | `team_members` (`organizer_id`, `member_id`) |
+| Diundang / Aktif | `accepted_at` is empty / filled |
+| Terima undangan / Tolak undangan / Batalkan undangan / Keluarkan | accept / decline / cancel an invitation / remove a member |
 | Buat akun; Buat akun peserta | sign-up |
 | Peran | role |
 | Belum membuat kata sandi | account waiting for its first password |
@@ -220,6 +224,8 @@ sasaran, tatap muka, hadir tanpa daftar, masuk antrean, keluar antrean, Role.
 | Participant (peserta) | A user who signed up and verified their email |
 | Organizer (penyelenggara) | A campus unit account created by an admin |
 | Registered participant | A participant whose event registration was accepted, not waitlisted |
-| Event organizer | The organizer who created that event |
+| Event organizer | The organizer account an event belongs to |
+| Team member (Anggota tim) | A participant who accepted an organizer's invitation. Manages its events like the organizer, except the team itself, and keeps every right of a participant |
+| Event manager (pengelola kegiatan) | The event organizer, its active team members, and admins |
 | Core features | Required features listed in the SRS |
 | Development features | Optional features: account deactivation, detailed audience, CSV export |
