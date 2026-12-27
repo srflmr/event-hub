@@ -22,7 +22,7 @@ class AuditLogFactory extends Factory
         return [
             'actor_id' => User::factory()->organizer(),
             'action' => 'event.updated',
-            'subject_type' => Event::class,
+            'subject_type' => 'event',
             'subject_id' => Event::factory(),
             'details' => null,
             'channel' => 'web',

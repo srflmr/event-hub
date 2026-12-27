@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Attendance;
+use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\Faculty;
 use App\Models\Registration;
@@ -29,6 +30,16 @@ it('approves every event when it was created', function () {
     Event::all()->each(function (Event $event) {
         expect($event->approved_at)->not->toBeNull()
             ->and($event->approved_at->equalTo($event->created_at))->toBeTrue();
+    });
+});
+
+it('logs who created and cancelled each event', function () {
+    Event::all()->each(function (Event $event) {
+        $logs = AuditLog::where('subject_type', 'event')->where('subject_id', $event->id)->orderBy('created_at')->get();
+
+        expect($logs->pluck('action')->all())->toBe($event->cancelled_at === null ? ['event.created'] : ['event.created', 'event.cancelled'])
+            ->and($logs->pluck('actor_id')->unique()->all())->toBe([$event->organizer_id])
+            ->and($logs->first()->created_at->equalTo($event->created_at))->toBeTrue();
     });
 });
 

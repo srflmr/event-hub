@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Attendance;
+use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Models\Review;
@@ -375,7 +376,7 @@ class DemoSeeder extends Seeder
         $startsAt = now()->addDays($daysFromNow)->setTime($startHour, 0);
         $createdAt = $startsAt->copy()->subDays(30)->min(now());
 
-        return Event::factory()->create([
+        $event = Event::factory()->create([
             'organizer_id' => $organizer->id,
             'location' => null,
             'online_url' => null,
@@ -388,6 +389,28 @@ class DemoSeeder extends Seeder
             'updated_at' => $attributes['cancelled_at'] ?? $createdAt,
             'approved_at' => $createdAt,
             ...$attributes,
+        ]);
+
+        $this->log($organizer, 'event.created', $event, $event->created_at);
+
+        if ($event->cancelled_at !== null) {
+            $this->log($organizer, 'event.cancelled', $event, $event->cancelled_at);
+        }
+
+        return $event;
+    }
+
+    /**
+     * Add the audit log entry of an action that happened in the past.
+     */
+    private function log(User $actor, string $action, Event $event, Carbon $at): void
+    {
+        AuditLog::factory()->create([
+            'actor_id' => $actor->id,
+            'action' => $action,
+            'subject_id' => $event->id,
+            'details' => ['title' => $event->title],
+            'created_at' => $at,
         ]);
     }
 

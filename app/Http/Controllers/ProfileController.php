@@ -4,14 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateProfileRequest;
 use App\Models\Faculty;
+use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
+    public function __construct(private readonly AuditLogService $audit) {}
+
     /**
      * Show the profile page of the logged-in user.
      */
@@ -35,7 +39,15 @@ class ProfileController extends Controller
      */
     public function update(UpdateProfileRequest $request): RedirectResponse
     {
-        $request->user()->update($request->validated());
+        $user = $request->user();
+
+        DB::transaction(function () use ($request, $user): void {
+            $user->update($request->validated());
+
+            if ($user->role !== 'participant') {
+                $this->audit->recordChanges($user, 'user.profile_updated', $user);
+            }
+        });
 
         return redirect()->route('profile.edit')->with('success', 'Perubahan disimpan.');
     }
@@ -50,11 +62,19 @@ class ProfileController extends Controller
             'password' => ['required', 'confirmed', Password::defaults(), 'different:current_password'],
         ]);
 
-        // A new remember token invalidates "remember me" cookies made with the old password.
-        $request->user()->forceFill([
-            'password' => $validated['password'],
-            'remember_token' => Str::random(60),
-        ])->save();
+        $user = $request->user();
+
+        DB::transaction(function () use ($user, $validated): void {
+            // A new remember token invalidates "remember me" cookies made with the old password.
+            $user->forceFill([
+                'password' => $validated['password'],
+                'remember_token' => Str::random(60),
+            ])->save();
+
+            if ($user->role !== 'participant') {
+                $this->audit->record($user, 'user.password_changed', $user);
+            }
+        });
 
         $request->session()->regenerate();
 

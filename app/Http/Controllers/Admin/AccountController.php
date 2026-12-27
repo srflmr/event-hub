@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Notifications\AccountCreated;
+use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,8 @@ use Illuminate\View\View;
 
 class AccountController extends Controller
 {
+    public function __construct(private readonly AuditLogService $audit) {}
+
     /**
      * Show every account with search, filters and the form that creates one.
      */
@@ -68,10 +71,11 @@ class AccountController extends Controller
             'role' => ['required', Rule::in(['organizer', 'admin'])],
         ], ['email.ends_with' => 'Email harus memakai domain @dummyuniversity.ac.id.'], ['name' => 'nama', 'email' => 'email', 'role' => 'peran']);
 
-        $user = DB::transaction(function () use ($validated) {
+        $user = DB::transaction(function () use ($request, $validated) {
             // The owner sets the real password through the emailed link; nobody knows this one.
             $user = new User(['name' => $validated['name'], 'email' => $validated['email'], 'password' => Str::random(64)]);
             $user->forceFill(['role' => $validated['role'], 'participant_type' => null])->save();
+            $this->audit->record($request->user(), 'user.created', $user, ['role' => $user->role]);
 
             Password::sendResetLink(['email' => $user->email], function (User $user, string $token) {
                 $user->notify(new AccountCreated($token));
@@ -105,7 +109,10 @@ class AccountController extends Controller
             'name' => ['required', 'string', 'max:100'],
         ], [], ['name' => 'nama unit']);
 
-        $account->update(['name' => $validated['name']]);
+        DB::transaction(function () use ($request, $account, $validated): void {
+            $account->update(['name' => $validated['name']]);
+            $this->audit->recordChanges($request->user(), 'user.renamed', $account);
+        });
 
         return redirect()->route('admin.accounts.index')->with('success', 'Nama unit disimpan.');
     }
@@ -113,12 +120,20 @@ class AccountController extends Controller
     /**
      * Send a new set-password link to an account that has no password yet.
      */
-    public function sendSetupLink(User $account): RedirectResponse
+    public function sendSetupLink(Request $request, User $account): RedirectResponse
     {
         Gate::authorize('sendSetupLink', $account);
 
-        $status = Password::sendResetLink(['email' => $account->email], function (User $user, string $token) {
-            $user->notify(new AccountCreated($token));
+        $status = DB::transaction(function () use ($request, $account): string {
+            $status = Password::sendResetLink(['email' => $account->email], function (User $user, string $token) {
+                $user->notify(new AccountCreated($token));
+            });
+
+            if ($status === Password::RESET_LINK_SENT) {
+                $this->audit->record($request->user(), 'user.setup_link_sent', $account);
+            }
+
+            return $status;
         });
 
         if ($status === Password::RESET_THROTTLED) {
