@@ -202,7 +202,7 @@ Reuse the existing Blade components and `eh-` classes before adding new ones.
 | --- | --- |
 | Batas pendaftaran | `registration_closes_at` |
 | Bentuk kegiatan: Onsite / Online / Hybrid | `format`: `offline` / `online` / `hybrid` |
-| Terbuka untuk: Umum / Warga kampus / Mahasiswa saja | `audience`: `public` / `campus` / `students` |
+| Terbuka untuk: Umum / Warga kampus / Dosen/Staf / Mahasiswa | `audience`: `public` / `campus` / `staff` / `students` |
 | Masa ulasan; Ulasan dibuka / Ulasan ditutup | `review_period_days`; opens at `ends_at` + 24 h, closes at `ends_at` + 24 h + `review_period_days` days |
 | Ikut antrean / Tinggalkan antrean | join / leave the waitlist |
 | Kehadiran susulan; Ajukan kehadiran susulan | late attendance (`late_attendance_submissions`) |

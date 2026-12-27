@@ -99,6 +99,8 @@ describe('register', function () {
         'admin' => ['admin', [], [], 'not_participant', 'Akun penyelenggara dan admin tidak bisa mendaftar kegiatan.'],
         'unverified' => ['student', ['email_verified_at' => null], [], 'unverified', 'Verifikasi email Anda dulu untuk mendaftar kegiatan.'],
         'staff at a students event' => ['staff', [], ['audience' => 'students'], 'not_eligible', 'Kegiatan ini khusus mahasiswa.'],
+        'student at a staff event' => ['student', [], ['audience' => 'staff'], 'not_eligible', 'Kegiatan ini khusus dosen dan staf.'],
+        'public at a staff event' => ['publicParticipant', [], ['audience' => 'staff'], 'not_eligible', 'Kegiatan ini khusus dosen dan staf.'],
         'public at a campus event' => ['publicParticipant', [], ['audience' => 'campus'], 'not_eligible', 'Kegiatan ini khusus warga kampus.'],
         'deactivated at a public event' => ['student', ['deactivated_at' => '2026-12-05 10:00:00'], [], 'not_eligible', 'Akun Anda tidak bisa mendaftar kegiatan ini.'],
     ]);
@@ -329,7 +331,7 @@ it('gives the same eligibility as the eligibleFor scope', function (string $audi
 
     expect($user->isEligibleFor($event))
         ->toBe(User::query()->eligibleFor($event)->whereKey($user->id)->exists());
-})->with(['public', 'campus', 'students'])->with([
+})->with(['public', 'campus', 'staff', 'students'])->with([
     'student' => ['student', []],
     'staff' => ['staff', []],
     'public participant' => ['publicParticipant', []],

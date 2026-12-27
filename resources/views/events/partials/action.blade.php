@@ -155,11 +155,7 @@
             @break
 
         @case('not_eligible')
-            <x-status-box tone="info" :heading="match ($event->audience) {
-                'students' => 'Kegiatan ini khusus mahasiswa.',
-                'campus' => 'Kegiatan ini khusus warga kampus.',
-                default => 'Akun Anda tidak bisa mendaftar kegiatan ini.',
-            }" />
+            <x-status-box tone="info" :heading="$event->audience_refusal" />
             @break
 
         @case('full')

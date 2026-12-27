@@ -77,7 +77,7 @@ class EventRequest extends FormRequest
             'location' => ['nullable', 'required_if:format,offline,hybrid', 'string', 'max:200'],
             'online_url' => ['nullable', 'required_if:format,online,hybrid', 'url:https', 'max:500'],
             'quota' => ['required', 'integer', 'min:'.$minQuota, 'max:1000'],
-            'audience' => ['required', Rule::in(['public', 'campus', 'students'])],
+            'audience' => ['required', Rule::in(array_keys(Event::AUDIENCES))],
             'contact_name' => ['required', 'string', 'max:100'],
             'contact_phone' => ['required', 'string', 'regex:/^\+628\d{7,11}$/'],
             'review_period_days' => ['required', 'integer', 'between:1,31'],

@@ -213,6 +213,7 @@ class User extends Authenticatable implements MustVerifyEmail
             ->whereNotNull('email_verified_at')
             ->whereNull('deactivated_at')
             ->when($event->audience === 'campus', fn (Builder $query) => $query->whereIn('participant_type', ['student', 'staff']))
+            ->when($event->audience === 'staff', fn (Builder $query) => $query->where('participant_type', 'staff'))
             ->when($event->audience === 'students', fn (Builder $query) => $query->where('participant_type', 'student'));
     }
 
@@ -228,6 +229,7 @@ class User extends Authenticatable implements MustVerifyEmail
             && $this->deactivated_at === null
             && match ($event->audience) {
                 'campus' => in_array($this->participant_type, ['student', 'staff'], true),
+                'staff' => $this->participant_type === 'staff',
                 'students' => $this->participant_type === 'student',
                 default => true,
             };

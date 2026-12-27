@@ -193,7 +193,7 @@
                             <fieldset class="mb-0">
                                 <legend class="form-label">Terbuka untuk <span aria-hidden="true">*</span></legend>
                                 <div class="d-flex flex-wrap column-gap-4 row-gap-2">
-                                    @foreach (['public' => 'Umum', 'campus' => 'Warga kampus', 'students' => 'Mahasiswa saja'] as $value => $label)
+                                    @foreach (\App\Models\Event::AUDIENCES as $value => $label)
                                         <div class="form-check mb-0">
                                             <input type="radio" id="audience_{{ $value }}" name="audience" value="{{ $value }}" required
                                                 @class(['form-check-input', 'is-invalid' => $errors->has('audience')])

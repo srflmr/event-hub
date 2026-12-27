@@ -36,11 +36,7 @@ class RegistrationService
         }
 
         if (! $user->isEligibleFor($event)) {
-            throw new RegistrationRefused('not_eligible', match ($event->audience) {
-                'students' => 'Kegiatan ini khusus mahasiswa.',
-                'campus' => 'Kegiatan ini khusus warga kampus.',
-                default => 'Akun Anda tidak bisa mendaftar kegiatan ini.',
-            });
+            throw new RegistrationRefused('not_eligible', $event->audience_refusal);
         }
 
         $registration = DB::transaction(function () use ($user, $event): Registration {

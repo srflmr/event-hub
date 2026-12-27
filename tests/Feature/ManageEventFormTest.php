@@ -370,6 +370,7 @@ it('sends the new event notification once to each eligible participant', functio
 })->with([
     'public' => ['public', ['public', 'staff', 'student']],
     'campus' => ['campus', ['staff', 'student']],
+    'staff' => ['staff', ['staff']],
     'students' => ['students', ['student']],
 ]);
 

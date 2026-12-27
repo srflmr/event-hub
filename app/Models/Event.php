@@ -52,6 +52,16 @@ class Event extends Model
     public const ATTENDANCE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
     /**
+     * The choices of "Terbuka untuk" with their labels, from everyone to one group.
+     */
+    public const AUDIENCES = [
+        'public' => 'Umum',
+        'campus' => 'Warga kampus',
+        'staff' => 'Dosen/Staf',
+        'students' => 'Mahasiswa',
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -286,11 +296,21 @@ class Event extends Model
     protected function audienceLabel(): Attribute
     {
         return Attribute::make(
-            get: fn (): ?string => match ($this->audience) {
-                'public' => 'Umum',
-                'campus' => 'Warga kampus',
-                'students' => 'Mahasiswa saja',
-                default => null,
+            get: fn (): ?string => self::AUDIENCES[$this->audience] ?? null,
+        );
+    }
+
+    /**
+     * Get the message for participants who may not register.
+     */
+    protected function audienceRefusal(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => match ($this->audience) {
+                'campus' => 'Kegiatan ini khusus warga kampus.',
+                'staff' => 'Kegiatan ini khusus dosen dan staf.',
+                'students' => 'Kegiatan ini khusus mahasiswa.',
+                default => 'Akun Anda tidak bisa mendaftar kegiatan ini.',
             },
         );
     }

@@ -65,7 +65,8 @@ it('labels the audience', function (string $audience, string $label) {
 })->with([
     ['public', 'Umum'],
     ['campus', 'Warga kampus'],
-    ['students', 'Mahasiswa saja'],
+    ['staff', 'Dosen/Staf'],
+    ['students', 'Mahasiswa'],
 ]);
 
 it('formats the schedule', function () {

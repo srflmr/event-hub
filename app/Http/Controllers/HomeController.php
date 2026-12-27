@@ -20,7 +20,7 @@ class HomeController extends Controller
             'category' => ['nullable', Rule::in(['seminar', 'workshop', 'competition', 'other'])],
             'format' => ['nullable', Rule::in(['offline', 'online', 'hybrid'])],
             'time' => ['nullable', Rule::in(['upcoming', 'ongoing', 'finished'])],
-            'audience' => ['nullable', Rule::in(['public', 'campus', 'students'])],
+            'audience' => ['nullable', Rule::in(array_keys(Event::AUDIENCES))],
             'sort' => ['nullable', Rule::in(['nearest', 'farthest', 'newest'])],
         ], [], [
             'search' => 'kata kunci',
