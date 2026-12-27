@@ -94,6 +94,40 @@ comments and test names.
 | Tone values | The suffix of the matching modifier class | `success`, `neutral` |
 | Test names | Plain English sentences | `it('shows the Kehadiran tab')` |
 
+## UI rules
+
+Reuse the existing Blade components and `eh-` classes before adding new ones.
+
+- **Widths:** design and check every page at 390px (phone), 768px (tablet) and
+  1280px (desktop). Landscape tablets (992px and wider) use the desktop layout.
+  Nothing may cause horizontal page scrolling.
+- **Tables:** below 992px each row becomes a card, in one column on phones and
+  two columns from 768px. Give every value cell a `data-label`. Title,
+  subtitle, row number and action cells may go without one.
+- **Event cards:** below 576px Beranda uses the compact card with a small poster
+  on the left. The whole card is one link at every width.
+- **Submit buttons:** `busy-buttons.js` shows a busy state on `.btn` submit
+  buttons (not `.btn-link`) in POST forms and blocks a second submit. Keep the
+  button label the same while it is busy.
+- **Unavailable actions:** never show a disabled button. Explain the state with
+  `x-status-box`, or leave the action out when it does not apply.
+- **Kelola kegiatan:** the header shows only the actions that apply to the event
+  and the user. Below 768px the tabs become the Bagian picker, and every action
+  except Ubah moves into the Lainnya menu.
+- **Batalkan pendaftaran** is only on the event page, not in Kegiatan saya.
+- **Long text:** show descriptions and review comments with `x-long-text`, which
+  cuts descriptions to 6 lines on phones and 10 lines from 768px, and comments
+  to 4 lines.
+- **JavaScript:** page content must stay readable without it. Text shows in
+  full, and the Bagian picker falls back to the Buka button. Bootstrap menus and
+  confirmation dialogs still need JavaScript.
+- **Sticky navbar:** link targets rely on `scroll-padding-top` in `style.css`.
+  Update it when the navbar height changes.
+- **UI text:** one idea per sentence, without system rules the user does not need
+  at that moment and without repeating a label, status or column heading. A
+  button names its result, and the message after it uses the same words:
+  `Simpan perubahan`, then `Perubahan disimpan.`
+
 ## Security rules
 
 - Every action that changes data uses POST, PUT, PATCH or DELETE with `@csrf`,
