@@ -255,4 +255,24 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(Registration::class);
     }
+
+    /**
+     * Get the members and open invitations of the organizer's team.
+     *
+     * @return HasMany<TeamMember, $this>
+     */
+    public function teamMembers(): HasMany
+    {
+        return $this->hasMany(TeamMember::class, 'organizer_id');
+    }
+
+    /**
+     * Get the teams the participant belongs to or is invited to.
+     *
+     * @return HasMany<TeamMember, $this>
+     */
+    public function teamMemberships(): HasMany
+    {
+        return $this->hasMany(TeamMember::class, 'member_id');
+    }
 }

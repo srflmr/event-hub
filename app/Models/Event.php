@@ -100,6 +100,16 @@ class Event extends Model
     }
 
     /**
+     * Get the submissions of the event to the admin.
+     *
+     * @return HasMany<EventSubmission, $this>
+     */
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(EventSubmission::class);
+    }
+
+    /**
      * Get the registrations of the event.
      *
      * @return HasMany<Registration, $this>

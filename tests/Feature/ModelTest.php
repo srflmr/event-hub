@@ -1,12 +1,15 @@
 <?php
 
 use App\Models\Attendance;
+use App\Models\AuditLog;
 use App\Models\Event;
+use App\Models\EventSubmission;
 use App\Models\Faculty;
 use App\Models\LateAttendanceSubmission;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\StudyProgram;
+use App\Models\TeamMember;
 use App\Models\User;
 use Illuminate\Database\Eloquent\MassAssignmentException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -95,6 +98,40 @@ it('allows one attendance per account and event, and any number of people withou
     expect($event->attendances()->count())->toBe(3)
         ->and(fn () => Attendance::factory()->for($event)->for($attendance->user)->create())
         ->toThrow(UniqueConstraintViolationException::class);
+});
+
+it('links event submissions to events, submitters and deciders', function () {
+    $admin = User::factory()->admin()->create();
+    $changes = ['title' => ['old' => 'Seminar', 'new' => 'Seminar Karier']];
+    $submission = EventSubmission::factory()->create(['type' => 'update', 'changes' => $changes, 'decided_by' => $admin->id]);
+
+    expect($submission->event)->toBeInstanceOf(Event::class)
+        ->and($submission->event->submissions->first()->is($submission))->toBeTrue()
+        ->and($submission->submitter)->toBeInstanceOf(User::class)
+        ->and($submission->decider->is($admin))->toBeTrue()
+        // MySQL sorts the keys of a JSON object, so the order is not compared.
+        ->and($submission->fresh()->changes)->toEqual($changes);
+});
+
+it('links team members to organizers and participants, once per pair', function () {
+    $member = TeamMember::factory()->accepted()->create();
+
+    expect($member->organizer->teamMembers->first()->is($member))->toBeTrue()
+        ->and($member->member->teamMemberships->first()->is($member))->toBeTrue()
+        ->and(fn () => TeamMember::factory()->create(['organizer_id' => $member->organizer_id, 'member_id' => $member->member_id]))
+        ->toThrow(UniqueConstraintViolationException::class);
+});
+
+it('keeps audit log entries when the actor is deleted', function () {
+    $log = AuditLog::factory()->create(['details' => ['title' => 'Seminar Karier']]);
+
+    expect($log->actor)->toBeInstanceOf(User::class)
+        ->and($log->created_at)->not->toBeNull();
+
+    $log->actor->delete();
+
+    expect($log->fresh()->actor_id)->toBeNull()
+        ->and($log->fresh()->details)->toBe(['title' => 'Seminar Karier']);
 });
 
 it('hides the attendance code', function () {

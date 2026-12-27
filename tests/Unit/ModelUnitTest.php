@@ -1,12 +1,15 @@
 <?php
 
 use App\Models\Attendance;
+use App\Models\AuditLog;
 use App\Models\Event;
+use App\Models\EventSubmission;
 use App\Models\Faculty;
 use App\Models\LateAttendanceSubmission;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\StudyProgram;
+use App\Models\TeamMember;
 
 it('allows mass assignment only for the allowlisted columns', function (string $model, array $fillable) {
     expect((new $model)->getFillable())->toBe($fillable);
@@ -36,6 +39,9 @@ it('allows mass assignment only for the allowlisted columns', function (string $
     'late attendance submission' => [LateAttendanceSubmission::class, ['registration_id', 'proof_path', 'decision_note']],
     'review' => [Review::class, ['attendance_id', 'rating', 'comment', 'is_anonymous']],
     'attendance' => [Attendance::class, ['event_id', 'user_id', 'name', 'participant_type', 'institution']],
+    'event submission' => [EventSubmission::class, ['event_id', 'type', 'changes', 'admin_note']],
+    'team member' => [TeamMember::class, ['member_id']],
+    'audit log' => [AuditLog::class, ['action', 'subject_type', 'subject_id', 'details', 'channel']],
     'faculty' => [Faculty::class, ['name']],
     'study program' => [StudyProgram::class, ['faculty_id', 'name']],
 ]);
@@ -58,6 +64,13 @@ it('blocks mass assignment of system columns', function (string $model, string $
     'late attendance submission status' => [LateAttendanceSubmission::class, 'status'],
     'late attendance submission decided_by' => [LateAttendanceSubmission::class, 'decided_by'],
     'late attendance submission decided_at' => [LateAttendanceSubmission::class, 'decided_at'],
+    'event submission status' => [EventSubmission::class, 'status'],
+    'event submission submitted_by' => [EventSubmission::class, 'submitted_by'],
+    'event submission decided_by' => [EventSubmission::class, 'decided_by'],
+    'event submission decided_at' => [EventSubmission::class, 'decided_at'],
+    'team member organizer_id' => [TeamMember::class, 'organizer_id'],
+    'team member accepted_at' => [TeamMember::class, 'accepted_at'],
+    'audit log actor_id' => [AuditLog::class, 'actor_id'],
 ]);
 
 it('hides the event attendance code', function () {
@@ -84,5 +97,8 @@ it('casts its attributes', function (string $model, array $casts) {
         'reminded_1h_at' => 'datetime',
     ]],
     'late attendance submission' => [LateAttendanceSubmission::class, ['decided_at' => 'datetime']],
+    'event submission' => [EventSubmission::class, ['changes' => 'array', 'decided_at' => 'datetime']],
+    'team member' => [TeamMember::class, ['accepted_at' => 'datetime']],
+    'audit log' => [AuditLog::class, ['details' => 'array']],
     'review' => [Review::class, ['rating' => 'integer', 'is_anonymous' => 'boolean']],
 ]);
