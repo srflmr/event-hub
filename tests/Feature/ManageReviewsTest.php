@@ -41,7 +41,7 @@ function addEventReview(Event $event, array $reviewAttributes = [], array $userA
     $registration = Registration::factory()
         ->for($event)
         ->for($user)
-        ->create(['attended_at' => $event->starts_at->copy()->addMinutes(15)]);
+        ->attended($event->starts_at->copy()->addMinutes(15))->create();
 
     return Review::factory()->for($registration)->create($reviewAttributes);
 }
@@ -387,9 +387,7 @@ it('returns 404 for a review of another event', function () {
 
 it('lets the participant review again after an admin deletes the review', function () {
     $participant = User::factory()->student()->create();
-    $registration = Registration::factory()->for($this->event)->for($participant)->create([
-        'attended_at' => $this->event->starts_at->copy()->addMinutes(15),
-    ]);
+    $registration = Registration::factory()->for($this->event)->for($participant)->attended($this->event->starts_at->copy()->addMinutes(15))->create();
     $review = Review::factory()->for($registration)->create(['rating' => 5]);
     $admin = User::factory()->admin()->create();
 

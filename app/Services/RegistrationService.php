@@ -110,7 +110,12 @@ class RegistrationService
             throw new RegistrationRefused('started', 'Kegiatan sudah dimulai, jadi pendaftaran tidak bisa dibatalkan.');
         }
 
-        $registration->delete();
+        // An ongoing event can be moved to a later date after attendance was recorded,
+        // and that attendance must not count for someone who is no longer registered.
+        DB::transaction(function () use ($registration): void {
+            $registration->findAttendance()?->delete();
+            $registration->delete();
+        });
     }
 
     /**
@@ -149,16 +154,17 @@ class RegistrationService
     {
         $registration = $user === null ? null : $event->registrations()->whereBelongsTo($user)->first();
         $seatsLeft = max(0, $event->quota - $event->registrations()->where('status', 'registered')->count());
+        $attended = $registration?->status === 'registered' && $registration->findAttendance() !== null;
         $conflict = null;
 
         $state = match (true) {
             $event->cancelled_at !== null => 'cancelled',
             $registration?->status === 'registered' && ! $event->hasStarted() => 'registered',
-            $registration?->status === 'registered' && $registration->attended_at !== null && $event->status === 'ongoing' => 'attended',
-            $registration?->status === 'registered' && $registration->attended_at !== null && $registration->review()->exists() => 'reviewed',
-            $registration?->status === 'registered' && $registration->attended_at !== null && $event->reviewPeriodNotStarted() => 'review_pending',
-            $registration?->status === 'registered' && $registration->attended_at !== null && ! $event->reviewPeriodEnded() => 'review_open',
-            $registration?->status === 'registered' && $registration->attended_at !== null => 'review_closed',
+            $attended && $event->status === 'ongoing' => 'attended',
+            $attended && $registration->review()->exists() => 'reviewed',
+            $attended && $event->reviewPeriodNotStarted() => 'review_pending',
+            $attended && ! $event->reviewPeriodEnded() => 'review_open',
+            $attended => 'review_closed',
             $registration?->status === 'registered' && $event->status === 'ongoing' => 'attendance_open',
             $registration?->status === 'registered' => 'not_attended',
             ! $event->registrationOpen() => 'closed',

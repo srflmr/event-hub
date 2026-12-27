@@ -1,12 +1,12 @@
 <?php
 
+use App\Models\Attendance;
 use App\Models\AttendanceRequest;
 use App\Models\Event;
 use App\Models\Faculty;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\StudyProgram;
-use App\Models\WalkInAttendee;
 
 it('allows mass assignment only for the allowlisted columns', function (string $model, array $fillable) {
     expect((new $model)->getFillable())->toBe($fillable);
@@ -35,7 +35,7 @@ it('allows mass assignment only for the allowlisted columns', function (string $
     'registration' => [Registration::class, ['event_id', 'user_id']],
     'attendance request' => [AttendanceRequest::class, ['registration_id', 'proof_path', 'review_note']],
     'review' => [Review::class, ['registration_id', 'rating', 'comment']],
-    'walk-in attendee' => [WalkInAttendee::class, ['event_id', 'name']],
+    'attendance' => [Attendance::class, ['event_id', 'user_id', 'name', 'participant_type', 'institution']],
     'faculty' => [Faculty::class, ['name']],
     'study program' => [StudyProgram::class, ['faculty_id', 'name']],
 ]);
@@ -50,9 +50,11 @@ it('blocks mass assignment of system columns', function (string $model, string $
     'event approved_at' => [Event::class, 'approved_at'],
     'event late_attendance_reminder_sent_at' => [Event::class, 'late_attendance_reminder_sent_at'],
     'registration status' => [Registration::class, 'status'],
-    'registration attended_at' => [Registration::class, 'attended_at'],
     'registration reminded_24h_at' => [Registration::class, 'reminded_24h_at'],
     'registration reminded_1h_at' => [Registration::class, 'reminded_1h_at'],
+    'attendance source' => [Attendance::class, 'source'],
+    'attendance recorded_by' => [Attendance::class, 'recorded_by'],
+    'attendance attended_at' => [Attendance::class, 'attended_at'],
     'attendance request status' => [AttendanceRequest::class, 'status'],
     'attendance request reviewed_at' => [AttendanceRequest::class, 'reviewed_at'],
 ]);
@@ -75,8 +77,8 @@ it('casts its attributes', function (string $model, array $casts) {
         'target_batch_year' => 'integer',
         'review_period_days' => 'integer',
     ]],
+    'attendance' => [Attendance::class, ['attended_at' => 'datetime']],
     'registration' => [Registration::class, [
-        'attended_at' => 'datetime',
         'reminded_24h_at' => 'datetime',
         'reminded_1h_at' => 'datetime',
     ]],

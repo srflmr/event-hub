@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Models\Review;
@@ -409,12 +410,21 @@ class DemoSeeder extends Seeder
             $registration = Registration::factory()->create([
                 'event_id' => $event->id,
                 'user_id' => $participant->id,
-                'attended_at' => $attendedIds->contains($participant->id)
-                    ? $this->between($event->starts_at, $event->ends_at->copy()->min(now()))
-                    : null,
                 'created_at' => $createdAt,
                 'updated_at' => $createdAt,
             ]);
+
+            if ($attendedIds->contains($participant->id)) {
+                $attendedAt = $this->between($event->starts_at, $event->ends_at->copy()->min(now()));
+
+                Attendance::factory()->create([
+                    'event_id' => $event->id,
+                    'user_id' => $participant->id,
+                    'attended_at' => $attendedAt,
+                    'created_at' => $attendedAt,
+                    'updated_at' => $attendedAt,
+                ]);
+            }
 
             if ($reviewedIds->contains($participant->id)) {
                 $opensAt = $event->ends_at->copy()->addDay();

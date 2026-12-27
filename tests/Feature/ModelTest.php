@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Attendance;
 use App\Models\AttendanceRequest;
 use App\Models\Event;
 use App\Models\Faculty;
@@ -7,8 +8,8 @@ use App\Models\Registration;
 use App\Models\Review;
 use App\Models\StudyProgram;
 use App\Models\User;
-use App\Models\WalkInAttendee;
 use Illuminate\Database\Eloquent\MassAssignmentException;
+use Illuminate\Database\UniqueConstraintViolationException;
 
 it('links faculties and study programs', function () {
     $program = StudyProgram::factory()->create();
@@ -49,11 +50,48 @@ it('links registrations to events, users, reviews and attendance requests', func
         ->and($request->registration->is($registration))->toBeTrue();
 });
 
-it('links walk-in attendees to events', function () {
-    $attendee = WalkInAttendee::factory()->create();
+it('links attendances to events, attendees and recorders', function () {
+    $recorder = User::factory()->organizer()->create();
+    $attendance = Attendance::factory()->create(['recorded_by' => $recorder->id]);
 
-    expect($attendee->event)->toBeInstanceOf(Event::class)
-        ->and($attendee->event->walkInAttendees->first()->is($attendee))->toBeTrue();
+    expect($attendance->event)->toBeInstanceOf(Event::class)
+        ->and($attendance->user)->toBeInstanceOf(User::class)
+        ->and($attendance->event->attendances->first()->is($attendance))->toBeTrue()
+        ->and($attendance->recorder->is($recorder))->toBeTrue();
+});
+
+it('finds the attendance of a registration only for the same event and participant', function () {
+    $registration = Registration::factory()->create();
+    Attendance::factory()->create(['event_id' => $registration->event_id]);
+    Attendance::factory()->create(['user_id' => $registration->user_id]);
+
+    expect($registration->findAttendance())->toBeNull();
+
+    $attendance = Attendance::factory()->create(['event_id' => $registration->event_id, 'user_id' => $registration->user_id]);
+
+    expect($registration->findAttendance()->is($attendance))->toBeTrue();
+});
+
+it('separates registered attendees from walk-in attendees', function () {
+    $event = Event::factory()->create();
+    $registered = Registration::factory()->for($event)->attended()->create()->findAttendance();
+    $withoutAccount = Attendance::factory()->walkIn()->for($event)->create();
+    $withAccount = Attendance::factory()->for($event)->create();
+    // A registration for another event does not count.
+    Registration::factory()->for($withAccount->user)->create();
+
+    expect(Attendance::registered()->pluck('id')->all())->toBe([$registered->id])
+        ->and(Attendance::walkIn()->orderBy('id')->pluck('id')->all())->toBe([$withoutAccount->id, $withAccount->id]);
+});
+
+it('allows one attendance per account and event, and any number of people without an account', function () {
+    $event = Event::factory()->create();
+    Attendance::factory()->walkIn()->count(2)->for($event)->create();
+    $attendance = Attendance::factory()->for($event)->create();
+
+    expect($event->attendances()->count())->toBe(3)
+        ->and(fn () => Attendance::factory()->for($event)->for($attendance->user)->create())
+        ->toThrow(UniqueConstraintViolationException::class);
 });
 
 it('hides the attendance code', function () {

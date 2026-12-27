@@ -4,6 +4,7 @@ use App\Models\Event;
 use App\Models\Registration;
 use App\Models\User;
 use App\Services\AttendanceService;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
@@ -40,10 +41,12 @@ function attendanceEvent(User $organizer, string $status, array $attributes = []
  */
 function attendanceRecord(Event $event, string $name, array $attributes = [], string $type = 'student'): Registration
 {
+    // attended_at is not a column of the registration, so it becomes an attendance.
     return Registration::factory()
         ->for($event)
         ->for(User::factory()->{$type}()->create(['name' => $name]))
-        ->create($attributes);
+        ->when(isset($attributes['attended_at']), fn ($factory) => $factory->attended($attributes['attended_at']))
+        ->create(Arr::except($attributes, 'attended_at'));
 }
 
 /**
@@ -118,10 +121,10 @@ it('redirects guests to the login page', function () {
 });
 
 it('shows the Kehadiran tab link with the attended count and marks the open tab', function (string $route, string $active) {
-    Registration::factory()->for($this->event)->create(['attended_at' => '2026-12-16 13:15:00']);
-    Registration::factory()->for($this->event)->create(['attended_at' => null]);
-    Registration::factory()->for($this->event)->create(['status' => 'waitlisted', 'attended_at' => null]);
-    Registration::factory()->for(Event::factory()->for($this->organizer, 'organizer')->create())->create(['attended_at' => '2026-12-16 13:15:00']);
+    Registration::factory()->for($this->event)->attended('2026-12-16 13:15:00')->create();
+    Registration::factory()->for($this->event)->create();
+    Registration::factory()->for($this->event)->create(['status' => 'waitlisted']);
+    Registration::factory()->for(Event::factory()->for($this->organizer, 'organizer')->create())->attended('2026-12-16 13:15:00')->create();
 
     $response = $this->actingAs($this->organizer)->get(route($route, $this->event))->assertOk();
 
@@ -385,7 +388,7 @@ it('lets the event organizer and admins cancel a recorded attendance', function 
         ->assertRedirect(route('manage.events.attendance', $event))
         ->assertSessionHas('success', 'Tanda hadir dibatalkan.');
 
-    expect($registration->fresh()->attended_at)->toBeNull();
+    expect($registration->findAttendance())->toBeNull();
     Notification::assertNothingSent();
 })->with(['organizer', 'admin']);
 
@@ -402,7 +405,7 @@ it('forbids other organizers and participants from cancelling attendance and red
             ->assertForbidden();
     }
 
-    expect($registration->fresh()->attended_at)->not->toBeNull();
+    expect($registration->findAttendance())->not->toBeNull();
 })->with([
     'guest' => [null],
     'other organizer' => ['organizer'],
@@ -425,10 +428,10 @@ it('enforces the cancel attendance time window', function (string $now, ?string 
     if ($allowed) {
         $response->assertRedirect(route('manage.events.attendance', $event))
             ->assertSessionHas('success', 'Tanda hadir dibatalkan.');
-        expect($registration->fresh()->attended_at)->toBeNull();
+        expect($registration->findAttendance())->toBeNull();
     } else {
         $response->assertForbidden();
-        expect($registration->fresh()->attended_at)->not->toBeNull();
+        expect($registration->findAttendance())->not->toBeNull();
     }
 })->with([
     'before start' => ['2026-12-16 12:59:59', null, false],
@@ -463,7 +466,7 @@ it('returns 404 when cancelling a registration belonging to another event', func
         ->delete(route('manage.events.attendance.destroy', [$event, $otherRegistration]))
         ->assertNotFound();
 
-    expect($otherRegistration->fresh()->attended_at)->not->toBeNull();
+    expect($otherRegistration->findAttendance())->not->toBeNull();
 });
 
 it('returns an error when cancelling a registration that has no recorded attendance', function (array $attributes) {
@@ -477,7 +480,7 @@ it('returns an error when cancelling a registration that has no recorded attenda
         ->assertSessionHas('error', 'Peserta ini belum tercatat hadir.')
         ->assertSessionMissing('success');
 
-    expect($registration->fresh()->attended_at?->toDateTimeString())
+    expect($registration->findAttendance()?->attended_at->toDateTimeString())
         ->toBe($attributes['attended_at'] ?? null);
 })->with([
     'registered without attendance' => [['attended_at' => null]],
@@ -500,7 +503,7 @@ it('limits cancelling attendance to 10 a minute', function () {
         ->delete(route('manage.events.attendance.destroy', [$event, $registrations->last()]))
         ->assertTooManyRequests();
 
-    expect($registrations->last()->fresh()->attended_at)->not->toBeNull();
+    expect($registrations->last()->findAttendance()->attended_at)->not->toBeNull();
 });
 
 it('has no duplicate id attributes on the Kehadiran page with several attendees', function () {
@@ -528,10 +531,10 @@ it('lets a participant enter the attendance code again after cancellation while 
         ->assertRedirect(route('manage.events.attendance', $event))
         ->assertSessionHas('success', 'Tanda hadir dibatalkan.');
 
-    expect($registration->fresh()->attended_at)->toBeNull();
+    expect($registration->findAttendance())->toBeNull();
 
     $recorded = app(AttendanceService::class)->recordWithCode($registration->user, $event, 'K7Q2PX');
 
     expect($recorded->attended_at->format('Y-m-d H:i:s'))->toBe('2026-12-06 10:00:00')
-        ->and($registration->fresh()->attended_at->format('Y-m-d H:i:s'))->toBe('2026-12-06 10:00:00');
+        ->and($registration->findAttendance()->attended_at->format('Y-m-d H:i:s'))->toBe('2026-12-06 10:00:00');
 });

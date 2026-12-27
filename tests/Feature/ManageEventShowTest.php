@@ -1,10 +1,10 @@
 <?php
 
+use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\User;
-use App\Models\WalkInAttendee;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 
@@ -126,12 +126,12 @@ it('shows the figures of an event that has started', function () {
     $event = showEvent($organizer);
 
     foreach ([5, 4] as $rating) {
-        $registration = Registration::factory()->for($event)->create(['attended_at' => $event->starts_at]);
+        $registration = Registration::factory()->for($event)->attended($event->starts_at)->create();
         Review::factory()->for($registration)->create(['rating' => $rating]);
     }
     Registration::factory()->for($event)->create();
     Registration::factory()->count(2)->for($event)->create(['status' => 'waitlisted']);
-    WalkInAttendee::factory()->count(4)->for($event)->create();
+    Attendance::factory()->walkIn()->count(4)->for($event)->create();
 
     $response = $this->actingAs($organizer)->get(route('manage.events.show', $event))->assertOk();
 
@@ -149,7 +149,7 @@ it('shows dashes for figures that are not meaningful yet', function (string $now
     $organizer = User::factory()->organizer()->create();
     $event = showEvent($organizer, $attributes);
     Registration::factory()->for($event)->create();
-    WalkInAttendee::factory()->for($event)->create();
+    Attendance::factory()->walkIn()->for($event)->create();
 
     $response = $this->actingAs($organizer)->get(route('manage.events.show', $event))->assertOk();
 

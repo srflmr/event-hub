@@ -4,6 +4,7 @@ use App\Models\Event;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\User;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Testing\TestResponse;
 
@@ -27,7 +28,12 @@ function myEvent(User $user, string $title, string $startsAt, array $eventAttrib
         ...$eventAttributes,
     ]);
 
-    return Registration::factory()->for($event)->for($user)->create($registrationAttributes);
+    // attended_at is not a column of the registration, so it becomes an attendance.
+    return Registration::factory()
+        ->for($event)
+        ->for($user)
+        ->when(isset($registrationAttributes['attended_at']), fn ($factory) => $factory->attended($registrationAttributes['attended_at']))
+        ->create(Arr::except($registrationAttributes, 'attended_at'));
 }
 
 /**

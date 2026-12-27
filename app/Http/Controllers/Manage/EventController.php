@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Manage;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\EventRequest;
+use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\User;
-use App\Models\WalkInAttendee;
 use App\Notifications\EventChanged;
 use App\Notifications\EventPublished;
 use Illuminate\Http\RedirectResponse;
@@ -53,8 +53,7 @@ class EventController extends Controller
         $summary = [
             'events' => Event::whereIn('id', $eventIds)->count(),
             'registered' => Registration::whereIn('event_id', $eventIds)->where('status', 'registered')->count(),
-            'attended' => Registration::whereIn('event_id', $eventIds)->whereNotNull('attended_at')->count()
-                + WalkInAttendee::whereIn('event_id', $eventIds)->count(),
+            'attended' => Attendance::whereIn('event_id', $eventIds)->count(),
             'rating' => Event::formatRating($averageRating === null ? null : (float) $averageRating),
         ];
 

@@ -282,7 +282,7 @@ it('shows the attendance code form while an event is ongoing without duplicate i
 
 it('shows the recorded attendance state once attendance is recorded', function () {
     $event = publicEvent(['starts_at' => '2026-12-06 09:00:00', 'ends_at' => '2026-12-06 12:00:00', 'registration_closes_at' => '2026-12-06 08:00:00']);
-    $registration = Registration::factory()->for($event)->create(['attended_at' => '2026-12-06 09:15:00']);
+    $registration = Registration::factory()->for($event)->attended('2026-12-06 09:15:00')->create();
 
     $this->actingAs($registration->user)
         ->get(route('events.show', $event))
@@ -297,7 +297,7 @@ it('shows the recorded attendance state once attendance is recorded', function (
 
 it('shows the missed attendance state after the event finishes without attendance', function () {
     $event = publicEvent(['starts_at' => '2026-12-05 09:00:00', 'ends_at' => '2026-12-05 12:00:00', 'registration_closes_at' => '2026-12-05 08:00:00']);
-    $registration = Registration::factory()->for($event)->create(['attended_at' => null]);
+    $registration = Registration::factory()->for($event)->create();
 
     $this->actingAs($registration->user)
         ->get(route('events.show', $event))
@@ -315,13 +315,13 @@ it('has no cancel modal for visitors without a registration', function () {
         ->assertDontSee('cancel-registration-modal');
 });
 
-it('shows the escaped online link to registered participants', function (string $format, array $eventAttributes, array $registrationAttributes = []) {
+it('shows the escaped online link to registered participants', function (string $format, array $eventAttributes, bool $attended = false) {
     $event = publicEvent([
         'format' => $format,
         'online_url' => 'https://meet.example.com/a?x=1&y="><b>',
         ...$eventAttributes,
     ]);
-    $registration = Registration::factory()->for($event)->create($registrationAttributes);
+    $registration = Registration::factory()->for($event)->when($attended, fn ($factory) => $factory->attended())->create();
     $url = 'https://meet.example.com/a?x=1&amp;y=&quot;&gt;&lt;b&gt;';
 
     $this->actingAs($registration->user)
@@ -332,7 +332,7 @@ it('shows the escaped online link to registered participants', function (string 
     'online' => ['online', ['location' => null]],
     'hybrid' => ['hybrid', []],
     'attendance open' => ['online', ['location' => null, 'starts_at' => '2026-12-06 09:00:00', 'ends_at' => '2026-12-06 12:00:00']],
-    'attended' => ['online', ['location' => null, 'starts_at' => '2026-12-06 09:00:00', 'ends_at' => '2026-12-06 12:00:00'], ['attended_at' => '2026-12-06 09:15:00']],
+    'attended' => ['online', ['location' => null, 'starts_at' => '2026-12-06 09:00:00', 'ends_at' => '2026-12-06 12:00:00'], true],
     'not attended' => ['online', ['location' => null, 'starts_at' => '2026-12-05 09:00:00', 'ends_at' => '2026-12-05 12:00:00']],
 ]);
 

@@ -44,7 +44,7 @@ class ReviewController extends Controller
             return back()->with('error', 'Kegiatan ini dibatalkan oleh penyelenggara.');
         }
 
-        if ($registration->attended_at === null) {
+        if ($registration->findAttendance() === null) {
             return back()->with('error', 'Ulasan hanya bisa dikirim oleh peserta yang tercatat hadir.');
         }
 

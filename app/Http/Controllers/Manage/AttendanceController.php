@@ -21,11 +21,12 @@ class AttendanceController extends Controller
         $event = Event::withSummary()->with('organizer')->findOrFail($event->id);
         $notice = $event->managementNotice($event->registered_count + $event->waitlisted_count > 0);
         $attendees = $event->registrations()
-            ->where('status', 'registered')
-            ->whereNotNull('attended_at')
+            ->withAttendedAt()
+            ->where('registrations.status', 'registered')
+            ->whereNotNull('attendances.attended_at')
             ->with('user:id,name,role,participant_type')
-            ->orderBy('attended_at')
-            ->orderBy('id')
+            ->orderBy('attendances.attended_at')
+            ->orderBy('attendances.id')
             ->paginate(15)
             ->withQueryString();
 
@@ -59,11 +60,13 @@ class AttendanceController extends Controller
     {
         Gate::authorize('cancelAttendance', $event);
 
-        if ($registration->status !== 'registered' || $registration->attended_at === null) {
+        $attendance = $registration->status === 'registered' ? $registration->findAttendance() : null;
+
+        if ($attendance === null) {
             return back()->with('error', 'Peserta ini belum tercatat hadir.');
         }
 
-        $registration->forceFill(['attended_at' => null])->save();
+        $attendance->delete();
 
         return redirect()
             ->route('manage.events.attendance', $event)

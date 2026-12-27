@@ -4,10 +4,12 @@ namespace App\Models;
 
 use Database\Factories\RegistrationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Query\JoinClause;
 
 #[Fillable(['event_id', 'user_id'])]
 class Registration extends Model
@@ -23,7 +25,6 @@ class Registration extends Model
     protected function casts(): array
     {
         return [
-            'attended_at' => 'datetime',
             'reminded_24h_at' => 'datetime',
             'reminded_1h_at' => 'datetime',
         ];
@@ -47,6 +48,33 @@ class Registration extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Get the attendance of the participant at the event, or null.
+     *
+     * An attendance belongs to an event and a person, not to a registration, so this is a query and not a relation.
+     */
+    public function findAttendance(): ?Attendance
+    {
+        return Attendance::query()
+            ->where('event_id', $this->event_id)
+            ->where('user_id', $this->user_id)
+            ->first();
+    }
+
+    /**
+     * Add attended_at, the time the participant was recorded as present, or null.
+     */
+    public function scopeWithAttendedAt(Builder $query): void
+    {
+        $query
+            ->leftJoin('attendances', fn (JoinClause $join) => $join
+                ->on('attendances.event_id', '=', 'registrations.event_id')
+                ->on('attendances.user_id', '=', 'registrations.user_id'))
+            // The joined table has columns with the same names, such as id.
+            ->select(['registrations.*', 'attendances.attended_at'])
+            ->withCasts(['attended_at' => 'datetime']);
     }
 
     /**

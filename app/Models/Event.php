@@ -110,13 +110,13 @@ class Event extends Model
     }
 
     /**
-     * Get the walk-in attendees of the event.
+     * Get everyone recorded as present at the event, registered or not.
      *
-     * @return HasMany<WalkInAttendee, $this>
+     * @return HasMany<Attendance, $this>
      */
-    public function walkInAttendees(): HasMany
+    public function attendances(): HasMany
     {
-        return $this->hasMany(WalkInAttendee::class);
+        return $this->hasMany(Attendance::class);
     }
 
     /**
@@ -428,8 +428,8 @@ class Event extends Model
         $query->withCount([
             'registrations as registered_count' => fn (Builder $query) => $query->where('status', 'registered'),
             'registrations as waitlisted_count' => fn (Builder $query) => $query->where('status', 'waitlisted'),
-            'registrations as attended_count' => fn (Builder $query) => $query->whereNotNull('attended_at'),
-            'walkInAttendees as walk_in_count',
+            'attendances as attended_count' => fn (Builder $query) => $query->registered(),
+            'attendances as walk_in_count' => fn (Builder $query) => $query->walkIn(),
             'reviews',
         ])->withAvg('reviews', 'rating');
     }
