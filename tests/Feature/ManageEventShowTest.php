@@ -230,8 +230,8 @@ it('shows the description and the requirements with their line breaks, escaped',
         ->get(route('manage.events.show', $event))
         ->assertOk()
         ->assertSee('<h2 id="event-description-title" class="h5 mb-3">Deskripsi</h2>', false)
-        ->assertSee('<p class="eh-text-lines">Baris pertama<br />'."\n".'Baris &lt;b&gt;kedua&lt;/b&gt;</p>', false)
-        ->assertSee('<h3 class="h6 fw-semibold mb-2">Syarat peserta</h3>', false)
+        ->assertSee('<p class="eh-text-lines eh-long-text-body mb-0">Baris pertama<br />'."\n".'Baris &lt;b&gt;kedua&lt;/b&gt;</p>', false)
+        ->assertSee('<h3 class="h6 fw-semibold mt-3 mb-2">Syarat peserta</h3>', false)
         ->assertSee('<p class="eh-text-lines mb-0">Membawa laptop<br />'."\n".'Mengisi daftar hadir</p>', false);
 });
 
@@ -242,7 +242,7 @@ it('leaves out Syarat peserta when the event has no requirements', function () {
     $this->actingAs($organizer)
         ->get(route('manage.events.show', $event))
         ->assertOk()
-        ->assertSee('<p class="eh-text-lines mb-0">Seminar tentang karier.</p>', false)
+        ->assertSee('<p class="eh-text-lines eh-long-text-body mb-0">Seminar tentang karier.</p>', false)
         ->assertDontSee('Syarat peserta');
 });
 
@@ -284,3 +284,50 @@ it('links to the Pendaftar tab with the number of registrants', function () {
         ->get(route('manage.events.show', $event))
         ->assertSee('href="'.route('manage.events.registrations', $event).'">Pendaftar (2)</a>', false);
 });
+
+it('offers the sections in a select on phones, with the current one selected', function () {
+    $organizer = User::factory()->organizer()->create();
+    $event = showEvent($organizer);
+    Registration::factory()->count(2)->for($event)->create();
+
+    $this->actingAs($organizer)
+        ->get(route('manage.events.registrations', $event))
+        ->assertOk()
+        ->assertSee('<form method="GET" action="'.route('manage.events.section', $event).'" class="d-md-none mb-4">', false)
+        ->assertSee('data-url="'.route('manage.events.registrations', $event).'" selected>Pendaftar (2)</option>', false)
+        ->assertSee('<option value="summary" data-url="'.route('manage.events.show', $event).'"', false)
+        ->assertSee('<noscript><button type="submit" class="btn btn-primary">Buka</button></noscript>', false);
+});
+
+it('opens the section picked without JavaScript', function (string $section, string $route) {
+    $organizer = User::factory()->organizer()->create();
+    $event = showEvent($organizer);
+
+    $this->actingAs($organizer)
+        ->get(route('manage.events.section', [$event, 'section' => $section]))
+        ->assertRedirect(route($route, $event));
+})->with([
+    'summary' => ['summary', 'manage.events.show'],
+    'registrations' => ['registrations', 'manage.events.registrations'],
+    'attendance' => ['attendance', 'manage.events.attendance'],
+    'reviews' => ['reviews', 'manage.events.reviews'],
+]);
+
+it('rejects an unknown section', function () {
+    $organizer = User::factory()->organizer()->create();
+    $event = showEvent($organizer);
+
+    $this->actingAs($organizer)
+        ->from(route('manage.events.show', $event))
+        ->get(route('manage.events.section', [$event, 'section' => 'payments']))
+        ->assertRedirect(route('manage.events.show', $event))
+        ->assertSessionHasErrors('section');
+});
+
+it('forbids opening a section of an event the user does not manage', function (string $state) {
+    $event = showEvent(User::factory()->organizer()->create());
+
+    $this->actingAs(User::factory()->{$state}()->create())
+        ->get(route('manage.events.section', [$event, 'section' => 'summary']))
+        ->assertForbidden();
+})->with(['staff', 'organizer']);

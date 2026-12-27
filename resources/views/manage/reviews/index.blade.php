@@ -71,7 +71,7 @@
                                     @endcan
                                 </div>
                                 @if ($review->comment !== null)
-                                    <p class="mt-2 mb-0">{!! nl2br(e($review->comment)) !!}</p>
+                                    <x-long-text type="comment" class="mt-2">{!! nl2br(e($review->comment)) !!}</x-long-text>
                                 @endif
                             </li>
                         @endforeach
@@ -90,4 +90,5 @@
 
 @section('scripts')
     <script src="{{ asset('js/tabs.js') }}" defer></script>
+    <script src="{{ asset('js/long-text.js') }}" defer></script>
 @endsection

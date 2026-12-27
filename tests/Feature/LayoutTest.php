@@ -17,6 +17,12 @@ it('links the app stylesheet on the home page', function () {
         ->assertSee('<link rel="stylesheet" href="'.asset('css/style.css').'">', false);
 });
 
+it('loads the busy button script on every page', function () {
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('<script src="'.asset('js/busy-buttons.js').'" defer></script>', false);
+});
+
 it('shows the login and register links to guests', function () {
     $this->get(route('home'))
         ->assertOk()

@@ -36,7 +36,9 @@
                         <th scope="col" class="eh-col-fit">Waktu</th>
                         <th scope="col" class="eh-col-fit">Status</th>
                         <th scope="col" class="eh-col-fit">Kehadiran</th>
-                        <th scope="col" class="eh-col-fit">Aksi</th>
+                        @if ($tab === 'riwayat')
+                            <th scope="col" class="eh-col-fit">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -71,17 +73,7 @@
                                     <x-status-label tone="neutral">Belum tercatat</x-status-label>
                                 @endif
                             </td>
-                            @if ($tab === 'terdaftar')
-                                <td class="eh-col-fit">
-                                    @if ($event->hasStarted())
-                                        <span class="eh-table-empty">–</span>
-                                    @else
-                                        <div class="eh-table-actions">
-                                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancel-registration-{{ $registration->id }}">Batalkan pendaftaran</button>
-                                        </div>
-                                    @endif
-                                </td>
-                            @else
+                            @if ($tab === 'riwayat')
                                 {{-- Links to the review form on the event detail page; "–" covers cancelled events, missing attendance and the day before reviews open. --}}
                                 <td data-label="Aksi" class="eh-col-fit">
                                     @if ($cancelled || $registration->attended_at === null)
@@ -94,7 +86,9 @@
                                         <span class="small text-body-secondary">Masa ulasan berakhir</span>
                                     @else
                                         <div class="eh-table-actions">
-                                            <a class="btn btn-sm btn-outline-primary" href="{{ route('events.show', $event) }}#ulasan">Beri ulasan</a>
+                                            {{-- The review form sits higher on the page below 768px, so each width links to its own form --}}
+                                            <a class="btn btn-sm btn-outline-primary d-md-none" href="{{ route('events.show', $event) }}#ulasan-atas">Beri ulasan</a>
+                                            <a class="btn btn-sm btn-outline-primary d-none d-md-inline-block" href="{{ route('events.show', $event) }}#ulasan">Beri ulasan</a>
                                         </div>
                                     @endif
                                 </td>
@@ -106,13 +100,5 @@
         </div>
 
         <div class="mt-4">{{ $registrations->onEachSide(1)->links() }}</div>
-
-        @if ($tab === 'terdaftar')
-            @foreach ($registrations as $registration)
-                @unless ($registration->event->hasStarted())
-                    @include('registrations.partials.cancel-modal', ['id' => 'cancel-registration-'.$registration->id, 'event' => $registration->event])
-                @endunless
-            @endforeach
-        @endif
     @endif
 @endsection

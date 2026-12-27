@@ -338,7 +338,7 @@ it('shows the review form once for inline placement and without duplicate ids wh
     preg_match_all('/\bid="([^"]+)"/', $html, $matches);
 
     expect(substr_count($html, 'id="ulasan"'))->toBe(1)
-        ->and($matches[1])->toContain('review-rating-top-1', 'review-rating-inline-1', 'ulasan')
+        ->and($matches[1])->toContain('review-rating-top-1', 'review-rating-inline-1', 'ulasan', 'ulasan-atas')
         ->and(count($matches[1]))->toBe(count(array_unique($matches[1])));
 });
 

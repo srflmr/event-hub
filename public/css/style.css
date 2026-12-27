@@ -179,6 +179,8 @@
    rem keeps the user's browser font size and zoom working. */
 html {
     font-size: clamp(1rem, 0.625rem + 0.4167vw, 1.125rem);
+    /* The scroll padding keeps link targets below the sticky navbar */
+    scroll-padding-top: 5.5rem;
 }
 
 /* The page uses the board colour; --bs-body-bg stays white for cards and inputs */
@@ -301,10 +303,20 @@ h4, .h4, h5, .h5, h6, .h6 {
     }
 }
 
-/* Navbar: white surface with a bottom border instead of bg-body-tertiary */
+/* Navbar: white surface with a bottom border instead of bg-body-tertiary,
+   and 12px vertical padding as in the design. The brand has no padding of
+   its own, so it is not taller than the buttons or the avatar. */
 .eh-navbar {
+    --bs-navbar-padding-y: .75rem;
+    --bs-navbar-brand-padding-y: 0;
     background-color: var(--eh-bg-surface);
     border-bottom: 1px solid var(--eh-border-default);
+}
+
+/* The account toggle is as tall as the avatar, so the navbar keeps the
+   same height once logged in */
+.eh-navbar .navbar-nav {
+    --bs-nav-link-padding-y: 0;
 }
 
 .eh-navbar .navbar-brand {
@@ -341,7 +353,7 @@ h4, .h4, h5, .h5, h6, .h6 {
 }
 
 .eh-navbar-search .form-control {
-    padding-block: .375rem;
+    padding-block: .5rem;
     background-color: var(--eh-bg-canvas);
     border-color: var(--eh-bg-canvas);
 }
@@ -363,6 +375,16 @@ h4, .h4, h5, .h5, h6, .h6 {
     --bs-btn-padding-x: 1rem;
     --bs-btn-font-weight: 600;
     --bs-btn-disabled-opacity: .5;
+}
+
+/* Busy submit button: the default colours stay, a spinner sits before the
+   label, and pointer events stop until the next page loads */
+.btn.eh-btn-busy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    pointer-events: none;
 }
 
 /* The navbar never collapses, so the guest buttons shrink on phones */
@@ -953,6 +975,20 @@ h4, .h4, h5, .h5, h6, .h6 {
     }
 }
 
+/* Tablets: two cards per row, each as tall as its own content */
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .eh-table > tbody {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: 1rem;
+    }
+
+    .eh-table > tbody > tr + tr {
+        margin-top: 0;
+    }
+}
+
 /* Summary figures: label over a large number.
    Two columns below 768px; from 768px one row of equal columns separated by
    thin rules, across the full width */
@@ -1098,6 +1134,41 @@ h4, .h4, h5, .h5, h6, .h6 {
    long words or links wrap instead of widening the card */
 .eh-text-lines {
     overflow-wrap: anywhere;
+}
+
+/* Long text: long-text.js adds the clamp class, so without it the full text
+   shows. Descriptions show 6 lines below 768px and 10 from 768px, review
+   comments 4. */
+.eh-long-text {
+    --eh-long-text-lines: 10;
+}
+
+.eh-long-text-comment {
+    --eh-long-text-lines: 4;
+}
+
+@media (max-width: 767.98px) {
+    .eh-long-text-description {
+        --eh-long-text-lines: 6;
+    }
+}
+
+.eh-long-text-clamped .eh-long-text-body {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--eh-long-text-lines);
+    overflow: hidden;
+}
+
+.eh-long-text-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    margin-top: .5rem;
+    padding: 0;
+    border: 0;
+    font-weight: 600;
+    text-decoration: none;
 }
 
 /* Full poster in a side card, cropped to the 4:5 poster ratio */
@@ -1296,8 +1367,86 @@ h4, .h4, h5, .h5, h6, .h6 {
     color: var(--eh-quota-full);
 }
 
-/* Detail page: one column below 992px in the phone order; from 992px the
-   poster takes the left column */
+/* Category and status labels of an event card */
+.eh-event-labels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+/* The time beside the date shows only on the compact phone card */
+.eh-event-time-compact {
+    display: none;
+}
+
+/* Phones: one compact card per row with a small poster on the left. The
+   category, date block, status, organizer and separate time row are hidden,
+   and the time moves beside the date. */
+@media (max-width: 575.98px) {
+    .eh-event-card {
+        flex-direction: row;
+        gap: .75rem;
+        padding: .75rem;
+    }
+
+    .eh-event-card .eh-event-poster {
+        flex: 0 0 4.5rem;
+        align-self: flex-start;
+    }
+
+    .eh-event-card .eh-event-poster > img {
+        border-bottom: 0;
+        border-radius: var(--eh-radius-small);
+    }
+
+    .eh-event-card .eh-date-block,
+    .eh-event-card .eh-event-labels,
+    .eh-event-card .eh-event-facts .eh-event-fact-time,
+    .eh-event-card .eh-event-organizer {
+        display: none;
+    }
+
+    .eh-event-card .card-body {
+        min-width: 0;
+        gap: .25rem;
+        padding: 0;
+    }
+
+    .eh-event-card .eh-event-title {
+        font-weight: 600;
+        line-height: 1.55;
+    }
+
+    .eh-event-card .eh-event-facts li {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .eh-event-card .eh-event-facts .bi {
+        margin-right: .5rem;
+    }
+
+    .eh-event-card .eh-event-time-compact {
+        display: inline;
+    }
+
+    .eh-event-card .eh-event-foot {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
+        font-size: .875rem;
+    }
+
+    .eh-event-card .eh-seats {
+        margin-left: 0;
+    }
+}
+
+/* Detail page: one column in the phone order below 768px. From 768px the
+   desktop order is stacked: poster, head, information, description. From
+   992px the poster takes the left column. */
 .eh-event-detail {
     display: grid;
     gap: 1rem;
@@ -1328,6 +1477,22 @@ h4, .h4, h5, .h5, h6, .h6 {
 
 .eh-detail-desc {
     grid-area: desc;
+}
+
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .eh-event-detail {
+        grid-template-areas:
+            "poster"
+            "head"
+            "info"
+            "desc";
+    }
+
+    /* 24px under the poster: the grid gap plus .5rem */
+    .eh-detail-poster {
+        max-width: 30.5625rem;
+        margin-bottom: .5rem;
+    }
 }
 
 @media (min-width: 992px) {
@@ -1430,7 +1595,7 @@ h4, .h4, h5, .h5, h6, .h6 {
     background-color: var(--eh-action-primary);
 }
 
-/* From 992px the action block sits in the info card under a dashed line */
+/* From 768px the action block sits in the info card under a dashed line */
 .eh-event-action-inline {
     margin-top: 1rem;
     padding-top: 1rem;
@@ -1576,6 +1741,63 @@ h4, .h4, h5, .h5, h6, .h6 {
 .alert > .bi::before {
     vertical-align: 0;
     transform: translateY(.11em);
+}
+
+/* Status box: says why an action is not available, in place of a disabled
+   button. The icon is centred on the first line of the heading, as in alerts */
+.eh-status-box {
+    display: flex;
+    gap: .75rem;
+    padding: .75rem 1rem;
+    border-radius: var(--eh-radius-message);
+}
+
+.eh-status-box > .bi {
+    display: flex;
+    align-items: center;
+    height: 1lh;
+}
+
+.eh-status-box > .bi::before {
+    vertical-align: 0;
+    transform: translateY(.11em);
+}
+
+.eh-status-box-title {
+    margin: 0;
+    font-weight: 600;
+    color: var(--eh-text-primary);
+}
+
+.eh-status-box-text {
+    margin: 0;
+    font-size: .875rem;
+    line-height: 1.45;
+    color: var(--eh-text-secondary);
+}
+
+.eh-status-box-neutral {
+    background-color: var(--eh-status-neutral-bg);
+}
+
+.eh-status-box-neutral > .bi {
+    color: var(--eh-status-neutral-text);
+}
+
+.eh-status-box-info {
+    background-color: var(--eh-status-info-bg);
+}
+
+.eh-status-box-info > .bi {
+    color: var(--eh-status-info-text);
+}
+
+.eh-status-box-warning {
+    background-color: var(--eh-status-warning-bg);
+}
+
+.eh-status-box-warning > .bi {
+    color: var(--eh-status-warning-text);
 }
 
 /* Modal spacing: the title sits close to the body text,

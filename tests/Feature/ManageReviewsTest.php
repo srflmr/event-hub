@@ -237,7 +237,18 @@ it('escapes html in comments, keeps line breaks, and omits the paragraph when co
     $this->actingAs($this->organizer)
         ->get(route('manage.events.reviews', $withoutCommentEvent))
         ->assertOk()
-        ->assertDontSee('<p class="mt-2 mb-0">', false);
+        ->assertDontSee('eh-long-text-comment', false);
+});
+
+it('clamps review comments', function () {
+    addEventReview($this->event, ['comment' => 'Materinya jelas.']);
+
+    $this->actingAs($this->organizer)
+        ->get(route('manage.events.reviews', $this->event))
+        ->assertOk()
+        ->assertSee('<div class="eh-long-text eh-long-text-comment mt-2" data-long-text>', false)
+        ->assertSee('<p class="eh-text-lines eh-long-text-body mb-0">Materinya jelas.</p>', false)
+        ->assertSee(asset('js/long-text.js'), false);
 });
 
 it('renders an accessible rating label on each review item', function () {
