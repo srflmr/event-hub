@@ -259,13 +259,15 @@ describe('cancel', function () {
         $this->assertDatabaseHas('registrations', ['event_id' => $event->id, 'user_id' => $user->id, 'status' => 'registered']);
     });
 
-    it('deletes the attendance of an event that was moved to a later date', function () {
+    it('deletes the attendance and the review of an event that was moved to a later date', function () {
         $event = serviceEvent();
         $registration = Registration::factory()->for($event)->attended()->create();
+        $review = Review::factory()->for($registration->findAttendance())->create();
         $other = Registration::factory()->for($event)->attended()->create();
 
         $this->service->cancel($registration->user, $event);
 
+        $this->assertModelMissing($review);
         expect($registration->findAttendance())->toBeNull()
             ->and($other->findAttendance())->not->toBeNull();
     });
@@ -369,7 +371,7 @@ describe('actionFor', function () {
             ->create();
 
         if ($reviewed) {
-            Review::factory()->for($registration)->create();
+            Review::factory()->for($registration->findAttendance())->create();
         }
 
         $action = $this->service->actionFor($registration->user, $registration->event);

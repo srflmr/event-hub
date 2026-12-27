@@ -127,7 +127,7 @@ it('shows the figures of an event that has started', function () {
 
     foreach ([5, 4] as $rating) {
         $registration = Registration::factory()->for($event)->attended($event->starts_at)->create();
-        Review::factory()->for($registration)->create(['rating' => $rating]);
+        Review::factory()->for($registration->findAttendance())->create(['rating' => $rating]);
     }
     Registration::factory()->for($event)->create();
     Registration::factory()->count(2)->for($event)->create(['status' => 'waitlisted']);

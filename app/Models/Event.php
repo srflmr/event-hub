@@ -122,11 +122,11 @@ class Event extends Model
     /**
      * Get the reviews of the event.
      *
-     * @return HasManyThrough<Review, Registration, $this>
+     * @return HasManyThrough<Review, Attendance, $this>
      */
     public function reviews(): HasManyThrough
     {
-        return $this->hasManyThrough(Review::class, Registration::class);
+        return $this->hasManyThrough(Review::class, Attendance::class);
     }
 
     /**

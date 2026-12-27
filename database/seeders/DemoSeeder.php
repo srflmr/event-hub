@@ -407,31 +407,34 @@ class DemoSeeder extends Seeder
         foreach ($participants as $participant) {
             $createdAt = $this->between($event->created_at, $closesAt);
 
-            $registration = Registration::factory()->create([
+            Registration::factory()->create([
                 'event_id' => $event->id,
                 'user_id' => $participant->id,
                 'created_at' => $createdAt,
                 'updated_at' => $createdAt,
             ]);
 
-            if ($attendedIds->contains($participant->id)) {
-                $attendedAt = $this->between($event->starts_at, $event->ends_at->copy()->min(now()));
-
-                Attendance::factory()->create([
-                    'event_id' => $event->id,
-                    'user_id' => $participant->id,
-                    'attended_at' => $attendedAt,
-                    'created_at' => $attendedAt,
-                    'updated_at' => $attendedAt,
-                ]);
+            if (! $attendedIds->contains($participant->id)) {
+                continue;
             }
+
+            $attendedAt = $this->between($event->starts_at, $event->ends_at->copy()->min(now()));
+
+            $attendance = Attendance::factory()->create([
+                'event_id' => $event->id,
+                'user_id' => $participant->id,
+                'attended_at' => $attendedAt,
+                'created_at' => $attendedAt,
+                'updated_at' => $attendedAt,
+            ]);
 
             if ($reviewedIds->contains($participant->id)) {
                 $opensAt = $event->ends_at->copy()->addDay();
                 $reviewedAt = $this->between($opensAt, $opensAt->copy()->addDays($event->review_period_days)->min(now()));
 
                 Review::factory()->create([
-                    'registration_id' => $registration->id,
+                    'attendance_id' => $attendance->id,
+                    'is_anonymous' => true,
                     'created_at' => $reviewedAt,
                     'updated_at' => $reviewedAt,
                 ]);

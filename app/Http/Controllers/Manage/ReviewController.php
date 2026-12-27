@@ -21,8 +21,8 @@ class ReviewController extends Controller
         $event = Event::withSummary()->with('organizer')->findOrFail($event->id);
         $notice = $event->managementNotice($event->registered_count + $event->waitlisted_count > 0);
 
-        // Query reviews by registration id so the reviewer is never joined or loaded.
-        $eventReviews = fn () => Review::whereIn('registration_id', $event->registrations()->select('id'));
+        // Query reviews by attendance id so the reviewer is never joined or loaded.
+        $eventReviews = fn () => Review::whereIn('attendance_id', $event->attendances()->select('id'));
 
         $counts = $eventReviews()
             ->selectRaw('rating, count(*) as total')

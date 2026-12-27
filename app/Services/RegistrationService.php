@@ -154,17 +154,17 @@ class RegistrationService
     {
         $registration = $user === null ? null : $event->registrations()->whereBelongsTo($user)->first();
         $seatsLeft = max(0, $event->quota - $event->registrations()->where('status', 'registered')->count());
-        $attended = $registration?->status === 'registered' && $registration->findAttendance() !== null;
+        $attendance = $registration?->status === 'registered' ? $registration->findAttendance() : null;
         $conflict = null;
 
         $state = match (true) {
             $event->cancelled_at !== null => 'cancelled',
             $registration?->status === 'registered' && ! $event->hasStarted() => 'registered',
-            $attended && $event->status === 'ongoing' => 'attended',
-            $attended && $registration->review()->exists() => 'reviewed',
-            $attended && $event->reviewPeriodNotStarted() => 'review_pending',
-            $attended && ! $event->reviewPeriodEnded() => 'review_open',
-            $attended => 'review_closed',
+            $attendance !== null && $event->status === 'ongoing' => 'attended',
+            $attendance?->review()->exists() => 'reviewed',
+            $attendance !== null && $event->reviewPeriodNotStarted() => 'review_pending',
+            $attendance !== null && ! $event->reviewPeriodEnded() => 'review_open',
+            $attendance !== null => 'review_closed',
             $registration?->status === 'registered' && $event->status === 'ongoing' => 'attendance_open',
             $registration?->status === 'registered' => 'not_attended',
             ! $event->registrationOpen() => 'closed',

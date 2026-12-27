@@ -68,16 +68,16 @@ it('has no overlapping registrations per participant', function () {
     });
 });
 
-it('gives reviews only to attended registrations inside the review window', function () {
-    $reviews = Review::with('registration.event')->get();
+it('gives anonymous reviews only to attendees inside the review window', function () {
+    $reviews = Review::with('attendance.event')->get();
 
     expect($reviews)->not->toBeEmpty();
 
     $reviews->each(function (Review $review) {
-        $event = $review->registration->event;
+        $event = $review->attendance->event;
         $opensAt = $event->ends_at->copy()->addDay();
 
-        expect($review->registration->findAttendance())->not->toBeNull()
+        expect($review->is_anonymous)->toBeTrue()
             ->and($review->created_at->gte($opensAt))->toBeTrue()
             ->and($review->created_at->lte($opensAt->copy()->addDays($event->review_period_days)))->toBeTrue();
     });

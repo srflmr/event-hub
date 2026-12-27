@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['registration_id', 'rating', 'comment'])]
+#[Fillable(['attendance_id', 'rating', 'comment', 'is_anonymous'])]
 class Review extends Model
 {
     /** @use HasFactory<ReviewFactory> */
@@ -23,16 +23,17 @@ class Review extends Model
     {
         return [
             'rating' => 'integer',
+            'is_anonymous' => 'boolean',
         ];
     }
 
     /**
-     * Get the registration of the review.
+     * Get the attendance the review belongs to.
      *
-     * @return BelongsTo<Registration, $this>
+     * @return BelongsTo<Attendance, $this>
      */
-    public function registration(): BelongsTo
+    public function attendance(): BelongsTo
     {
-        return $this->belongsTo(Registration::class);
+        return $this->belongsTo(Attendance::class);
     }
 }

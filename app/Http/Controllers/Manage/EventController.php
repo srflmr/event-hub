@@ -48,7 +48,7 @@ class EventController extends Controller
         $filters = $request->validate($rules, [], $attributes);
 
         $eventIds = Event::query()->select('id')->when(! $all, fn ($query) => $query->where('organizer_id', $user->id));
-        $averageRating = Review::whereHas('registration', fn ($query) => $query->whereIn('event_id', $eventIds))->avg('rating');
+        $averageRating = Review::whereHas('attendance', fn ($query) => $query->whereIn('event_id', $eventIds))->avg('rating');
 
         $summary = [
             'events' => Event::whereIn('id', $eventIds)->count(),

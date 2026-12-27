@@ -42,9 +42,10 @@ it('saves a review with a rating and comment from an attended participant', func
 
     $this->assertDatabaseCount('reviews', 1);
     $this->assertDatabaseHas('reviews', [
-        'registration_id' => $registration->id,
+        'attendance_id' => $registration->findAttendance()->id,
         'rating' => 4,
         'comment' => 'Materinya sangat bermanfaat dan terstruktur.',
+        'is_anonymous' => true,
     ]);
     Notification::assertNothingSent();
 });
@@ -58,7 +59,7 @@ it('saves a review without a comment or with an empty comment as null', function
         ->assertRedirect(route('events.show', $event))
         ->assertSessionHas('success', 'Terima kasih, ulasan Anda sudah tersimpan.');
 
-    $review = $registration->review()->first();
+    $review = $registration->findAttendance()->review()->first();
     expect($review)->not->toBeNull()
         ->and($review->rating)->toBe(5)
         ->and($review->comment)->toBeNull();
@@ -100,7 +101,7 @@ it('accepts a comment of exactly 1000 characters', function () {
         ->assertSessionHas('success', 'Terima kasih, ulasan Anda sudah tersimpan.');
 
     $this->assertDatabaseHas('reviews', [
-        'registration_id' => $registration->id,
+        'attendance_id' => $registration->findAttendance()->id,
         'comment' => $comment,
     ]);
 });
@@ -199,7 +200,7 @@ it('refuses a review before the period opens and accepts one right at the openin
         ->assertRedirect(route('events.show', $event))
         ->assertSessionHas('success', 'Terima kasih, ulasan Anda sudah tersimpan.');
 
-    $this->assertDatabaseHas('reviews', ['registration_id' => $registration->id, 'rating' => 5]);
+    $this->assertDatabaseHas('reviews', ['attendance_id' => $registration->findAttendance()->id, 'rating' => 5]);
 });
 
 it('accepts a review right at the closing time and refuses one second later', function () {
@@ -223,13 +224,13 @@ it('accepts a review right at the closing time and refuses one second later', fu
         ->assertRedirect(route('events.show', $event))
         ->assertSessionHas('success', 'Terima kasih, ulasan Anda sudah tersimpan.');
 
-    $this->assertDatabaseHas('reviews', ['registration_id' => $registration->id, 'rating' => 4]);
+    $this->assertDatabaseHas('reviews', ['attendance_id' => $registration->findAttendance()->id, 'rating' => 4]);
 });
 
 it('refuses a second review for the same registration', function () {
     $event = reviewableEvent();
     $registration = Registration::factory()->for($event)->for($this->user)->attended('2026-11-30 09:15:00')->create();
-    Review::factory()->for($registration)->create(['rating' => 5]);
+    Review::factory()->for($registration->findAttendance())->create(['rating' => 5]);
 
     $this->actingAs($this->user)
         ->from(route('events.show', $event))
@@ -238,13 +239,13 @@ it('refuses a second review for the same registration', function () {
         ->assertSessionHas('error', 'Anda sudah mengirim ulasan untuk kegiatan ini.');
 
     $this->assertDatabaseCount('reviews', 1);
-    expect($registration->review()->value('rating'))->toBe(5);
+    expect($registration->findAttendance()->review()->value('rating'))->toBe(5);
 });
 
 it('allows a new review after the previous review row is deleted while the period is open', function () {
     $event = reviewableEvent();
     $registration = Registration::factory()->for($event)->for($this->user)->attended('2026-11-30 09:15:00')->create();
-    $review = Review::factory()->for($registration)->create(['rating' => 3]);
+    $review = Review::factory()->for($registration->findAttendance())->create(['rating' => 3]);
     $review->delete();
 
     $this->actingAs($this->user)
@@ -254,7 +255,7 @@ it('allows a new review after the previous review row is deleted while the perio
 
     $this->assertDatabaseCount('reviews', 1);
     $this->assertDatabaseHas('reviews', [
-        'registration_id' => $registration->id,
+        'attendance_id' => $registration->findAttendance()->id,
         'rating' => 5,
         'comment' => 'Ulasan baru',
     ]);
@@ -319,7 +320,7 @@ it('shows the review form once for inline placement and without duplicate ids wh
 it('shows the submitted confirmation on the event detail page after reviewing', function () {
     $event = reviewableEvent();
     $registration = Registration::factory()->for($event)->for($this->user)->attended('2026-11-30 09:15:00')->create();
-    Review::factory()->for($registration)->create();
+    Review::factory()->for($registration->findAttendance())->create();
 
     $this->actingAs($this->user)
         ->get(route('events.show', $event))
@@ -357,7 +358,7 @@ it('keeps the online link visible to attended participants across review states'
     $registration = Registration::factory()->for($event)->for($this->user)->attended($attendedAt)->create();
 
     if ($reviewed) {
-        Review::factory()->for($registration)->create();
+        Review::factory()->for($registration->findAttendance())->create();
     }
 
     $this->actingAs($this->user)

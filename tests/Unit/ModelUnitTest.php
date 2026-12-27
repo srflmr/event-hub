@@ -34,7 +34,7 @@ it('allows mass assignment only for the allowlisted columns', function (string $
     ]],
     'registration' => [Registration::class, ['event_id', 'user_id']],
     'attendance request' => [AttendanceRequest::class, ['registration_id', 'proof_path', 'review_note']],
-    'review' => [Review::class, ['registration_id', 'rating', 'comment']],
+    'review' => [Review::class, ['attendance_id', 'rating', 'comment', 'is_anonymous']],
     'attendance' => [Attendance::class, ['event_id', 'user_id', 'name', 'participant_type', 'institution']],
     'faculty' => [Faculty::class, ['name']],
     'study program' => [StudyProgram::class, ['faculty_id', 'name']],
@@ -83,5 +83,5 @@ it('casts its attributes', function (string $model, array $casts) {
         'reminded_1h_at' => 'datetime',
     ]],
     'attendance request' => [AttendanceRequest::class, ['reviewed_at' => 'datetime']],
-    'review' => [Review::class, ['rating' => 'integer']],
+    'review' => [Review::class, ['rating' => 'integer', 'is_anonymous' => 'boolean']],
 ]);

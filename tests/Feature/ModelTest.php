@@ -35,29 +35,30 @@ it('links organizers and their events', function () {
         ->and($event->targetStudyProgram->is($program))->toBeTrue();
 });
 
-it('links registrations to events, users, reviews and attendance requests', function () {
+it('links registrations to events, users and attendance requests', function () {
     $registration = Registration::factory()->create();
-    $review = Review::factory()->create(['registration_id' => $registration->id]);
     $request = AttendanceRequest::factory()->create(['registration_id' => $registration->id]);
 
     expect($registration->event)->toBeInstanceOf(Event::class)
         ->and($registration->user)->toBeInstanceOf(User::class)
         ->and($registration->event->registrations->first()->is($registration))->toBeTrue()
         ->and($registration->user->registrations->first()->is($registration))->toBeTrue()
-        ->and($registration->review->is($review))->toBeTrue()
         ->and($registration->attendanceRequest->is($request))->toBeTrue()
-        ->and($review->registration->is($registration))->toBeTrue()
         ->and($request->registration->is($registration))->toBeTrue();
 });
 
-it('links attendances to events, attendees and recorders', function () {
+it('links attendances to events, attendees, recorders and reviews', function () {
     $recorder = User::factory()->organizer()->create();
     $attendance = Attendance::factory()->create(['recorded_by' => $recorder->id]);
+    $review = Review::factory()->for($attendance)->create();
 
     expect($attendance->event)->toBeInstanceOf(Event::class)
         ->and($attendance->user)->toBeInstanceOf(User::class)
         ->and($attendance->event->attendances->first()->is($attendance))->toBeTrue()
-        ->and($attendance->recorder->is($recorder))->toBeTrue();
+        ->and($attendance->recorder->is($recorder))->toBeTrue()
+        ->and($attendance->review->is($review))->toBeTrue()
+        ->and($review->attendance->is($attendance))->toBeTrue()
+        ->and($attendance->event->reviews->first()->is($review))->toBeTrue();
 });
 
 it('finds the attendance of a registration only for the same event and participant', function () {

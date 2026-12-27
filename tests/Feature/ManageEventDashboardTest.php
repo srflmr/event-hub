@@ -85,7 +85,7 @@ it('sums the figures of the organizer events', function () {
     $finished = dashboardEvent($organizer, 'finished');
     foreach ([4, 5] as $rating) {
         $registration = Registration::factory()->for($finished)->attended($finished->starts_at)->create();
-        Review::factory()->for($registration)->create(['rating' => $rating]);
+        Review::factory()->for($registration->findAttendance())->create(['rating' => $rating]);
     }
     Registration::factory()->for($finished)->create();
     Registration::factory()->for($finished)->create(['status' => 'waitlisted']);
@@ -95,7 +95,7 @@ it('sums the figures of the organizer events', function () {
 
     $other = dashboardEvent(User::factory()->organizer()->create(), 'finished');
     $otherRegistration = Registration::factory()->for($other)->attended($other->starts_at)->create();
-    Review::factory()->for($otherRegistration)->create(['rating' => 1]);
+    Review::factory()->for($otherRegistration->findAttendance())->create(['rating' => 1]);
     Attendance::factory()->walkIn()->for($other)->create();
 
     $response = $this->actingAs($organizer)->get(route('manage.events.index'))->assertOk();
@@ -122,7 +122,7 @@ it('shows the figures of a finished event', function () {
     $event = dashboardEvent($organizer, 'finished', ['quota' => 30]);
 
     $attended = Registration::factory()->for($event)->attended($event->starts_at)->create();
-    Review::factory()->for($attended)->create(['rating' => 4]);
+    Review::factory()->for($attended->findAttendance())->create(['rating' => 4]);
     Registration::factory()->for($event)->create();
     Registration::factory()->count(3)->for($event)->create(['status' => 'waitlisted']);
     Attendance::factory()->walkIn()->count(2)->for($event)->create();
@@ -432,13 +432,13 @@ it('sums the figures of all events for admins, with Akan datang', function () {
 
     $finished = dashboardEvent($first, 'finished');
     $registration = Registration::factory()->for($finished)->attended($finished->starts_at)->create();
-    Review::factory()->for($registration)->create(['rating' => 5]);
+    Review::factory()->for($registration->findAttendance())->create(['rating' => 5]);
     Registration::factory()->for($finished)->create(['status' => 'waitlisted']);
     Attendance::factory()->walkIn()->for($finished)->create();
 
     $other = dashboardEvent($second, 'finished');
     $otherRegistration = Registration::factory()->for($other)->attended($other->starts_at)->create();
-    Review::factory()->for($otherRegistration)->create(['rating' => 4]);
+    Review::factory()->for($otherRegistration->findAttendance())->create(['rating' => 4]);
     Attendance::factory()->walkIn()->count(2)->for($other)->create();
 
     Registration::factory()->for(dashboardEvent($first, 'upcoming'))->create();

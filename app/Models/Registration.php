@@ -86,14 +86,4 @@ class Registration extends Model
     {
         return $this->hasOne(AttendanceRequest::class);
     }
-
-    /**
-     * Get the review of the registration.
-     *
-     * @return HasOne<Review, $this>
-     */
-    public function review(): HasOne
-    {
-        return $this->hasOne(Review::class);
-    }
 }
