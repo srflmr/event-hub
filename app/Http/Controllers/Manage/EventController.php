@@ -11,8 +11,10 @@ use App\Models\Review;
 use App\Models\User;
 use App\Notifications\EventChanged;
 use App\Notifications\EventPublished;
+use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -22,6 +24,8 @@ use Throwable;
 
 class EventController extends Controller
 {
+    public function __construct(private readonly AuditLogService $audit) {}
+
     /**
      * Show the events with a summary, search and filters: an organizer's own
      * events (Kegiatan yang dikelola), or every event for admins (Semua kegiatan).
@@ -116,7 +120,11 @@ class EventController extends Controller
             $event->organizer_id = $request->user()->id;
             // Every event is approved right away until admin approval is built.
             $event->approved_at = now();
-            $event->save();
+
+            DB::transaction(function () use ($request, $event): void {
+                $event->save();
+                $this->audit->record($request->user(), 'event.created', $event, ['title' => $event->title]);
+            });
         } catch (Throwable $e) {
             // Keep storage and database in step: a failed save leaves no orphan poster.
             if ($path !== null) {
@@ -198,7 +206,10 @@ class EventController extends Controller
         }
 
         try {
-            $event->update($data);
+            DB::transaction(function () use ($request, $event, $data): void {
+                $event->update($data);
+                $this->audit->recordChanges($request->user(), 'event.updated', $event);
+            });
         } catch (Throwable $e) {
             if ($newPoster !== null) {
                 Storage::disk('public')->delete($newPoster);
@@ -224,11 +235,14 @@ class EventController extends Controller
     /**
      * Cancel an event and tell its participants.
      */
-    public function cancel(Event $event): RedirectResponse
+    public function cancel(Request $request, Event $event): RedirectResponse
     {
         Gate::authorize('cancel', $event);
 
-        $event->forceFill(['cancelled_at' => now()])->save();
+        DB::transaction(function () use ($request, $event): void {
+            $event->forceFill(['cancelled_at' => now()])->save();
+            $this->audit->record($request->user(), 'event.cancelled', $event, ['title' => $event->title]);
+        });
 
         $this->notifyRegistrants($event, cancelled: true);
 
@@ -243,7 +257,11 @@ class EventController extends Controller
         Gate::authorize('delete', $event);
 
         $poster = $event->poster;
-        $event->delete();
+
+        DB::transaction(function () use ($request, $event): void {
+            $event->delete();
+            $this->audit->record($request->user(), 'event.deleted', $event, ['title' => $event->title, 'organizer_id' => $event->organizer_id]);
+        });
 
         if ($poster !== null) {
             Storage::disk('public')->delete($poster);

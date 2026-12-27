@@ -5,12 +5,17 @@ namespace App\Http\Controllers\Manage;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Review;
+use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class ReviewController extends Controller
 {
+    public function __construct(private readonly AuditLogService $audit) {}
+
     /**
      * Show the Ulasan tab of Kelola kegiatan: the rating summary and the anonymous reviews.
      */
@@ -45,11 +50,15 @@ class ReviewController extends Controller
     /**
      * Delete a review permanently. It no longer counts in the average rating.
      */
-    public function destroy(Event $event, Review $review): RedirectResponse
+    public function destroy(Request $request, Event $event, Review $review): RedirectResponse
     {
         Gate::authorize('delete', $review);
 
-        $review->delete();
+        DB::transaction(function () use ($request, $event, $review): void {
+            $review->delete();
+            // The log says which event it was, never what the review said or who wrote it.
+            $this->audit->record($request->user(), 'review.deleted', $review, ['event_id' => $event->id]);
+        });
 
         return redirect()
             ->route('manage.events.reviews', $event)
