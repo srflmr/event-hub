@@ -78,12 +78,12 @@ class Registration extends Model
     }
 
     /**
-     * Get the late attendance request of the registration.
+     * Get the late attendance submission of the registration.
      *
-     * @return HasOne<AttendanceRequest, $this>
+     * @return HasOne<LateAttendanceSubmission, $this>
      */
-    public function attendanceRequest(): HasOne
+    public function lateAttendanceSubmission(): HasOne
     {
-        return $this->hasOne(AttendanceRequest::class);
+        return $this->hasOne(LateAttendanceSubmission::class);
     }
 }

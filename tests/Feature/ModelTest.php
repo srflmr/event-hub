@@ -1,9 +1,9 @@
 <?php
 
 use App\Models\Attendance;
-use App\Models\AttendanceRequest;
 use App\Models\Event;
 use App\Models\Faculty;
+use App\Models\LateAttendanceSubmission;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\StudyProgram;
@@ -35,16 +35,18 @@ it('links organizers and their events', function () {
         ->and($event->targetStudyProgram->is($program))->toBeTrue();
 });
 
-it('links registrations to events, users and attendance requests', function () {
+it('links registrations to events, users and late attendance submissions', function () {
     $registration = Registration::factory()->create();
-    $request = AttendanceRequest::factory()->create(['registration_id' => $registration->id]);
+    $decider = User::factory()->organizer()->create();
+    $submission = LateAttendanceSubmission::factory()->for($registration)->create(['decided_by' => $decider->id]);
 
     expect($registration->event)->toBeInstanceOf(Event::class)
         ->and($registration->user)->toBeInstanceOf(User::class)
         ->and($registration->event->registrations->first()->is($registration))->toBeTrue()
         ->and($registration->user->registrations->first()->is($registration))->toBeTrue()
-        ->and($registration->attendanceRequest->is($request))->toBeTrue()
-        ->and($request->registration->is($registration))->toBeTrue();
+        ->and($registration->lateAttendanceSubmission->is($submission))->toBeTrue()
+        ->and($submission->registration->is($registration))->toBeTrue()
+        ->and($submission->decider->is($decider))->toBeTrue();
 });
 
 it('links attendances to events, attendees, recorders and reviews', function () {
