@@ -19,12 +19,12 @@ class AttendanceController extends Controller
     /**
      * Show the Kehadiran tab of Kelola kegiatan.
      */
-    public function index(Event $event): View
+    public function index(Request $request, Event $event): View
     {
         Gate::authorize('manageAttendance', $event);
 
         $event = Event::withSummary()->with('organizer')->findOrFail($event->id);
-        $notice = $event->managementNotice($event->registered_count + $event->waitlisted_count > 0);
+        $notice = $event->managementNotice($event->registered_count + $event->waitlisted_count > 0, $request->user()->role === 'admin');
         $attendees = $event->registrations()
             ->withAttendedAt()
             ->where('registrations.status', 'registered')

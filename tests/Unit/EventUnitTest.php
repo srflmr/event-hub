@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Event;
+use App\Models\EventSubmission;
 use Illuminate\Support\Carbon;
 
 /**
@@ -13,6 +14,7 @@ function unitEvent(array $attributes = []): Event
     return (new Event)->setDateFormat('Y-m-d H:i:s')->forceFill([
         'starts_at' => '2026-12-16 13:00:00',
         'ends_at' => '2026-12-16 16:00:00',
+        'approved_at' => '2026-12-01 08:00:00',
         'cancelled_at' => null,
         'review_period_days' => 7,
         ...$attributes,
@@ -108,18 +110,37 @@ it('formats an average rating with one decimal and a comma', function (?float $a
     'whole number' => [5.0, '5,0'],
 ]);
 
-it('explains which management actions are not available', function (string $now, ?string $cancelledAt, bool $hasRegistrations, ?string $notice) {
+it('explains the state of an approved event', function (string $now, ?string $cancelledAt, bool $hasRegistrations, bool $isAdmin, ?string $notice) {
     Carbon::setTestNow($now);
 
-    expect(unitEvent(['cancelled_at' => $cancelledAt])->managementNotice($hasRegistrations))->toBe($notice);
+    expect(unitEvent(['cancelled_at' => $cancelledAt])->managementNotice($hasRegistrations, $isAdmin)['text'] ?? null)->toBe($notice);
 })->with([
-    'upcoming without registrations' => ['2026-12-10 10:00:00', null, false, null],
-    'ongoing without registrations' => ['2026-12-16 14:00:00', null, false, null],
-    'upcoming with registrations' => ['2026-12-10 10:00:00', null, true, 'Kegiatan yang sudah punya pendaftar atau antrean tidak bisa dihapus. Batalkan kegiatan jika tidak jadi diadakan; pendaftar dan antrean akan diberi tahu.'],
-    'finished without registrations' => ['2026-12-20 10:00:00', null, false, 'Kegiatan sudah selesai, jadi tidak bisa dibatalkan atau dihapus.'],
-    'finished with registrations' => ['2026-12-20 10:00:00', null, true, 'Kegiatan sudah selesai, jadi tidak bisa dibatalkan atau dihapus.'],
-    'cancelled without registrations' => ['2026-12-10 10:00:00', '2026-12-09 10:00:00', false, 'Kegiatan sudah dibatalkan, jadi tidak bisa diubah atau dibatalkan lagi.'],
-    'cancelled with registrations' => ['2026-12-10 10:00:00', '2026-12-09 10:00:00', true, 'Kegiatan sudah dibatalkan, jadi tidak bisa diubah atau dibatalkan lagi. Kegiatan yang punya pendaftar juga tidak bisa dihapus.'],
+    'upcoming without registrations' => ['2026-12-10 10:00:00', null, false, false, null],
+    'upcoming with registrations' => ['2026-12-10 10:00:00', null, true, false, 'Kegiatan ini sudah punya pendaftar atau antrean, jadi tidak bisa dihapus.'],
+    'ongoing for an organizer' => ['2026-12-16 14:00:00', null, false, false, 'Kegiatan sedang berlangsung dan tidak bisa diubah. Untuk membatalkan, hubungi admin.'],
+    'ongoing for an admin' => ['2026-12-16 14:00:00', null, false, true, null],
+    'finished' => ['2026-12-20 10:00:00', null, true, false, 'Kegiatan sudah selesai, jadi tidak bisa diubah, dibatalkan, atau dihapus.'],
+    'cancelled without registrations' => ['2026-12-10 10:00:00', '2026-12-09 10:00:00', false, false, 'Kegiatan dibatalkan pada Rabu, 9 Desember 2026.'],
+    'cancelled with registrations' => ['2026-12-10 10:00:00', '2026-12-09 10:00:00', true, false, 'Kegiatan dibatalkan pada Rabu, 9 Desember 2026. Pendaftar dan peserta antrean sudah diberi tahu.'],
+]);
+
+it('shows the approval status until the event is approved', function (string $status, string $label, string $tone, string $notice) {
+    Carbon::setTestNow('2026-12-10 10:00:00');
+
+    $submission = (new EventSubmission)->forceFill(['type' => 'create', 'status' => $status, 'admin_note' => 'Lengkapi syarat peserta.']);
+    $event = unitEvent(['approved_at' => null])->setRelation('publicationSubmission', $submission);
+
+    expect($event->approval_status)->toBe($status)
+        ->and($event->listStatus())->toBe(['text' => $label, 'tone' => $tone])
+        ->and($event->managementNotice(false)['text'])->toBe($notice)
+        ->and($event->registrationOpen())->toBeFalse()
+        ->and(unitEvent()->approval_status)->toBe('approved')
+        ->and(unitEvent()->listStatus())->toBe(['text' => 'Akan datang', 'tone' => 'info']);
+})->with([
+    'pending' => ['pending', 'Menunggu persetujuan', 'warning', 'Kegiatan tampil untuk peserta setelah disetujui admin.'],
+    'rejected' => ['rejected', 'Ditolak', 'error', 'Catatan admin: Lengkapi syarat peserta.'],
+    'expired' => ['expired', 'Tidak diproses', 'neutral', 'Kegiatan belum disetujui sampai waktu mulainya. Ubah waktunya, lalu ajukan kembali.'],
+    'withdrawn' => ['withdrawn', 'Ditarik', 'neutral', 'Pengajuan kegiatan ini sudah ditarik. Kegiatan bisa diajukan kembali.'],
 ]);
 
 it('knows whether registration is open', function (string $now, ?string $cancelledAt, string $closesAt, bool $open) {

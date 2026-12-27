@@ -19,6 +19,14 @@ class EventPolicy
     }
 
     /**
+     * Everyone sees approved events. Only the managers see an event that was not approved.
+     */
+    public function visit(?User $user, Event $event): bool
+    {
+        return $event->approved_at !== null || $user?->managesEvent($event) === true;
+    }
+
+    /**
      * The managers of an event open Kelola kegiatan.
      */
     public function view(User $user, Event $event): bool
@@ -35,31 +43,34 @@ class EventPolicy
     }
 
     /**
-     * The managers of an event edit an event that is not cancelled.
+     * The managers of an event edit it until it starts or is cancelled. An
+     * event that was never approved stays editable, so it can get a new time.
      */
     public function update(User $user, Event $event): bool
     {
         return $user->managesEvent($event)
-            && $event->cancelled_at === null;
+            && ($event->approved_at === null || $event->status === 'upcoming');
     }
 
     /**
-     * The managers of an event cancel an event that is neither cancelled nor finished.
+     * The managers of an event cancel an approved event that is neither cancelled nor finished.
      */
     public function cancel(User $user, Event $event): bool
     {
         return $user->managesEvent($event)
+            && $event->approved_at !== null
             && $event->cancelled_at === null
             && $event->status !== 'finished';
     }
 
     /**
-     * The managers of an event delete an unfinished event that nobody has registered for or waitlisted.
+     * The managers of an event delete an unfinished event that nobody has
+     * registered for or waitlisted. An event that was never approved can always go.
      */
     public function delete(User $user, Event $event): bool
     {
         return $user->managesEvent($event)
-            && $event->status !== 'finished'
+            && ($event->approved_at === null || $event->status !== 'finished')
             && ! $event->registrations()->exists();
     }
 
@@ -85,6 +96,7 @@ class EventPolicy
     public function regenerateAttendanceCode(User $user, Event $event): bool
     {
         return $this->manageAttendance($user, $event)
+            && $event->approved_at !== null
             && $event->cancelled_at === null
             && $event->status !== 'finished';
     }

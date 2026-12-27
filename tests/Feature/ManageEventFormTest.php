@@ -485,7 +485,7 @@ it('keeps the quota at or above the registered count', function () {
         ->assertSessionHasNoErrors();
 });
 
-it('keeps the past start of an ongoing event when the start is not changed', function () {
+it('forbids editing an event that has started', function (string $actor) {
     $organizer = User::factory()->organizer()->create();
     $startsAt = now()->subHour()->startOfMinute();
     $event = formEvent($organizer, [
@@ -493,13 +493,15 @@ it('keeps the past start of an ongoing event when the start is not changed', fun
         'ends_at' => $startsAt->copy()->addHours(3),
         'registration_closes_at' => $startsAt->copy()->subDay(),
     ]);
+    $user = $actor === 'owner' ? $organizer : User::factory()->admin()->create();
 
-    $this->actingAs($organizer)
-        ->put(route('manage.events.update', $event), eventFormFrom($event, ['title' => 'Judul Baru']))
-        ->assertSessionHasNoErrors();
+    $this->actingAs($user)->get(route('manage.events.edit', $event))->assertForbidden();
+    $this->actingAs($user)
+        ->put(route('manage.events.update', $event), eventForm(['title' => 'Judul Baru']))
+        ->assertForbidden();
 
-    expect($event->fresh()->title)->toBe('Judul Baru');
-});
+    expect($event->fresh()->title)->not->toBe('Judul Baru');
+})->with(['owner', 'admin']);
 
 it('rejects moving the start into the past', function () {
     $organizer = User::factory()->organizer()->create();

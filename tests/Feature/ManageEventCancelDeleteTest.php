@@ -172,15 +172,14 @@ it('forbids other organizers from deleting', function () {
 
 // Show page actions
 
-it('shows the actions and notice that fit the event', function (string $status, bool $hasRegistrations, array $enabled, ?string $notice) {
-    $organizer = User::factory()->organizer()->create();
-    $event = managedEvent($organizer, $status);
+it('shows an admin the actions and notice that fit the event', function (string $status, bool $hasRegistrations, array $enabled, ?string $notice) {
+    $event = managedEvent(User::factory()->organizer()->create(), $status);
 
     if ($hasRegistrations) {
         Registration::factory()->for($event)->create();
     }
 
-    $response = $this->actingAs($organizer)->get(route('manage.events.show', $event))->assertOk();
+    $response = $this->actingAs(User::factory()->admin()->create())->get(route('manage.events.show', $event))->assertOk();
 
     $buttons = [
         'update' => [
@@ -232,14 +231,15 @@ it('shows the actions and notice that fit the event', function (string $status, 
         : $response->assertDontSee('id="delete-event-modal"', false);
 
     $notice === null
-        ? $response->assertDontSee('alert-warning', false)
-        : $response->assertSee('alert-warning', false)->assertSee($notice);
+        ? $response->assertDontSee('<div class="alert alert-', false)
+        : $response->assertSee('<div class="alert alert-', false)->assertSee($notice);
 })->with([
     'upcoming without registrations' => ['upcoming', false, ['update', 'cancel', 'delete'], null],
-    'upcoming with registrations' => ['upcoming', true, ['update', 'cancel'], 'Kegiatan yang sudah punya pendaftar atau antrean tidak bisa dihapus. Batalkan kegiatan jika tidak jadi diadakan; pendaftar dan antrean akan diberi tahu.'],
-    'finished' => ['finished', false, ['update'], 'Kegiatan sudah selesai, jadi tidak bisa dibatalkan atau dihapus.'],
-    'cancelled with registrations' => ['cancelled', true, [], 'Kegiatan sudah dibatalkan, jadi tidak bisa diubah atau dibatalkan lagi. Kegiatan yang punya pendaftar juga tidak bisa dihapus.'],
-    'cancelled without registrations' => ['cancelled', false, ['delete'], 'Kegiatan sudah dibatalkan, jadi tidak bisa diubah atau dibatalkan lagi.'],
+    'upcoming with registrations' => ['upcoming', true, ['update', 'cancel'], 'Kegiatan ini sudah punya pendaftar atau antrean, jadi tidak bisa dihapus.'],
+    'ongoing without registrations' => ['ongoing', false, ['cancel', 'delete'], null],
+    'finished' => ['finished', false, [], 'Kegiatan sudah selesai, jadi tidak bisa diubah, dibatalkan, atau dihapus.'],
+    'cancelled with registrations' => ['cancelled', true, [], 'Pendaftar dan peserta antrean sudah diberi tahu.'],
+    'cancelled without registrations' => ['cancelled', false, ['delete'], 'Kegiatan dibatalkan pada '],
 ]);
 
 it('names the event in the confirmation modals', function () {
@@ -252,6 +252,6 @@ it('names the event in the confirmation modals', function () {
         ->assertSee('Hapus kegiatan?')
         ->assertSee('aria-labelledby="cancel-event-modal-title"', false)
         ->assertSee('aria-labelledby="delete-event-modal-title"', false)
-        ->assertSee('Seminar Karier Digital dan posternya akan dihapus permanen.')
+        ->assertSee('Seminar Karier Digital dan posternya dihapus permanen.')
         ->assertSee('name="_method" value="DELETE"', false);
 });

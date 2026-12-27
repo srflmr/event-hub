@@ -22,7 +22,7 @@ class RegistrationController extends Controller
         ], [], ['search' => 'cari']);
 
         $event = Event::withSummary()->with('organizer')->findOrFail($event->id);
-        $notice = $event->managementNotice($event->registered_count + $event->waitlisted_count > 0);
+        $notice = $event->managementNotice($event->registered_count + $event->waitlisted_count > 0, $request->user()->role === 'admin');
 
         $registrations = $event->registrations()
             ->where('status', 'registered')

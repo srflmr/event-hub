@@ -28,6 +28,22 @@ class EventSubmission extends Model
     }
 
     /**
+     * Get the label and tone of a submission status.
+     *
+     * @return array{text: string, tone: string}
+     */
+    public static function statusLabel(string $status): array
+    {
+        return match ($status) {
+            'pending' => ['text' => 'Menunggu persetujuan', 'tone' => 'warning'],
+            'approved' => ['text' => 'Disetujui', 'tone' => 'success'],
+            'rejected' => ['text' => 'Ditolak', 'tone' => 'error'],
+            'withdrawn' => ['text' => 'Ditarik', 'tone' => 'neutral'],
+            'expired', 'superseded' => ['text' => 'Tidak diproses', 'tone' => 'neutral'],
+        };
+    }
+
+    /**
      * Get the event the submission is about.
      *
      * @return BelongsTo<Event, $this>

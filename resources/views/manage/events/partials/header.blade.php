@@ -11,7 +11,10 @@
     <div class="eh-event-identity">
         <div class="d-flex flex-wrap gap-2 mb-2">
             <span class="eh-label-category">{{ $event->category_label }}</span>
-            <x-status-label :tone="$event->status_tone">{{ $event->status_label }}</x-status-label>
+            <x-status-label :tone="$event->listStatus()['tone']">{{ $event->listStatus()['text'] }}</x-status-label>
+            @if ($event->approved_at !== null && $event->cancelled_at === null)
+                <x-status-label tone="success">Disetujui</x-status-label>
+            @endif
         </div>
         <h1 class="h2 mb-2">{{ $event->title }}</h1>
         <ul class="eh-meta">
@@ -51,8 +54,8 @@
 </div>
 
 @if ($notice)
-    <div class="alert alert-warning d-flex gap-2 mb-4" role="status">
-        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
-        <div>{{ $notice }}</div>
+    <div class="alert alert-{{ $notice['tone'] }} d-flex gap-2 mb-4" role="status">
+        <i class="bi {{ $notice['tone'] === 'info' ? 'bi-info-circle-fill' : 'bi-exclamation-triangle-fill' }}" aria-hidden="true"></i>
+        <div>{{ $notice['text'] }}</div>
     </div>
 @endif

@@ -36,7 +36,7 @@ class EventController extends Controller
 
         $rules = [
             'search' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::in(['upcoming', 'ongoing', 'finished', 'cancelled'])],
+            'status' => ['nullable', Rule::in(['pending', 'rejected', 'upcoming', 'ongoing', 'finished', 'cancelled'])],
         ];
         $attributes = ['search' => 'cari', 'status' => 'status'];
 
@@ -68,6 +68,7 @@ class EventController extends Controller
             ->when($owner, fn ($query) => $query->whereBelongsTo($owner, 'organizer'))
             ->when($all, fn ($query) => $query->with('organizer:id,name'))
             ->withSummary()
+            ->with('publicationSubmission')
             ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where('title', 'like', "%{$search}%"))
             ->when($filters['organizer'] ?? null, fn ($query, string $organizer) => $query->where('organizer_id', $organizer))
             ->when($filters['category'] ?? null, fn ($query, string $category) => $query->where('category', $category))
@@ -140,7 +141,7 @@ class EventController extends Controller
     /**
      * Show the Ringkasan tab of Kelola kegiatan.
      */
-    public function show(Event $event): View
+    public function show(Request $request, Event $event): View
     {
         Gate::authorize('view', $event);
 
@@ -148,7 +149,7 @@ class EventController extends Controller
 
         return view('manage.events.show', [
             'event' => $event,
-            'notice' => $event->managementNotice($event->registered_count + $event->waitlisted_count > 0),
+            'notice' => $event->managementNotice($event->registered_count + $event->waitlisted_count > 0, $request->user()->role === 'admin'),
         ]);
     }
 

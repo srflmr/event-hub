@@ -1,6 +1,10 @@
 {{-- RegistrationService::actionFor() decides the state. --}}
 <div class="eh-event-action">
     @switch($action['state'])
+        @case('not_approved')
+            <x-status-box tone="info" :heading="$event->approval_status === 'pending' ? 'Menunggu persetujuan admin' : 'Belum disetujui'">Peserta belum bisa melihat kegiatan ini.</x-status-box>
+            @break
+
         @case('cancelled')
             <div class="alert alert-warning d-flex gap-2" role="status">
                 <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>

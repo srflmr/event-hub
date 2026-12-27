@@ -37,9 +37,8 @@ class EventRequest extends FormRequest
         /** @var Event|null $event */
         $event = $this->route('event');
 
-        // Past times stay valid when an organizer edits an event that has already started, as long as the time itself is not changed.
-        $startsChanged = $event === null || $this->input('starts_at') !== $event->starts_at->format('Y-m-d\TH:i');
-        $closesChanged = $event === null || $this->input('registration_closes_at') !== $event->registration_closes_at->format('Y-m-d\TH:i');
+        // The registration deadline of a published event may be over, so it stays valid as long as it is not changed.
+        $closesChanged = $event?->approved_at === null || $this->input('registration_closes_at') !== $event->registration_closes_at->format('Y-m-d\TH:i');
         $minQuota = max(1, $event?->registrations()->where('status', 'registered')->count() ?? 0);
 
         return [
@@ -49,7 +48,7 @@ class EventRequest extends FormRequest
             'poster' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_poster' => ['nullable', 'boolean'],
             'requirements' => ['nullable', 'string', 'max:2000'],
-            'starts_at' => array_values(array_filter(['required', 'date', $startsChanged ? 'after:now' : null])),
+            'starts_at' => ['required', 'date', 'after:now'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
             'registration_closes_at' => array_values(array_filter(['required', 'date', 'before_or_equal:starts_at', $closesChanged ? 'after:now' : null])),
             'format' => ['required', Rule::in(['offline', 'online', 'hybrid'])],

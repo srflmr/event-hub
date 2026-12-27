@@ -108,7 +108,7 @@
                         <x-form.label for="status">Status</x-form.label>
                         <select id="status" name="status" @class(['form-select', 'is-invalid' => $errors->has('status')])>
                             <option value="">Semua status</option>
-                            @foreach (['upcoming' => 'Akan datang', 'ongoing' => 'Berlangsung', 'finished' => 'Selesai', 'cancelled' => 'Dibatalkan'] as $value => $label)
+                            @foreach (['pending' => 'Menunggu persetujuan', 'rejected' => 'Ditolak', 'upcoming' => 'Akan datang', 'ongoing' => 'Berlangsung', 'finished' => 'Selesai', 'cancelled' => 'Dibatalkan'] as $value => $label)
                                 <option value="{{ $value }}" @selected(($filters['status'] ?? '') === $value)>{{ $label }}</option>
                             @endforeach
                         </select>
@@ -184,7 +184,7 @@
                                 <time datetime="{{ $event->starts_at->toAtomString() }}"><span class="eh-date">{{ \App\Support\IndonesianDate::short($event->starts_at) }}</span> <span class="eh-time">{{ \App\Support\IndonesianDate::time($event->starts_at) }}</span></time>
                             </td>
                             <td data-label="Status" class="eh-col-fit">
-                                <x-status-label :tone="$event->status_tone">{{ $event->status_label }}</x-status-label>
+                                <x-status-label :tone="$event->listStatus()['tone']">{{ $event->listStatus()['text'] }}</x-status-label>
                             </td>
                             <td data-label="Pendaftar" class="eh-num eh-col-fit">{{ $event->registered_count }} / {{ $event->quota }}</td>
                             <td data-label="Antrean" class="eh-num eh-col-fit">{{ $event->waitlisted_count }}</td>

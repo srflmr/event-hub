@@ -7,8 +7,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body">
-                    {{ $event->title }} akan ditandai dibatalkan dan pendaftarannya ditutup. Pendaftar dan antrean akan
-                    diberi tahu lewat email. Pembatalan tidak bisa ditarik.
+                    Pendaftaran {{ $event->title }} ditutup. Pendaftar dan antrean diberi tahu. Pembatalan tidak bisa ditarik.
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Kembali</button>
@@ -31,7 +30,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body">
-                    {{ $event->title }} dan posternya akan dihapus permanen.
+                    {{ $event->title }} dan posternya dihapus permanen.
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Kembali</button>

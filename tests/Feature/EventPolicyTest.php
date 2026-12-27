@@ -62,7 +62,7 @@ it('checks each event ability by actor and status', function (string $ability, s
     // Which statuses allow each ability for the owner and an admin.
     $rules = [
         'view' => ['upcoming', 'ongoing', 'finished', 'cancelled'],
-        'update' => ['upcoming', 'ongoing', 'finished'],
+        'update' => ['upcoming'],
         'cancel' => ['upcoming', 'ongoing'],
         'delete' => ['upcoming', 'ongoing', 'cancelled'],
         'manageAttendance' => ['upcoming', 'ongoing', 'finished', 'cancelled'],
