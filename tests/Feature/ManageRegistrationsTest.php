@@ -111,7 +111,7 @@ it('searches by name, email and NIM', function (string $search) {
 ]);
 
 it('does not find registrants of another event or waitlisted ones', function () {
-    registrant($this->event, 'Budi Santoso');
+    registrant($this->event, 'Budi Santoso', ['email' => 'budi@example.com']);
     registrant($this->event, 'Agus Antre', [], ['status' => 'waitlisted']);
     registrant(Event::factory()->for($this->organizer, 'organizer')->create(), 'Agus Wijaya');
 
