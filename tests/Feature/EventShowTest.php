@@ -267,13 +267,24 @@ it('shows the ticket and one cancel modal to a registered participant', function
         ->assertSee('Anda terdaftar')
         ->assertSee('<span class="eh-stamp">Terdaftar</span>', false)
         ->assertSee('Kegiatan ini tercatat di <a href="'.route('my-events.index').'">Kegiatan saya</a>.', false)
-        ->assertSee('Bisa dibatalkan sampai kegiatan dimulai (Rabu, 16 Desember 2026 13.00 WIB).')
+        ->assertSee('Batas pembatalan <time datetime="2026-12-16T12:00:00+07:00">Rabu, 16 Desember 2026 12.00 WIB</time>', false)
         ->assertSee('Kursi Anda di Seminar Karier: Menjadi Data Analyst akan dilepas.');
 
     expect(substr_count($response->getContent(), 'data-bs-target="#cancel-registration-modal"'))->toBe(2)
         ->and(substr_count($response->getContent(), 'id="cancel-registration-modal"'))->toBe(1)
         ->and(substr_count($response->getContent(), 'action="'.route('events.registration.destroy', $event).'"'))->toBe(1)
         ->and(substr_count($response->getContent(), '<input type="hidden" name="_method" value="DELETE">'))->toBe(1);
+});
+
+it('hides the cancel button in the last hour before the start', function () {
+    $registration = Registration::factory()->for(publicEvent())->create();
+    $this->travelTo('2026-12-16 12:01:00');
+
+    $this->actingAs($registration->user)
+        ->get(route('events.show', $registration->event))
+        ->assertSee('Anda terdaftar')
+        ->assertSee('Batas pembatalan sudah lewat.')
+        ->assertDontSee('cancel-registration-modal');
 });
 
 it('shows the attendance code form while an event is ongoing without duplicate ids', function () {

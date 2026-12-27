@@ -154,7 +154,7 @@ describe('destroy', function () {
         Notification::assertNothingSent();
     })->with([
         'cancelled' => [['cancelled_at' => '2026-12-05 10:00:00'], 'Kegiatan ini dibatalkan oleh penyelenggara.'],
-        'started' => [['starts_at' => '2026-12-06 09:00:00', 'ends_at' => '2026-12-06 12:00:00'], 'Kegiatan sudah dimulai, jadi pendaftaran tidak bisa dibatalkan.'],
+        'within an hour of the start' => [['starts_at' => '2026-12-06 10:30:00', 'ends_at' => '2026-12-06 12:00:00'], 'Batas pembatalan sudah lewat.'],
     ]);
 
     it('never touches the registration of another user', function (string $actor) {

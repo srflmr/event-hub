@@ -106,12 +106,12 @@ class RegistrationService
             throw $this->eventCancelled();
         }
 
-        if ($event->hasStarted()) {
-            throw new RegistrationRefused('started', 'Kegiatan sudah dimulai, jadi pendaftaran tidak bisa dibatalkan.');
+        if (! $event->registrationCancellable()) {
+            throw new RegistrationRefused('too_late', 'Batas pembatalan sudah lewat.');
         }
 
-        // An ongoing event can be moved to a later date after attendance was recorded,
-        // and that attendance must not count for someone who is no longer registered.
+        // Older events were moved to a later date after attendance was recorded, and
+        // that attendance must not count for someone who is no longer registered.
         DB::transaction(function () use ($registration): void {
             $registration->findAttendance()?->delete();
             $registration->delete();

@@ -304,7 +304,15 @@ describe('cancel', function () {
         $this->assertDatabaseCount('registrations', 1);
     });
 
-    it('refuses when the event was cancelled or has started', function (array $attributes, string $reason, string $message) {
+    it('cancels until exactly one hour before the start', function () {
+        $registration = Registration::factory()->for(serviceEvent(['starts_at' => '2026-12-06 11:00:00', 'ends_at' => '2026-12-06 12:00:00']))->create();
+
+        $this->service->cancel($registration->user, $registration->event);
+
+        $this->assertModelMissing($registration);
+    });
+
+    it('refuses when the event was cancelled or starts within an hour', function (array $attributes, string $reason, string $message) {
         $registration = Registration::factory()->for(serviceEvent($attributes))->create();
 
         $refusal = refusalOf(fn () => $this->service->cancel($registration->user, $registration->event));
@@ -314,8 +322,8 @@ describe('cancel', function () {
         $this->assertModelExists($registration);
     })->with([
         'cancelled' => [['cancelled_at' => '2026-12-05 10:00:00'], 'cancelled', 'Kegiatan ini dibatalkan oleh penyelenggara.'],
-        'starting now' => [['starts_at' => '2026-12-06 10:00:00', 'ends_at' => '2026-12-06 12:00:00'], 'started', 'Kegiatan sudah dimulai, jadi pendaftaran tidak bisa dibatalkan.'],
-        'finished' => [['starts_at' => '2026-12-05 10:00:00', 'ends_at' => '2026-12-05 12:00:00'], 'started', 'Kegiatan sudah dimulai, jadi pendaftaran tidak bisa dibatalkan.'],
+        '59 minutes before the start' => [['starts_at' => '2026-12-06 10:59:00', 'ends_at' => '2026-12-06 12:00:00'], 'too_late', 'Batas pembatalan sudah lewat.'],
+        'finished' => [['starts_at' => '2026-12-05 10:00:00', 'ends_at' => '2026-12-05 12:00:00'], 'too_late', 'Batas pembatalan sudah lewat.'],
     ]);
 });
 

@@ -461,6 +461,24 @@ class Event extends Model
     }
 
     /**
+     * Get the last moment a participant may cancel a registration: one hour before the start.
+     */
+    protected function registrationCancelUntil(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): Carbon => $this->starts_at->copy()->subHour(),
+        );
+    }
+
+    /**
+     * Whether a participant may still cancel a registration.
+     */
+    public function registrationCancellable(): bool
+    {
+        return $this->cancelled_at === null && Carbon::now()->lte($this->registration_cancel_until);
+    }
+
+    /**
      * Whether the review period has not started yet.
      */
     public function reviewPeriodNotStarted(): bool

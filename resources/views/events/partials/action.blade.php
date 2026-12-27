@@ -19,8 +19,12 @@
                 <div class="eh-ticket-text">Kegiatan ini tercatat di <a href="{{ route('my-events.index') }}">Kegiatan saya</a>.</div>
                 <span class="eh-stamp">Terdaftar</span>
             </div>
-            <button type="button" class="btn btn-outline-danger mt-3" data-bs-toggle="modal" data-bs-target="#cancel-registration-modal">Batalkan pendaftaran</button>
-            <p class="text-body-secondary small mt-2 mb-0">Bisa dibatalkan sampai kegiatan dimulai ({{ \App\Support\IndonesianDate::longWithTime($event->starts_at) }}).</p>
+            @if ($event->registrationCancellable())
+                <button type="button" class="btn btn-outline-danger mt-3" data-bs-toggle="modal" data-bs-target="#cancel-registration-modal">Batalkan pendaftaran</button>
+                <p class="text-body-secondary small mt-2 mb-0">Batas pembatalan <time datetime="{{ $event->registration_cancel_until->toAtomString() }}">{{ \App\Support\IndonesianDate::longWithTime($event->registration_cancel_until) }}</time></p>
+            @else
+                <p class="text-body-secondary small mt-2 mb-0">Batas pembatalan sudah lewat.</p>
+            @endif
             @break
 
         @case('attendance_open')

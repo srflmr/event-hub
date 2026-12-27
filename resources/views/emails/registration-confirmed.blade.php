@@ -4,7 +4,7 @@
 <x-mail::message>
 # @lang('Hello!')
 
-Pendaftaran Anda berhasil untuk kegiatan berikut.
+Anda terdaftar di kegiatan berikut.
 
 **{{ MarkdownText::escape($event->title) }}**
 
@@ -21,7 +21,9 @@ Tautan kegiatan ada di halaman detail kegiatan.
 Lihat kegiatan
 </x-mail::button>
 
-Pendaftaran bisa dibatalkan sampai kegiatan dimulai lewat halaman Kegiatan saya.
+@if ($event->registrationCancellable())
+Pendaftaran bisa dibatalkan di halaman detail kegiatan sampai {{ IndonesianDate::longWithTime($event->registration_cancel_until) }}.
+@endif
 
 @lang('Regards,')<br>
 {{ config('app.name') }}
