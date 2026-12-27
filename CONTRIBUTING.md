@@ -38,7 +38,7 @@ git commit -m "feat: add event registration form"
 git push -u origin feature/feature-name
 ```
 
-5. Open the repository on GitHub, click **Compare & pull request**, check that the direction is `main` ← `feature/feature-name`, then create the PR.
+5. Open the repository on GitHub, click **Compare & pull request**, check that the direction is `main` ← `feature/feature-name`, then create the PR. Write the title in the commit message format, for example `feat: add event registration`. A PR from a `hotfix/` branch uses `hotfix:` in its title, while its commits keep a type from section 4.
 6. Wait until all checks on the PR pass. Then review the changes in the **Files changed** tab. If they are correct, click **Merge pull request** with the **Create a merge commit** option.
 7. Do not delete the branch on GitHub. Branches are kept as a record of the work. Clean up only your local branch:
    ```bash
