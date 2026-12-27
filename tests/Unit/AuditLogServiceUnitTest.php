@@ -4,6 +4,7 @@ use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Faculty;
 use App\Models\Review;
+use App\Models\TeamMember;
 use App\Models\User;
 use App\Services\AuditLogService;
 
@@ -26,6 +27,7 @@ it('uses a fixed name for each kind of data', function (string $class, string $n
     'attendance' => [Attendance::class, 'attendance'],
     'event' => [Event::class, 'event'],
     'review' => [Review::class, 'review'],
+    'team member' => [TeamMember::class, 'team_member'],
     'user' => [User::class, 'user'],
 ]);
 

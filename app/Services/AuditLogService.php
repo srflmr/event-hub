@@ -6,6 +6,7 @@ use App\Models\Attendance;
 use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\Review;
+use App\Models\TeamMember;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
@@ -24,6 +25,7 @@ class AuditLogService
         Attendance::class => 'attendance',
         Event::class => 'event',
         Review::class => 'review',
+        TeamMember::class => 'team_member',
         User::class => 'user',
     ];
 

@@ -14,6 +14,7 @@ use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\TeamController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -67,6 +68,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('throttle:reviews')
         ->name('events.review.store');
 });
+
+Route::middleware(['auth', 'verified'])
+    ->prefix('team')
+    ->name('team.')
+    ->controller(TeamController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('throttle:team')->name('store');
+        Route::delete('/{teamMember}', 'destroy')->middleware('throttle:team')->name('destroy');
+    });
 
 Route::middleware(['auth', 'verified'])
     ->prefix('admin/accounts')

@@ -60,6 +60,13 @@
                                     href="{{ route('manage.events.index') }}">{{ auth()->user()->eventListTitle() }}</a>
                             </li>
                         @endcan
+                        @can('viewAny', \App\Models\TeamMember::class)
+                            <li>
+                                <a @class(['dropdown-item', 'active' => request()->routeIs('team.*')])
+                                    @if (request()->routeIs('team.*')) aria-current="page" @endif
+                                    href="{{ route('team.index') }}">Anggota tim</a>
+                            </li>
+                        @endcan
                         @can('viewAny', \App\Models\User::class)
                             <li>
                                 <a @class(['dropdown-item', 'active' => request()->routeIs('admin.accounts.*')])

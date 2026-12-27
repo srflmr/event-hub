@@ -372,6 +372,24 @@ h4, .h4, h5, .h5, h6, .h6 {
     max-width: 26.25rem;
 }
 
+/* The invite form on Anggota tim: the button sits next to the email field from 768px */
+.eh-invite-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: .75rem;
+}
+
+.eh-invite-email {
+    flex: 1 1 100%;
+}
+
+@media (min-width: 768px) {
+    .eh-invite-email {
+        flex: 0 1 30rem;
+    }
+}
+
 /* Buttons: 16px semibold with 8px by 16px padding, and 50%
    opacity when disabled. This rule stays above .eh-navbar-btn and .btn-sm
    so their own padding and font size still win. */
