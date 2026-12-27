@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -97,6 +98,22 @@ class Event extends Model
     public function targetStudyProgram(): BelongsTo
     {
         return $this->belongsTo(StudyProgram::class, 'target_study_program_id');
+    }
+
+    /**
+     * Get the accounts that hear about activity in the event: the organizer and its active team members.
+     *
+     * @return Collection<int, User>
+     */
+    public function organizerAccounts(): Collection
+    {
+        return User::query()
+            ->whereKey($this->organizer_id)
+            ->orWhereIn('id', TeamMember::query()
+                ->select('member_id')
+                ->where('organizer_id', $this->organizer_id)
+                ->whereNotNull('accepted_at'))
+            ->get();
     }
 
     /**

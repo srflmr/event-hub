@@ -5,79 +5,82 @@ namespace App\Policies;
 use App\Models\Event;
 use App\Models\User;
 
+/**
+ * The managers of an event are admins, its organizer account and the active team members of that organizer.
+ */
 class EventPolicy
 {
     /**
-     * Organizers see Kegiatan yang dikelola with their own events; admins see Semua kegiatan.
+     * Organizers and active team members see Kegiatan yang dikelola; admins see Semua kegiatan.
      */
     public function viewAny(User $user): bool
     {
-        return in_array($user->role, ['organizer', 'admin'], true);
+        return $this->create($user);
     }
 
     /**
-     * Admins and the event organizer open Kelola kegiatan.
+     * The managers of an event open Kelola kegiatan.
      */
     public function view(User $user, Event $event): bool
     {
-        return $user->role === 'admin' || $event->organizer_id === $user->id;
+        return $user->managesEvent($event);
     }
 
     /**
-     * Organizers and admins create events.
+     * Organizers, admins and active team members create events.
      */
     public function create(User $user): bool
     {
-        return in_array($user->role, ['organizer', 'admin'], true);
+        return in_array($user->role, ['organizer', 'admin'], true) || $user->activeTeams->isNotEmpty();
     }
 
     /**
-     * Admins and the event organizer edit an event that is not cancelled.
+     * The managers of an event edit an event that is not cancelled.
      */
     public function update(User $user, Event $event): bool
     {
-        return ($user->role === 'admin' || $event->organizer_id === $user->id)
+        return $user->managesEvent($event)
             && $event->cancelled_at === null;
     }
 
     /**
-     * Admins and the event organizer cancel an event that is neither cancelled nor finished.
+     * The managers of an event cancel an event that is neither cancelled nor finished.
      */
     public function cancel(User $user, Event $event): bool
     {
-        return ($user->role === 'admin' || $event->organizer_id === $user->id)
+        return $user->managesEvent($event)
             && $event->cancelled_at === null
             && $event->status !== 'finished';
     }
 
     /**
-     * Admins and the event organizer delete an unfinished event that nobody has registered for or waitlisted.
+     * The managers of an event delete an unfinished event that nobody has registered for or waitlisted.
      */
     public function delete(User $user, Event $event): bool
     {
-        return ($user->role === 'admin' || $event->organizer_id === $user->id)
+        return $user->managesEvent($event)
             && $event->status !== 'finished'
             && ! $event->registrations()->exists();
     }
 
     /**
-     * Admins and the event organizer open and manage attendance for an event.
+     * The managers of an event open and manage attendance for an event.
      */
     public function manageAttendance(User $user, Event $event): bool
     {
-        return $user->role === 'admin' || $event->organizer_id === $user->id;
+        return $user->managesEvent($event);
     }
 
     /**
-     * Admins and the event organizer read the reviews of an event, in any status.
+     * The managers of an event read the reviews of an event, in any status.
      */
     public function viewReviews(User $user, Event $event): bool
     {
-        return $user->role === 'admin' || $event->organizer_id === $user->id;
+        return $user->managesEvent($event);
     }
 
     /**
-     * Admins and the event organizer create or replace the attendance code while the event is neither cancelled nor finished.
+     * The managers of an event create or replace the attendance code while the event is neither cancelled nor finished.
      */
     public function regenerateAttendanceCode(User $user, Event $event): bool
     {
@@ -87,7 +90,7 @@ class EventPolicy
     }
 
     /**
-     * Admins and the event organizer cancel a recorded attendance from the start of the event until 24 hours after it ends.
+     * The managers of an event cancel a recorded attendance from the start of the event until 24 hours after it ends.
      */
     public function cancelAttendance(User $user, Event $event): bool
     {

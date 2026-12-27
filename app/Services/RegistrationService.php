@@ -11,6 +11,7 @@ use App\Notifications\RegistrationReceived;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * The business rules for event registration, shared by the web and API controllers.
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 class RegistrationService
 {
     /**
-     * Register the user for the event, then tell the participant and the organizer.
+     * Register the user for the event, then tell the participant, the organizer and its team.
      *
      * @throws RegistrationRefused
      */
@@ -80,8 +81,7 @@ class RegistrationService
 
         // Sent after the commit, so a rolled back registration notifies nobody.
         $user->notify(new RegistrationConfirmed($registration->event));
-        User::findOrFail($registration->event->organizer_id)
-            ->notify(new RegistrationReceived($registration->event, $user));
+        Notification::send($registration->event->organizerAccounts(), new RegistrationReceived($registration->event, $user));
 
         return $registration;
     }

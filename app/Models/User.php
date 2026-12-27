@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -174,6 +175,28 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Whether this user manages the event: an admin, its organizer account or an active team member of that organizer.
+     */
+    public function managesEvent(Event $event): bool
+    {
+        return $this->role === 'admin'
+            || $event->organizer_id === $this->id
+            || $this->activeTeams->contains('id', $event->organizer_id);
+    }
+
+    /**
+     * Get the event list parameters that lead back to the list an event is on.
+     *
+     * Team members can manage events of several organizers, so their list needs to know which one.
+     *
+     * @return array<string, int>
+     */
+    public function eventListParameters(Event $event): array
+    {
+        return $this->role === 'participant' ? ['organizer' => $event->organizer_id] : [];
+    }
+
+    /**
      * Get the title of the event list page and its menu link.
      */
     public function eventListTitle(): string
@@ -264,6 +287,19 @@ class User extends Authenticatable implements MustVerifyEmail
     public function teamMembers(): HasMany
     {
         return $this->hasMany(TeamMember::class, 'organizer_id');
+    }
+
+    /**
+     * Get the organizers whose invitation the participant accepted.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function activeTeams(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'team_members', 'member_id', 'organizer_id')
+            ->wherePivotNotNull('accepted_at')
+            ->withPivot('accepted_at')
+            ->orderBy('name');
     }
 
     /**

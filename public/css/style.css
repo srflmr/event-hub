@@ -367,6 +367,11 @@ h4, .h4, h5, .h5, h6, .h6 {
     gap: .5rem;
 }
 
+/* The organizer select on Kegiatan yang dikelola, for members of several teams */
+.eh-organizer-picker {
+    max-width: 26.25rem;
+}
+
 /* Buttons: 16px semibold with 8px by 16px padding, and 50%
    opacity when disabled. This rule stays above .eh-navbar-btn and .btn-sm
    so their own padding and font size still win. */

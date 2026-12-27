@@ -1,6 +1,11 @@
 @extends('layout.default')
 
-@php($isEdit = $event->exists)
+@php
+    $isEdit = $event->exists;
+    // A team member creates events for one organizer, so the form and its links keep it
+    $forTeam = ! $isEdit && ! $owner->is(auth()->user());
+    $listParameters = $isEdit ? auth()->user()->eventListParameters($event) : ($forTeam ? ['organizer' => $owner->id] : []);
+@endphp
 
 @section('title', ($isEdit ? 'Ubah kegiatan' : 'Buat kegiatan').' - Event Hub')
 
@@ -8,7 +13,7 @@
     @can('viewAny', \App\Models\Event::class)
         <nav aria-label="Jejak halaman" class="mb-3">
             <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><a href="{{ route('manage.events.index') }}">{{ auth()->user()->eventListTitle() }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ route('manage.events.index', $listParameters) }}">{{ auth()->user()->eventListTitle() }}</a></li>
                 @if ($isEdit)
                     <li class="breadcrumb-item"><a href="{{ route('manage.events.show', $event) }}">{{ $event->title }}</a></li>
                 @endif
@@ -17,13 +22,15 @@
         </nav>
     @endcan
 
-    <x-page-header :title="$isEdit ? 'Ubah kegiatan' : 'Buat kegiatan'" subtitle="Kolom bertanda * wajib diisi." />
+    <x-page-header :title="$isEdit ? 'Ubah kegiatan' : 'Buat kegiatan'" :subtitle="($forTeam ? 'Akun penyelenggara: '.$owner->name.'. ' : '').'Kolom bertanda * wajib diisi.'" />
 
     <form method="POST" action="{{ $isEdit ? route('manage.events.update', $event) : route('manage.events.store') }}"
         enctype="multipart/form-data">
         @csrf
         @if ($isEdit)
             @method('PUT')
+        @elseif ($forTeam)
+            <input type="hidden" name="organizer" value="{{ $owner->id }}">
         @endif
 
         @if ($errors->any())
@@ -254,7 +261,7 @@
                             <div class="d-grid gap-2">
                                 <button type="submit" class="btn btn-primary">Simpan kegiatan</button>
                                 <a class="btn btn-outline-primary"
-                                    href="{{ $isEdit ? route('manage.events.show', $event) : (auth()->user()->can('viewAny', \App\Models\Event::class) ? route('manage.events.index') : route('home')) }}">Kembali</a>
+                                    href="{{ $isEdit ? route('manage.events.show', $event) : (auth()->user()->can('viewAny', \App\Models\Event::class) ? route('manage.events.index', $listParameters) : route('home')) }}">Kembali</a>
                             </div>
                         </div>
                     </div>
