@@ -172,8 +172,8 @@
                 <tbody>
                     @foreach ($events as $event)
                         @php
-                            $started = $event->hasStarted();
-                            $rating = $started ? \App\Models\Event::formatRating($event->reviews_avg_rating) : null;
+                            $attendanceOpened = $event->attendanceOpened();
+                            $rating = $event->hasStarted() ? \App\Models\Event::formatRating($event->reviews_avg_rating) : null;
                         @endphp
                         <tr>
                             <td class="eh-table-title"><a href="{{ route('manage.events.show', $event) }}">{{ $event->title }}</a></td>
@@ -190,10 +190,10 @@
                             <td data-label="Antrean" class="eh-num eh-col-fit">{{ $event->waitlisted_count }}</td>
                             @if ($all)
                                 {{-- Admins see one attendance total: registered plus walk-in --}}
-                                <td data-label="Hadir" class="eh-num eh-col-fit">{{ $started ? $event->attended_count + $event->walk_in_count : '–' }}</td>
+                                <td data-label="Hadir" class="eh-num eh-col-fit">{{ $attendanceOpened ? $event->attended_count + $event->walk_in_count : '–' }}</td>
                             @else
-                                <td data-label="Hadir" class="eh-num eh-col-fit">{{ $started ? $event->attended_count : '–' }}</td>
-                                <td data-label="Tanpa pendaftaran" class="eh-num eh-col-fit">{{ $started ? $event->walk_in_count : '–' }}</td>
+                                <td data-label="Hadir" class="eh-num eh-col-fit">{{ $attendanceOpened ? $event->attended_count : '–' }}</td>
+                                <td data-label="Tanpa pendaftaran" class="eh-num eh-col-fit">{{ $attendanceOpened ? $event->walk_in_count : '–' }}</td>
                             @endif
                             <td data-label="Rating" class="eh-num eh-col-fit">{{ $rating ?? '–' }}</td>
                             <td class="eh-col-fit">

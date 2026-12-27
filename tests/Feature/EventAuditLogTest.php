@@ -119,7 +119,7 @@ it('records a cancelled attendance', function () {
     $attendance = Attendance::factory()->create(['event_id' => $event->id, 'user_id' => $registration->user_id]);
 
     $this->actingAs($this->organizer)
-        ->delete(route('manage.events.attendance.destroy', [$event, $registration]))
+        ->delete(route('manage.events.attendance.destroy', [$event, $attendance]))
         ->assertSessionHas('success');
 
     expect(onlyAuditLog($this->organizer, 'attendance.deleted', 'attendance', $attendance->id)->details)->toEqual([

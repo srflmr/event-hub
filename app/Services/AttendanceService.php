@@ -5,15 +5,20 @@ namespace App\Services;
 use App\Exceptions\AttendanceRefused;
 use App\Models\Attendance;
 use App\Models\Event;
+use App\Models\Registration;
 use App\Models\User;
+use App\Notifications\ReviewDeleted;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 /**
- * The rules for recording attendance with the attendance code.
+ * The rules for recording and cancelling attendance.
  */
 class AttendanceService
 {
+    public function __construct(private readonly AuditLogService $audit) {}
+
     /**
      * Record attendance for a registered participant using the attendance code.
      *
@@ -60,6 +65,156 @@ class AttendanceService
 
             return $attendance;
         });
+    }
+
+    /**
+     * Record a registered participant as present, for a manager of the event.
+     *
+     * @throws AttendanceRefused
+     */
+    public function recordRegistered(User $actor, Event $event, Registration $registration): Attendance
+    {
+        return DB::transaction(function () use ($actor, $event, $registration): Attendance {
+            $event = $this->lockForManaging($actor, $event);
+            // The participant may enter the code at the same moment, which locks the registration too.
+            $registration = $event->registrations()->with('user')->lockForUpdate()->findOrFail($registration->id);
+
+            if ($registration->status !== 'registered') {
+                throw new AttendanceRefused('not_registered', $registration->user->name.' belum terdaftar di kegiatan ini.');
+            }
+
+            if ($registration->findAttendance() !== null) {
+                throw $this->alreadyPresent($registration->user);
+            }
+
+            return $this->record($actor, new Attendance(['event_id' => $event->id, 'user_id' => $registration->user_id]));
+        });
+    }
+
+    /**
+     * Record someone who came without registering, for a manager of the event.
+     *
+     * With an email the person is linked to the participant account that has exactly this email. Without one, the
+     * name and participant type are stored.
+     *
+     * @param  array{email: ?string, name: ?string, participant_type: ?string, institution: ?string}  $data
+     *
+     * @throws AttendanceRefused
+     */
+    public function addWalkIn(User $actor, Event $event, array $data): Attendance
+    {
+        return DB::transaction(function () use ($actor, $event, $data): Attendance {
+            $event = $this->lockForManaging($actor, $event);
+
+            if ($data['email'] === null) {
+                return $this->record($actor, new Attendance([
+                    'event_id' => $event->id,
+                    'name' => $data['name'],
+                    'participant_type' => $data['participant_type'],
+                    'institution' => $data['institution'],
+                ]));
+            }
+
+            $user = User::query()
+                ->where('email', $data['email'])
+                ->where('role', 'participant')
+                ->whereNotNull('email_verified_at')
+                ->whereNull('deactivated_at')
+                ->first();
+
+            if ($user === null) {
+                throw new AttendanceRefused('no_account', 'Akun peserta dengan email ini tidak ditemukan. Kosongkan email jika orang ini tidak punya akun.');
+            }
+
+            if ($event->attendances()->whereBelongsTo($user)->exists()) {
+                throw $this->alreadyPresent($user);
+            }
+
+            $registration = $event->registrations()->whereBelongsTo($user)->first();
+
+            if ($registration?->status === 'registered') {
+                throw new AttendanceRefused('registered', $user->name.' sudah terdaftar. Catat kehadirannya di Peserta terdaftar.');
+            }
+
+            // Someone who is already present needs no seat, so the waitlist moves on without a message.
+            $registration?->delete();
+
+            return $this->record($actor, (new Attendance(['event_id' => $event->id, 'user_id' => $user->id]))->setRelation('user', $user));
+        });
+    }
+
+    /**
+     * Cancel a recorded attendance, or remove someone who came without registering.
+     *
+     * Only an admin can do this once the attendee wrote a review. The review goes with it and the attendee is told.
+     *
+     * @throws AttendanceRefused
+     */
+    public function cancel(User $actor, Event $event, Attendance $attendance): void
+    {
+        DB::transaction(function () use ($actor, $event, $attendance): void {
+            $event = $this->lockForManaging($actor, $event);
+            // A review being saved holds a lock on its attendance, so it is seen here or refused there.
+            $attendance = $event->attendances()->lockForUpdate()->findOrFail($attendance->id);
+            $review = $attendance->review()->first();
+
+            if ($review !== null && $actor->role !== 'admin') {
+                throw new AttendanceRefused('reviewed', 'Peserta ini sudah mengulas. Hubungi admin untuk membatalkan kehadirannya.');
+            }
+
+            if ($review !== null) {
+                $review->delete();
+                $this->audit->record($actor, 'review.deleted', $review, ['event_id' => $event->id]);
+                $user = $attendance->user;
+                DB::afterCommit(fn () => rescue(fn () => $user->notify(new ReviewDeleted($event))));
+            }
+
+            $attendance->delete();
+            $this->audit->record($actor, 'attendance.deleted', $attendance, $this->auditDetails($attendance));
+        });
+    }
+
+    /**
+     * Get a fresh event that nobody else can change, if the actor may change its attendance.
+     */
+    private function lockForManaging(User $actor, Event $event): Event
+    {
+        $event = Event::whereKey($event->id)->lockForUpdate()->firstOrFail();
+        Gate::forUser($actor)->authorize('changeAttendance', $event);
+
+        return $event;
+    }
+
+    /**
+     * Save an attendance recorded by a manager.
+     */
+    private function record(User $actor, Attendance $attendance): Attendance
+    {
+        $attendance->forceFill(['source' => 'manual', 'recorded_by' => $actor->id, 'attended_at' => now()])->save();
+        $this->audit->record($actor, 'attendance.created', $attendance, $this->auditDetails($attendance));
+
+        return $attendance;
+    }
+
+    /**
+     * Get what the audit log keeps about an attendance. The name is stored only for a person without an account.
+     *
+     * @return array<string, mixed>
+     */
+    private function auditDetails(Attendance $attendance): array
+    {
+        return [
+            'event_id' => $attendance->event_id,
+            'user_id' => $attendance->user_id,
+            ...($attendance->user_id === null ? ['name' => $attendance->name] : []),
+            'source' => $attendance->source,
+            'attended_at' => $attendance->attended_at->toDateTimeString(),
+        ];
+    }
+
+    private function alreadyPresent(User $user): AttendanceRefused
+    {
+        return new AttendanceRefused('already_attended', 'Kehadiran '.$user->name.' sudah tercatat.');
     }
 
     private function alreadyAttended(): AttendanceRefused

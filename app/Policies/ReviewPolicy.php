@@ -2,19 +2,19 @@
 
 namespace App\Policies;
 
-use App\Models\Registration;
+use App\Models\Attendance;
 use App\Models\Review;
 use App\Models\User;
 
 class ReviewPolicy
 {
     /**
-     * Participants review only through their own registration. Admins and
-     * organizers never register, so they own none and get no exception here.
+     * Participants review only through their own attendance. Admins and
+     * organizers never attend, so they own none and get no exception here.
      */
-    public function create(User $user, Registration $registration): bool
+    public function create(User $user, Attendance $attendance): bool
     {
-        return $user->role === 'participant' && $registration->user_id === $user->id;
+        return $user->role === 'participant' && $attendance->user_id === $user->id;
     }
 
     /**

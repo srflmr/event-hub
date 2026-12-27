@@ -72,6 +72,10 @@ features over new packages.
   class used by both the web and API controllers, `RegistrationService`. It also
   sets the waitlist of an approved event, which needs no submission. Give a free
   seat with `fillSeats()` while the event is locked.
+- **Attendance rules** live in `AttendanceService`. Managers record and cancel
+  attendance from one hour before the start until the review period ends
+  (`Event::attendanceEditable()`). An attendance belongs to an event and a
+  person, not to a registration. A review also belongs to an attendance.
 - **Event submissions:** organizers and team members submit new events, and
   changes, cancellations and deletions of published events, through
   `EventSubmissionService`. Admins apply them directly. `EventService` applies a
@@ -209,7 +213,9 @@ Reuse the existing Blade components and `eh-` classes before adding new ones.
 | Masa ulasan; Ulasan dibuka / Ulasan ditutup | `review_period_days`; opens at `ends_at` + 24 h, closes at `ends_at` + 24 h + `review_period_days` days |
 | Ikut antrean / Tinggalkan antrean | join / leave the waitlist |
 | Kehadiran susulan; Ajukan kehadiran susulan | late attendance (`late_attendance_submissions`) |
-| Hadir tanpa pendaftaran | walk-in attendance (`attendances` without a registration) |
+| Hadir tanpa pendaftaran; Tanpa pendaftaran | walk-in attendance (`attendances` without a registration) |
+| Catat kehadiran / Batalkan kehadiran | record / cancel attendance |
+| Cara tercatat: Kode hadir / Dicatat pengelola / Susulan disetujui | `attendances.source`: `code` / `manual` / `late_submission` |
 | Kirim kode; Buat kode baru | submit / regenerate attendance code |
 | Kegiatan saya | participant registrations page |
 | Kegiatan yang dikelola | event list of an organizer, also for its active team members |
@@ -226,7 +232,7 @@ Reuse the existing Blade components and `eh-` classes before adding new ones.
 | Kembali | leave a form without saving |
 
 Use these labels exactly. Do not use: tutup pendaftaran, absen terlambat,
-sasaran, tatap muka, hadir tanpa daftar, masuk antrean, keluar antrean, Role.
+sasaran, tatap muka, hadir tanpa daftar, tanda hadir, masuk antrean, keluar antrean, Role.
 
 ## Terms used in this project
 

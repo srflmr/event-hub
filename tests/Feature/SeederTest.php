@@ -179,6 +179,17 @@ it('seeds every attendance state in the Riwayat of Budi', function () {
         ->and($registrations['Workshop Public Speaking']->findAttendance())->toBeNull();
 });
 
+it('seeds people who came without registering, with and without an account', function () {
+    $agus = User::where('email', 'agus.wijaya@student.dummyuniversity.ac.id')->firstOrFail();
+    $hmif = User::where('email', 'hmif@dummyuniversity.ac.id')->firstOrFail();
+
+    $this->actingAs($agus)->get(route('my-events.index', ['tab' => 'riwayat']))->assertSeeInOrder(['Kompetisi Desain Poster', 'Hadir tanpa pendaftaran', 'Beri ulasan']);
+
+    $this->actingAs($hmif)
+        ->get(route('manage.events.attendance', Event::where('title', 'Workshop Docker untuk Pemula')->firstOrFail()))
+        ->assertSeeInOrder(['Hartono', 'Tanpa akun, Fakultas Teknik', 'Rina Wulandari']);
+});
+
 it('seeds a participant who has not verified the email', function () {
     $dewi = User::where('email', 'dewi.anggraini@example.com')->firstOrFail();
 

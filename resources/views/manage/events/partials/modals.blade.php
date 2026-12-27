@@ -31,6 +31,9 @@
                 </div>
                 <div class="modal-body">
                     {{ $event->title }} dan posternya dihapus permanen.
+                    @if ($event->attended_count + $event->walk_in_count > 0)
+                        Data kehadiran {{ $event->attended_count + $event->walk_in_count }} orang ikut dihapus.
+                    @endif
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Kembali</button>

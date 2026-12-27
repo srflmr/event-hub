@@ -379,6 +379,7 @@ describe('actionFor', function () {
             'registration' => null,
             'conflicts' => new Collection,
             'seatsLeft' => 20,
+            'walkIn' => false,
             'waitlistNumber' => null,
         ]);
     })->with([
@@ -464,11 +465,11 @@ describe('actionFor', function () {
         'over the quota' => [1, 0],
     ]);
 
-    it('uses one query each for the registration, the seats and the conflict', function () {
+    it('uses one query each for the registration, the attendance, the seats and the conflict', function () {
         $user = User::factory()->student()->create();
         $event = serviceEvent();
 
-        $this->expectsDatabaseQueryCount(3);
+        $this->expectsDatabaseQueryCount(4);
 
         $this->service->actionFor($user, $event);
     });

@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Event;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -13,7 +15,7 @@ use Illuminate\View\View;
 class MyEventController extends Controller
 {
     /**
-     * Show the participant's registrations (Kegiatan saya): current events in
+     * Show the participant's events (Kegiatan saya): current registrations in
      * the Terdaftar tab, waitlists in the Antrean tab, finished and cancelled
      * events in the Riwayat tab.
      */
@@ -29,47 +31,57 @@ class MyEventController extends Controller
         };
         $direction = $tab === 'riwayat' ? 'desc' : 'asc';
 
-        $registrations = $this->registrations($user, $tab)
-            ->withAttendedAt()
-            ->when($tab === 'antrean', fn (Builder $query) => $query->withWaitlistNumber())
+        $events = $this->events($user, $tab)
+            ->select(['events.*', 'registrations.status as registration_status', 'attendances.attended_at'])
+            ->when($tab === 'antrean', fn (Builder $query) => $query->addSelect(['waitlist_number' => Registration::waitlistNumberQuery()]))
             // Only the key of the review, to know whether one exists without reading its rating or comment.
             ->addSelect(['review_id' => Review::select('id')->whereColumn('reviews.attendance_id', 'attendances.id')])
-            ->with('event.organizer:id,name')
+            ->with('organizer:id,name')
             ->orderBy('events.starts_at', $direction)
-            ->orderBy('registrations.id', $direction)
+            ->orderBy('events.id', $direction)
             ->paginate(15)
             ->withQueryString();
 
         return view('registrations.index', [
             'tab' => $tab,
-            'registrations' => $registrations,
+            'events' => $events,
             'counts' => [
-                'terdaftar' => $this->registrations($user, 'terdaftar')->count(),
-                'antrean' => $this->registrations($user, 'antrean')->count(),
-                'riwayat' => $this->registrations($user, 'riwayat')->count(),
+                'terdaftar' => $this->events($user, 'terdaftar')->count(),
+                'antrean' => $this->events($user, 'antrean')->count(),
+                'riwayat' => $this->events($user, 'riwayat')->count(),
             ],
         ]);
     }
 
     /**
-     * Get the user's registrations of one tab, joined with their events.
+     * Get the events of one tab, joined with the user's registration and attendance.
      *
-     * @return Builder<Registration>
+     * The Riwayat tab also has events the user attended without registering.
+     *
+     * @return Builder<Event>
      */
-    private function registrations(User $user, string $tab): Builder
+    private function events(User $user, string $tab): Builder
     {
         $now = now();
 
-        return Registration::query()
-            ->join('events', 'events.id', '=', 'registrations.event_id')
-            ->where('registrations.user_id', $user->id)
-            ->where('registrations.status', $tab === 'antrean' ? 'waitlisted' : 'registered')
+        return Event::query()
+            ->leftJoin('registrations', fn (JoinClause $join) => $join
+                ->on('registrations.event_id', '=', 'events.id')
+                ->where('registrations.user_id', $user->id))
+            ->leftJoin('attendances', fn (JoinClause $join) => $join
+                ->on('attendances.event_id', '=', 'events.id')
+                ->where('attendances.user_id', $user->id))
             ->when(
                 $tab === 'riwayat',
-                fn (Builder $query) => $query->where(fn (Builder $query) => $query
-                    ->whereNotNull('events.cancelled_at')
-                    ->orWhere('events.ends_at', '<=', $now)),
                 fn (Builder $query) => $query
+                    ->where(fn (Builder $query) => $query
+                        ->where('registrations.status', 'registered')
+                        ->orWhereNotNull('attendances.id'))
+                    ->where(fn (Builder $query) => $query
+                        ->whereNotNull('events.cancelled_at')
+                        ->orWhere('events.ends_at', '<=', $now)),
+                fn (Builder $query) => $query
+                    ->where('registrations.status', $tab === 'antrean' ? 'waitlisted' : 'registered')
                     ->whereNull('events.cancelled_at')
                     // A waitlist ends when registration closes, shortly before it is emptied.
                     ->where($tab === 'antrean' ? 'events.registration_closes_at' : 'events.ends_at', '>', $now),

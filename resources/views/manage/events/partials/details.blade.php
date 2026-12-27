@@ -21,6 +21,13 @@
                                 </dd>
                             </div>
                         @endif
+                        {{-- Ringkasan has the quota in its numbers --}}
+                        @if ($showQuota ?? false)
+                            <div class="eh-info-row">
+                                <dt>Kuota</dt>
+                                <dd>{{ $event->quota }}</dd>
+                            </div>
+                        @endif
                         <div class="eh-info-row">
                             <dt>Terbuka untuk</dt>
                             <dd>{{ $event->audience_label }}</dd>

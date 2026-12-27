@@ -137,7 +137,7 @@
     @endif
 
     @if ($creation)
-        @include('manage.events.partials.details')
+        @include('manage.events.partials.details', ['showQuota' => true])
     @endif
 
     @foreach ($endings as $submission)

@@ -140,14 +140,11 @@ class EventPolicy
     }
 
     /**
-     * The managers of an event cancel a recorded attendance from the start of the event until 24 hours after it ends.
+     * The managers of an event record and cancel attendance from one hour before the start until the review period ends.
      */
-    public function cancelAttendance(User $user, Event $event): bool
+    public function changeAttendance(User $user, Event $event): bool
     {
-        return $this->manageAttendance($user, $event)
-            && $event->cancelled_at === null
-            && $event->hasStarted()
-            && now()->lessThanOrEqualTo($event->ends_at->copy()->addDay());
+        return $this->manageAttendance($user, $event) && $event->attendanceEditable();
     }
 
     /**

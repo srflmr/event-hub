@@ -2,10 +2,16 @@
 
 namespace App\Http\Controllers\Manage;
 
+use App\Exceptions\AttendanceRefused;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\WalkInRequest;
+use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Registration;
+use App\Services\AttendanceService;
 use App\Services\AuditLogService;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +20,13 @@ use Illuminate\View\View;
 
 class AttendanceController extends Controller
 {
-    public function __construct(private readonly AuditLogService $audit) {}
+    /** Registered participants found by one search. More would need a page of their own. */
+    private const int SEARCH_LIMIT = 10;
+
+    public function __construct(
+        private readonly AuditLogService $audit,
+        private readonly AttendanceService $attendance,
+    ) {}
 
     /**
      * Show the Kehadiran tab of Kelola kegiatan.
@@ -23,19 +35,66 @@ class AttendanceController extends Controller
     {
         Gate::authorize('manageAttendance', $event);
 
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+        ], [], ['search' => 'nama atau email']);
+
         $event = Event::withSummary()->with('organizer')->findOrFail($event->id);
         $notice = $event->managementNotice($event->registered_count + $event->waitlisted_count > 0, $request->user()->role === 'admin');
-        $attendees = $event->registrations()
-            ->withAttendedAt()
-            ->where('registrations.status', 'registered')
-            ->whereNotNull('attendances.attended_at')
-            ->with('user:id,name,role,participant_type')
-            ->orderBy('attendances.attended_at')
-            ->orderBy('attendances.id')
+        $attendees = $event->attendances()
+            ->select('attendances.*')
+            ->withIsRegistered()
+            // Only whether a review exists. Its rating and text stay out of this page.
+            ->withExists('review')
+            ->with(['user:id,name,email,role,participant_type', 'recorder:id,name'])
+            ->latest('attended_at')
+            ->latest('id')
             ->paginate(15)
             ->withQueryString();
 
-        return view('manage.attendance.index', compact('event', 'notice', 'attendees'));
+        return view('manage.attendance.index', [
+            'event' => $event,
+            'notice' => $notice,
+            'attendees' => $attendees,
+            'search' => $filters['search'] ?? null,
+            'results' => $this->searchRegistered($event, $filters['search'] ?? null),
+        ]);
+    }
+
+    /**
+     * Record a registered participant as present.
+     */
+    public function store(Request $request, Event $event, Registration $registration): RedirectResponse
+    {
+        Gate::authorize('changeAttendance', $event);
+
+        try {
+            $this->attendance->recordRegistered($request->user(), $event, $registration);
+        } catch (AttendanceRefused $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return $this->toRecordForm($event, ['search' => $request->query('search')])
+            ->with('recorded', 'Kehadiran '.$registration->user->name.' tercatat.');
+    }
+
+    /**
+     * Add someone who came without registering.
+     */
+    public function storeWalkIn(WalkInRequest $request, Event $event): RedirectResponse
+    {
+        $data = $request->walkIn();
+
+        try {
+            $attendance = $this->attendance->addWalkIn($request->user(), $event, $data);
+        } catch (AttendanceRefused $e) {
+            // Someone who registered is recorded from the search, so show them there.
+            $query = $e->reason === 'registered' ? ['search' => $data['email']] : [];
+
+            return $this->toRecordForm($event, $query)->withErrors(['email' => $e->getMessage()])->withInput();
+        }
+
+        return $this->toRecordForm($event)->with('recorded', $attendance->attendee_name.' ditambahkan ke daftar hadir.');
     }
 
     /**
@@ -63,30 +122,60 @@ class AttendanceController extends Controller
     }
 
     /**
-     * Cancel a recorded attendance so the participant can enter the code again.
+     * Cancel a recorded attendance, or remove someone who came without registering.
      */
-    public function destroy(Request $request, Event $event, Registration $registration): RedirectResponse
+    public function destroy(Request $request, Event $event, Attendance $attendance): RedirectResponse
     {
-        Gate::authorize('cancelAttendance', $event);
+        Gate::authorize('changeAttendance', $event);
 
-        $attendance = $registration->status === 'registered' ? $registration->findAttendance() : null;
+        $registered = $event->attendances()->registered()->whereKey($attendance->id)->exists();
 
-        if ($attendance === null) {
-            return back()->with('error', 'Peserta ini belum tercatat hadir.');
+        try {
+            $this->attendance->cancel($request->user(), $event, $attendance);
+        } catch (AttendanceRefused $e) {
+            return back()->with('error', $e->getMessage());
         }
-
-        DB::transaction(function () use ($request, $attendance): void {
-            $attendance->delete();
-            $this->audit->record($request->user(), 'attendance.deleted', $attendance, [
-                'event_id' => $attendance->event_id,
-                'user_id' => $attendance->user_id,
-                'source' => $attendance->source,
-                'attended_at' => $attendance->attended_at->toDateTimeString(),
-            ]);
-        });
 
         return redirect()
             ->route('manage.events.attendance', $event)
-            ->with('success', 'Tanda hadir dibatalkan.');
+            ->with('success', $registered
+                ? 'Kehadiran '.$attendance->attendee_name.' dibatalkan.'
+                : $attendance->attendee_name.' dihapus dari daftar hadir.');
+    }
+
+    /**
+     * Find registered participants by name or email, and whether each is already present.
+     *
+     * @return Collection<int, Registration>
+     */
+    private function searchRegistered(Event $event, ?string $search): Collection
+    {
+        if ($search === null) {
+            return new Collection;
+        }
+
+        return $event->registrations()
+            ->withAttendedAt()
+            ->where('registrations.status', 'registered')
+            ->whereHas('user', fn (Builder $query) => $query->where(fn (Builder $query) => $query
+                ->where('name', 'like', "%{$search}%")
+                ->orWhere('email', 'like', "%{$search}%")))
+            ->with('user:id,name,email')
+            ->join('users', 'users.id', '=', 'registrations.user_id')
+            ->orderBy('users.name')
+            ->orderBy('registrations.id')
+            // One more than shown, to know whether there are others.
+            ->limit(self::SEARCH_LIMIT + 1)
+            ->get();
+    }
+
+    /**
+     * Go back to the Catat kehadiran card, below the attendance code.
+     *
+     * @param  array<string, mixed>  $query
+     */
+    private function toRecordForm(Event $event, array $query = []): RedirectResponse
+    {
+        return redirect()->to(route('manage.events.attendance', [$event, ...$query]).'#record-attendance');
     }
 }

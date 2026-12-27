@@ -112,6 +112,7 @@ it('approves a new event and tells its organizer and the participants', function
         ->assertOk()
         ->assertSee('Setujui kegiatan')
         ->assertSee('Detail kegiatan')
+        ->assertSeeInOrder(['<dt>Kuota</dt>', '<dd>'.$event->quota.'</dd>'], false)
         ->assertDontSee('Lihat kegiatan');
 
     $this->actingAs($this->admin)

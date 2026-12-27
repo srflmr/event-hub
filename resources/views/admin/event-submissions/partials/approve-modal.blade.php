@@ -10,6 +10,9 @@
             </div>
             <div class="modal-body">
                 {{ $submission->type === 'cancel' ? 'Pendaftar dan antrean diberi tahu.' : 'Kegiatan dan posternya dihapus permanen.' }}
+                @if ($submission->type === 'delete' && $event->attendances_count > 0)
+                    Data kehadiran {{ $event->attendances_count }} orang ikut dihapus.
+                @endif
                 @if ($updates->isNotEmpty())
                     Pengajuan perubahan untuk kegiatan ini tidak diproses.
                 @endif

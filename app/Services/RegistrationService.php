@@ -317,21 +317,21 @@ class RegistrationService
      * guest, not_participant, unverified, not_eligible, full, waitlist, conflict, open.
      * The state waitlist can have conflicts too.
      *
-     * @return array{state: string, registration: ?Registration, conflicts: Collection<int, Event>, seatsLeft: int, waitlistNumber: ?int}
+     * @return array{state: string, registration: ?Registration, conflicts: Collection<int, Event>, seatsLeft: int, walkIn: bool, waitlistNumber: ?int}
      */
     public function actionFor(?User $user, Event $event): array
     {
         $registration = $user === null ? null : $event->registrations()->whereBelongsTo($user)->first();
         $seatsLeft = max(0, $event->quota - $event->registrations()->where('status', 'registered')->count());
-        $attendance = $registration?->status === 'registered' ? $registration->findAttendance() : null;
+        $attendance = $user === null ? null : $event->attendances()->whereBelongsTo($user)->first();
         $conflicts = new Collection;
 
         $state = match (true) {
             $event->approved_at === null => 'not_approved',
             $event->cancelled_at !== null => 'cancelled',
+            $attendance !== null && $event->status !== 'finished' => 'attended',
             $registration?->status === 'registered' && ! $event->hasStarted() => 'registered',
             $registration?->status === 'waitlisted' && $event->registrationOpen() => 'waitlisted',
-            $attendance !== null && $event->status === 'ongoing' => 'attended',
             $attendance?->review()->exists() => 'reviewed',
             $attendance !== null && $event->reviewPeriodNotStarted() => 'review_pending',
             $attendance !== null && ! $event->reviewPeriodEnded() => 'review_open',
@@ -354,6 +354,7 @@ class RegistrationService
             'registration' => $registration,
             'conflicts' => $conflicts,
             'seatsLeft' => $seatsLeft,
+            'walkIn' => $attendance !== null && $registration?->status !== 'registered',
             'waitlistNumber' => match ($state) {
                 'waitlisted' => $registration->waitlistNumber(),
                 'waitlist' => $event->registrations()->where('status', 'waitlisted')->count() + 1,
@@ -379,6 +380,11 @@ class RegistrationService
             throw $status === 'waitlisted'
                 ? new RegistrationRefused('already_waitlisted', 'Anda sudah berada di antrean kegiatan ini.')
                 : $this->alreadyRegistered();
+        }
+
+        // Someone a manager recorded without a registration is already present and needs no seat.
+        if ($event->attendances()->whereBelongsTo($user)->exists()) {
+            throw new RegistrationRefused('already_attended', 'Kehadiran Anda di kegiatan ini sudah tercatat.');
         }
 
         if (! $event->registrationOpen()) {

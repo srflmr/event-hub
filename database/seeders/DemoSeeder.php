@@ -414,6 +414,7 @@ class DemoSeeder extends Seeder
             'attendance_code' => Event::generateAttendanceCode(),
         ]);
         $this->register($posterContest, [$budi, $siti, $nadia], attended: [$budi, $nadia], reviewed: [$budi]);
+        $this->walkIn($posterContest, $rina, ['user_id' => $agus->id]);
 
         // In progress from one hour before seeding until three hours after it, so the attendance code can be tried by hand.
         $startsAt = now()->subHour()->startOfMinute();
@@ -431,6 +432,7 @@ class DemoSeeder extends Seeder
             'attendance_code' => Event::generateAttendanceCode(),
         ]);
         $this->register($dockerWorkshop, [$budi, $siti, $agus], attended: [$siti]);
+        $this->walkIn($dockerWorkshop, $rina, ['name' => 'Hartono', 'participant_type' => 'staff', 'institution' => 'Fakultas Teknik']);
     }
 
     /**
@@ -507,7 +509,7 @@ class DemoSeeder extends Seeder
      *
      * @param  array<string, mixed>  $details
      */
-    private function log(User $actor, string $action, Event|EventSubmission $subject, Carbon $at, array $details): void
+    private function log(User $actor, string $action, Event|EventSubmission|Attendance $subject, Carbon $at, array $details): void
     {
         AuditLog::factory()->create([
             'actor_id' => $actor->id,
@@ -568,6 +570,35 @@ class DemoSeeder extends Seeder
                 ]);
             }
         }
+    }
+
+    /**
+     * Add someone who came without registering, recorded by a manager of the event.
+     *
+     * @param  array<string, mixed>  $person  the user_id of an account, or the name and type of a person without one
+     */
+    private function walkIn(Event $event, User $recorder, array $person): void
+    {
+        $attendedAt = $this->between($event->starts_at, $event->ends_at->copy()->min(now()));
+
+        $attendance = Attendance::factory()->create([
+            'event_id' => $event->id,
+            'user_id' => null,
+            'source' => 'manual',
+            'recorded_by' => $recorder->id,
+            'attended_at' => $attendedAt,
+            'created_at' => $attendedAt,
+            'updated_at' => $attendedAt,
+            ...$person,
+        ]);
+
+        $this->log($recorder, 'attendance.created', $attendance, $attendedAt, array_filter([
+            'event_id' => $event->id,
+            'user_id' => $attendance->user_id,
+            'name' => $attendance->name,
+            'source' => 'manual',
+            'attended_at' => $attendedAt->toDateTimeString(),
+        ]));
     }
 
     /**
