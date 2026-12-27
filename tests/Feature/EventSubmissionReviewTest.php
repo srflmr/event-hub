@@ -10,6 +10,7 @@ use App\Notifications\EventPublished;
 use App\Notifications\EventSubmissionDecided;
 use App\Notifications\EventSubmissionsClosed;
 use App\Notifications\EventSubmitted;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
@@ -308,4 +309,41 @@ it('drops a link left over when two changes are approved together', function () 
     $this->actingAs($this->admin)->post(route('admin.event-submissions.approve', $this->event), approveForm($format, $link))->assertSessionHas('success');
 
     expect($this->event->fresh())->format->toBe('offline')->online_url->toBeNull();
+});
+
+it('closes the submissions of started events every minute and tells the organizer', function () {
+    $scheduled = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains($event->command, 'event-submissions:close-started'));
+    expect($scheduled?->expression)->toBe('* * * * *');
+
+    $change = waitingSubmission($this->event, 'update', ['quota' => ['old' => 40, 'new' => 60]]);
+    $new = Event::factory()->for($this->organizer, 'organizer')->unapproved()->create(['starts_at' => '2026-12-16 13:00:00', 'ends_at' => '2026-12-16 15:00:00']);
+    $later = Event::factory()->for($this->organizer, 'organizer')->create(['starts_at' => '2026-12-16 13:01:00', 'ends_at' => '2026-12-16 15:00:00']);
+    $waiting = waitingSubmission($later, 'cancel');
+
+    $this->travelTo('2026-12-16 13:00:00');
+    $this->artisan('event-submissions:close-started')->assertSuccessful();
+
+    expect($change->fresh()->status)->toBe('expired')
+        ->and($change->fresh()->explanation())->toBe('Kegiatan sudah dimulai.')
+        ->and($new->submissions()->sole()->explanation())->toBe('Waktu mulai kegiatan sudah lewat.')
+        ->and($waiting->fresh()->status)->toBe('pending');
+    Notification::assertSentToTimes($this->organizer, EventSubmissionsClosed::class, 2);
+
+    $this->artisan('event-submissions:close-started')->assertSuccessful();
+    Notification::assertSentToTimes($this->organizer, EventSubmissionsClosed::class, 2);
+});
+
+it('lets the organizer give an expired event a new time and submit it again', function () {
+    $event = Event::factory()->for($this->organizer, 'organizer')->unapproved('expired')->create(['starts_at' => now()->subHour(), 'ends_at' => now()->addHour(), 'registration_closes_at' => now()->subDay()]);
+
+    $this->actingAs($this->organizer)
+        ->put(route('manage.events.update', $event), [
+            ...$event->only(['title', 'category', 'description', 'requirements', 'format', 'location', 'online_url', 'quota', 'audience', 'contact_name', 'contact_phone', 'review_period_days']),
+            'starts_at' => '2026-12-20T09:00',
+            'ends_at' => '2026-12-20T11:00',
+            'registration_closes_at' => '2026-12-19T09:00',
+        ])
+        ->assertSessionHas('success', 'Kegiatan diajukan kembali.');
+
+    expect($event->fresh()->approval_status)->toBe('pending');
 });
