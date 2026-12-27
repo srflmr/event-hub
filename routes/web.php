@@ -15,6 +15,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\TeamInvitationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -77,6 +78,15 @@ Route::middleware(['auth', 'verified'])
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->middleware('throttle:team')->name('store');
         Route::delete('/{teamMember}', 'destroy')->middleware('throttle:team')->name('destroy');
+    });
+
+Route::middleware(['auth', 'verified', 'throttle:team'])
+    ->prefix('team-invitations/{teamMember}')
+    ->name('team-invitations.')
+    ->controller(TeamInvitationController::class)
+    ->group(function () {
+        Route::post('/accept', 'accept')->name('accept');
+        Route::delete('/', 'decline')->name('decline');
     });
 
 Route::middleware(['auth', 'verified'])

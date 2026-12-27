@@ -28,9 +28,13 @@ class ProfileController extends Controller
             ? Faculty::studyProgramOptions()
             : [];
 
+        $teams = $user->teamMemberships()->with('organizer:id,name')->latest()->orderByDesc('id')->get();
+
         return view('profile.edit', [
             'user' => $user,
             'faculties' => $faculties,
+            'invitations' => $teams->whereNull('accepted_at'),
+            'memberships' => $teams->whereNotNull('accepted_at'),
         ]);
     }
 

@@ -30,4 +30,12 @@ class TeamMemberPolicy
     {
         return $teamMember->organizer_id === $user->id;
     }
+
+    /**
+     * Only the invited participant accepts or declines, and only once.
+     */
+    public function answer(User $user, TeamMember $teamMember): bool
+    {
+        return $teamMember->member_id === $user->id && $teamMember->accepted_at === null;
+    }
 }

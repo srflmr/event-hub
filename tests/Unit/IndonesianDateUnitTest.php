@@ -19,6 +19,10 @@ it('joins the long date and the time with a space', function () {
     expect(IndonesianDate::longWithTime(Carbon::create(2026, 12, 15, 23, 59)))->toBe('Selasa, 15 Desember 2026 23.59 WIB');
 });
 
+it('joins the short date and the time with a space', function () {
+    expect(IndonesianDate::shortWithTime(Carbon::create(2026, 12, 20, 19, 30)))->toBe('20 Des 2026 19.30 WIB');
+});
+
 it('formats a range on one day with an en dash', function () {
     $start = Carbon::create(2026, 12, 16, 13, 0);
     $end = Carbon::create(2026, 12, 16, 16, 0);
