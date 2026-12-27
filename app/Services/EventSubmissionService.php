@@ -63,6 +63,7 @@ class EventSubmissionService
             Gate::forUser($actor)->authorize('update', $event);
 
             if ($actor->role === 'admin') {
+                $this->recheckRegistrations($event, $data);
                 $this->events->update($actor, $event, $data);
                 $this->overtake($actor, $event, array_keys($event->getChanges()));
 
@@ -356,6 +357,24 @@ class EventSubmissionService
         if ($validator->fails()) {
             $this->fail('Pengajuan ini belum bisa disetujui. '.implode(' ', $validator->errors()->all()));
         }
+    }
+
+    /**
+     * Check the rules that depend on the registrations again. The form was checked
+     * before the event was locked, and someone may have registered since.
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws ValidationException
+     */
+    private function recheckRegistrations(Event $event, array $data): void
+    {
+        Validator::make(
+            $data,
+            Arr::only(EventRequest::rulesFor($event, closesChanged: false), ['quota', 'audience']),
+            EventRequest::messagesFor($event),
+            (new EventRequest)->attributes(),
+        )->validate();
     }
 
     /**

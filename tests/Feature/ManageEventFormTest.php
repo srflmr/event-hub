@@ -5,7 +5,9 @@ use App\Models\Registration;
 use App\Models\User;
 use App\Notifications\EventChanged;
 use App\Notifications\EventPublished;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
@@ -456,6 +458,40 @@ it('only widens the audience once someone registered or joined the waitlist', fu
 
     expect($event->fresh()->audience)->toBe('public');
 })->with(['registered', 'waitlisted']);
+
+it('checks the registrations again once the event is locked', function (array $changes, string $field) {
+    $event = formEvent(User::factory()->organizer()->create(), ['audience' => 'campus', 'quota' => 30]);
+
+    // Two participants register after the form was checked, just before the event is locked.
+    app('events')->listen(TransactionBeginning::class, function () use ($event) {
+        if (DB::table('registrations')->count() === 0) {
+            DB::table('registrations')->insert(User::factory()->count(2)->make()->map(fn (User $user) => [
+                'event_id' => $event->id,
+                'user_id' => DB::table('users')->insertGetId([...$user->getAttributes(), 'password' => 'x']),
+                'status' => 'registered',
+            ])->all());
+        }
+    });
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->put(route('manage.events.update', $event), eventFormFrom($event, $changes))
+        ->assertSessionHasErrors($field);
+
+    expect($event->fresh())->quota->toBe(30)->audience->toBe('campus');
+})->with([
+    'quota below the registrations' => [['quota' => '1'], 'quota'],
+    'narrower audience' => [['audience' => 'students'], 'audience'],
+]);
+
+it('does not mention registrations when an unknown audience is sent', function () {
+    $event = formEvent(User::factory()->organizer()->create());
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->put(route('manage.events.update', $event), eventFormFrom($event, ['audience' => 'nobody']))
+        ->assertSessionHasErrors('audience');
+
+    expect(session('errors')->first('audience'))->not->toContain('diperluas');
+});
 
 it('sends nothing when nothing changed', function () {
     $organizer = User::factory()->organizer()->create();

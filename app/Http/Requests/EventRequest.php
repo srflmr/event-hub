@@ -112,7 +112,10 @@ class EventRequest extends FormRequest
         ];
 
         if ($event !== null) {
-            $messages['audience.in'] = 'Terbuka untuk hanya bisa diperluas, karena sudah ada pendaftar atau antrean.';
+            if ($event->registrations()->exists()) {
+                $messages['audience.in'] = 'Terbuka untuk hanya bisa diperluas, karena sudah ada pendaftar atau antrean.';
+            }
+
             $messages['quota.min'] = 'Kuota tidak boleh kurang dari jumlah pendaftar (:min).';
         }
 
