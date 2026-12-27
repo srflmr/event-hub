@@ -69,6 +69,15 @@ it('labels the audience', function (string $audience, string $label) {
     ['students', 'Mahasiswa'],
 ]);
 
+it('widens the audience only to groups that include the current one', function (string $audience, array $allowed) {
+    expect(unitEvent(['audience' => $audience])->widerAudiences())->toBe($allowed);
+})->with([
+    ['public', ['public']],
+    ['campus', ['public', 'campus']],
+    ['staff', ['public', 'campus', 'staff']],
+    ['students', ['public', 'campus', 'students']],
+]);
+
 it('formats the schedule', function () {
     expect(unitEvent()->schedule_label)->toBe('Rabu, 16 Desember 2026 13.00–16.00 WIB');
 });

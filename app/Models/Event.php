@@ -301,6 +301,21 @@ class Event extends Model
     }
 
     /**
+     * Get the audiences an event with registrations may still get: its own and every wider one.
+     * A narrower one would shut out people who already registered or joined the waitlist.
+     *
+     * @return list<string>
+     */
+    public function widerAudiences(): array
+    {
+        return match ($this->audience) {
+            'public' => ['public'],
+            'campus' => ['public', 'campus'],
+            default => ['public', 'campus', $this->audience],
+        };
+    }
+
+    /**
      * Get the message for participants who may not register.
      */
     protected function audienceRefusal(): Attribute
