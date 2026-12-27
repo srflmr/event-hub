@@ -4,6 +4,16 @@
     $isEdit = $event->exists;
     // A team member creates events for one organizer, so the form and its links keep it
     $forTeam = ! $isEdit && ! $owner->is(auth()->user());
+    // Admins publish at once. Others submit, except while the event itself still waits for an admin.
+    $isAdmin = auth()->user()->role === 'admin';
+    [$submitLabel, $submitNote] = match (true) {
+        $isAdmin && $isEdit => ['Simpan perubahan', 'Perubahan langsung berlaku.'],
+        $isAdmin => ['Simpan kegiatan', 'Kegiatan langsung tampil untuk peserta.'],
+        ! $isEdit => ['Ajukan kegiatan', 'Kegiatan tampil untuk peserta setelah disetujui admin.'],
+        $event->approval_status === 'approved' => ['Ajukan perubahan', 'Perubahan tampil ke peserta setelah disetujui admin.'],
+        $event->approval_status === 'pending' => ['Simpan perubahan', 'Kegiatan tampil untuk peserta setelah disetujui admin.'],
+        default => ['Ajukan kembali', 'Kegiatan tampil untuk peserta setelah disetujui admin.'],
+    };
     $listParameters = $isEdit ? auth()->user()->eventListParameters($event) : ($forTeam ? ['organizer' => $owner->id] : []);
 @endphp
 
@@ -33,10 +43,24 @@
             <input type="hidden" name="organizer" value="{{ $owner->id }}">
         @endif
 
+        @if ($isEdit && $event->approval_status === 'rejected')
+            <div class="alert alert-danger d-flex gap-2" role="status">
+                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                <div>Catatan admin: {{ $event->publicationSubmission->admin_note }}</div>
+            </div>
+        @endif
+
+        @if ($waitingChanges > 0)
+            <div class="alert alert-info d-flex gap-2" role="status">
+                <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+                <div>{{ $waitingChanges }} pengajuan perubahan sedang menunggu persetujuan. Isian yang Anda ubah akan dihapus dari pengajuan itu.</div>
+            </div>
+        @endif
+
         @if ($errors->any())
             <div class="alert alert-danger d-flex gap-2" role="alert">
                 <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
-                <div>Kegiatan belum disimpan. Periksa kembali isian yang ditandai.</div>
+                <div>{{ str_starts_with($submitLabel, 'Ajukan') ? 'Belum diajukan' : 'Belum disimpan' }}. Periksa kembali isian yang ditandai.</div>
             </div>
         @endif
 
@@ -252,14 +276,10 @@
                     <div class="card">
                         <div class="card-body p-4">
                             <p class="small text-body-secondary mb-3">
-                                @if ($isEdit)
-                                    Pendaftar dan antrean mendapat pemberitahuan jika ada perubahan.
-                                @else
-                                    Kegiatan langsung terbit setelah disimpan. Peserta yang termasuk "Terbuka untuk" mendapat pemberitahuan.
-                                @endif
+                                {{ $submitNote }}
                             </p>
                             <div class="d-grid gap-2">
-                                <button type="submit" class="btn btn-primary">Simpan kegiatan</button>
+                                <button type="submit" class="btn btn-primary">{{ $submitLabel }}</button>
                                 <a class="btn btn-outline-primary"
                                     href="{{ $isEdit ? route('manage.events.show', $event) : (auth()->user()->can('viewAny', \App\Models\Event::class) ? route('manage.events.index', $listParameters) : route('home')) }}">Kembali</a>
                             </div>

@@ -49,11 +49,13 @@ function onlyAuditLog(User $actor, string $action, string $type, int $id): Audit
 }
 
 it('records a new event', function () {
-    $this->actingAs($this->organizer)
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
         ->post(route('manage.events.store'), auditEventForm(Event::factory()->upcoming()->make(['title' => 'Seminar Karier'])))
         ->assertSessionHas('success');
 
-    $log = onlyAuditLog($this->organizer, 'event.created', 'event', Event::sole()->id);
+    $log = onlyAuditLog($admin, 'event.created', 'event', Event::sole()->id);
 
     expect($log->details)->toBe(['title' => 'Seminar Karier']);
 });
@@ -74,7 +76,7 @@ it('records the old and new values of an edited event', function () {
 it('records nothing when the edit form is saved without changes', function () {
     $event = Event::factory()->for($this->organizer, 'organizer')->upcoming()->create();
 
-    $this->actingAs($this->organizer)
+    $this->actingAs(User::factory()->admin()->create())
         ->put(route('manage.events.update', $event), auditEventForm($event))
         ->assertSessionHas('success');
 
@@ -83,18 +85,20 @@ it('records nothing when the edit form is saved without changes', function () {
 
 it('records a cancelled event', function () {
     $event = Event::factory()->for($this->organizer, 'organizer')->upcoming()->create();
+    $admin = User::factory()->admin()->create();
 
-    $this->actingAs($this->organizer)->post(route('manage.events.cancel', $event));
+    $this->actingAs($admin)->post(route('manage.events.cancel', $event));
 
-    expect(onlyAuditLog($this->organizer, 'event.cancelled', 'event', $event->id)->details)->toBe(['title' => $event->title]);
+    expect(onlyAuditLog($admin, 'event.cancelled', 'event', $event->id)->details)->toBe(['title' => $event->title]);
 });
 
 it('records a deleted event', function () {
     $event = Event::factory()->for($this->organizer, 'organizer')->upcoming()->create();
+    $admin = User::factory()->admin()->create();
 
-    $this->actingAs($this->organizer)->delete(route('manage.events.destroy', $event));
+    $this->actingAs($admin)->delete(route('manage.events.destroy', $event));
 
-    expect(onlyAuditLog($this->organizer, 'event.deleted', 'event', $event->id)->details)
+    expect(onlyAuditLog($admin, 'event.deleted', 'event', $event->id)->details)
         ->toEqual(['title' => $event->title, 'organizer_id' => $this->organizer->id]);
 });
 
@@ -150,7 +154,7 @@ it('undoes the action when it cannot be recorded', function () {
     $event = Event::factory()->for($this->organizer, 'organizer')->upcoming()->create();
     $this->mock(AuditLogService::class)->shouldReceive('record')->andThrow(new RuntimeException('Log failed.'));
 
-    $this->actingAs($this->organizer)->post(route('manage.events.cancel', $event))->assertServerError();
+    $this->actingAs(User::factory()->admin()->create())->post(route('manage.events.cancel', $event))->assertServerError();
 
     expect($event->fresh()->cancelled_at)->toBeNull();
     Notification::assertNothingSent();
@@ -161,7 +165,7 @@ it('keeps a saved event when telling the participants fails', function () {
     Notification::shouldReceive('send')->andThrow(new RuntimeException('Queue failed.'));
     User::factory()->student()->create();
 
-    $this->actingAs($this->organizer)
+    $this->actingAs(User::factory()->admin()->create())
         ->post(route('manage.events.store'), auditEventForm(Event::factory()->upcoming()->make(['audience' => 'public'])))
         ->assertSessionHas('success');
 

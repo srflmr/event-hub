@@ -2,6 +2,7 @@
 
 use App\Models\AuditLog;
 use App\Models\Event;
+use App\Models\EventSubmission;
 use App\Models\Registration;
 use App\Models\TeamMember;
 use App\Models\User;
@@ -39,12 +40,12 @@ it('lets an active team member open every section of an event', function (string
     $this->actingAs($this->member)->get(route($route, $this->event))->assertOk();
 })->with(['manage.events.show', 'manage.events.registrations', 'manage.events.attendance', 'manage.events.reviews', 'manage.events.edit']);
 
-it('lets an active team member change an event and logs the member', function () {
+it('lets an active team member ask for a cancellation and logs the member', function () {
     $this->actingAs($this->member)
-        ->post(route('manage.events.cancel', $this->event))
+        ->post(route('manage.events.submissions.store', $this->event), ['type' => 'cancel'])
         ->assertRedirect(route('manage.events.show', $this->event));
 
-    expect($this->event->fresh()->cancelled_at)->not->toBeNull()
+    expect(EventSubmission::sole()->submitted_by)->toBe($this->member->id)
         ->and(AuditLog::sole()->actor_id)->toBe($this->member->id);
 });
 
@@ -127,7 +128,7 @@ it('creates an event for the chosen organizer', function () {
     $event = Event::where('title', 'Workshop Tim')->sole();
 
     expect($event->organizer_id)->toBe($second->id)
-        ->and(AuditLog::sole()->actor_id)->toBe($this->member->id);
+        ->and(AuditLog::pluck('actor_id')->unique()->all())->toBe([$this->member->id]);
 });
 
 it('ignores a chosen organizer from an organizer account', function () {
@@ -142,6 +143,7 @@ it('leads a team member back to the list of the right organizer', function () {
     $list = route('manage.events.index', ['organizer' => $this->organizer->id]);
 
     $this->actingAs($this->member)->get(route('manage.events.show', $this->event))->assertSee('<a href="'.$list.'">Kegiatan yang dikelola</a>', false);
+    $this->event->forceFill(['approved_at' => null])->save();
     $this->actingAs($this->member)->delete(route('manage.events.destroy', $this->event))->assertRedirect($list);
 });
 

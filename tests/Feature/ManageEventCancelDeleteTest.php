@@ -29,15 +29,14 @@ function managedEvent(User $organizer, string $status = 'upcoming', array $attri
 
 // Cancel
 
-it('cancels an event and tells registered and waitlisted participants', function (string $actor, string $status) {
+it('cancels an event and tells registered and waitlisted participants', function (string $status) {
     $organizer = User::factory()->organizer()->create();
     $event = managedEvent($organizer, $status);
     $registered = Registration::factory()->for($event)->create()->user;
     $waitlisted = Registration::factory()->for($event)->create(['status' => 'waitlisted'])->user;
     $bystander = User::factory()->create();
-    $user = $actor === 'owner' ? $organizer : User::factory()->admin()->create();
 
-    $this->actingAs($user)
+    $this->actingAs(User::factory()->admin()->create())
         ->post(route('manage.events.cancel', $event))
         ->assertRedirect(route('manage.events.show', $event))
         ->assertSessionHas('success', 'Kegiatan dibatalkan.');
@@ -50,7 +49,7 @@ it('cancels an event and tells registered and waitlisted participants', function
     }
 
     Notification::assertNotSentTo($bystander, EventChanged::class);
-})->with(['owner', 'admin'])->with(['upcoming', 'ongoing']);
+})->with(['upcoming', 'ongoing']);
 
 it('builds the event change email for a cancellation', function () {
     $event = managedEvent(User::factory()->organizer()->create(), 'upcoming', ['title' => 'Seminar Karier']);
@@ -72,7 +71,7 @@ it('forbids cancelling finished and cancelled events', function (string $status)
     $event = managedEvent($organizer, $status);
     $cancelledAt = $event->cancelled_at;
 
-    $this->actingAs($organizer)
+    $this->actingAs(User::factory()->admin()->create())
         ->post(route('manage.events.cancel', $event))
         ->assertForbidden();
 
@@ -80,15 +79,16 @@ it('forbids cancelling finished and cancelled events', function (string $status)
     Notification::assertNothingSent();
 })->with(['finished', 'cancelled']);
 
-it('forbids other organizers and participants from cancelling', function (string $state) {
-    $event = managedEvent(User::factory()->organizer()->create());
+it('lets only admins cancel an event', function (string $state) {
+    $organizer = User::factory()->organizer()->create();
+    $event = managedEvent($organizer);
 
-    $this->actingAs(User::factory()->{$state}()->create())
+    $this->actingAs($state === 'owner' ? $organizer : User::factory()->{$state}()->create())
         ->post(route('manage.events.cancel', $event))
         ->assertForbidden();
 
     expect($event->fresh()->cancelled_at)->toBeNull();
-})->with(['organizer', 'staff']);
+})->with(['owner', 'organizer', 'staff']);
 
 it('redirects guests away from cancel and delete', function () {
     $event = managedEvent(User::factory()->organizer()->create());
@@ -98,14 +98,14 @@ it('redirects guests away from cancel and delete', function () {
 });
 
 it('limits cancelling to 10 a minute', function () {
-    $organizer = User::factory()->organizer()->create();
-    $events = Event::factory()->count(11)->for($organizer, 'organizer')->upcoming()->create();
+    $admin = User::factory()->admin()->create();
+    $events = Event::factory()->count(11)->upcoming()->create();
 
     foreach ($events->take(10) as $event) {
-        $this->actingAs($organizer)->post(route('manage.events.cancel', $event))->assertRedirect();
+        $this->actingAs($admin)->post(route('manage.events.cancel', $event))->assertRedirect();
     }
 
-    $this->actingAs($organizer)
+    $this->actingAs($admin)
         ->post(route('manage.events.cancel', $events->last()))
         ->assertTooManyRequests();
 
@@ -114,12 +114,12 @@ it('limits cancelling to 10 a minute', function () {
 
 // Delete
 
-it('deletes an event with its poster and returns the organizer to the dashboard', function () {
+it('deletes an event with its poster and returns to the event list', function () {
     $organizer = User::factory()->organizer()->create();
     Storage::disk('public')->put('posters/poster.jpg', 'poster');
     $event = managedEvent($organizer, 'upcoming', ['poster' => 'posters/poster.jpg']);
 
-    $this->actingAs($organizer)
+    $this->actingAs(User::factory()->admin()->create())
         ->delete(route('manage.events.destroy', $event))
         ->assertRedirect(route('manage.events.index'))
         ->assertSessionHas('success', 'Kegiatan dihapus.');
@@ -144,7 +144,7 @@ it('forbids deleting an event with a registered or waitlisted participant', func
     $event = managedEvent($organizer);
     Registration::factory()->for($event)->create(['status' => $registrationStatus]);
 
-    $this->actingAs($organizer)
+    $this->actingAs(User::factory()->admin()->create())
         ->delete(route('manage.events.destroy', $event))
         ->assertForbidden();
 
@@ -155,20 +155,21 @@ it('forbids deleting a finished event', function () {
     $organizer = User::factory()->organizer()->create();
     $event = managedEvent($organizer, 'finished');
 
-    $this->actingAs($organizer)->delete(route('manage.events.destroy', $event))->assertForbidden();
+    $this->actingAs(User::factory()->admin()->create())->delete(route('manage.events.destroy', $event))->assertForbidden();
 
     $this->assertModelExists($event);
 });
 
-it('forbids other organizers from deleting', function () {
-    $event = managedEvent(User::factory()->organizer()->create());
+it('forbids organizers from deleting an approved event', function (string $state) {
+    $organizer = User::factory()->organizer()->create();
+    $event = managedEvent($organizer);
 
-    $this->actingAs(User::factory()->organizer()->create())
+    $this->actingAs($state === 'owner' ? $organizer : User::factory()->organizer()->create())
         ->delete(route('manage.events.destroy', $event))
         ->assertForbidden();
 
     $this->assertModelExists($event);
-});
+})->with(['owner', 'other organizer']);
 
 // Show page actions
 
@@ -246,7 +247,7 @@ it('names the event in the confirmation modals', function () {
     $organizer = User::factory()->organizer()->create();
     $event = managedEvent($organizer, 'upcoming', ['title' => 'Seminar Karier Digital']);
 
-    $this->actingAs($organizer)
+    $this->actingAs(User::factory()->admin()->create())
         ->get(route('manage.events.show', $event))
         ->assertSee('Batalkan kegiatan?')
         ->assertSee('Hapus kegiatan?')

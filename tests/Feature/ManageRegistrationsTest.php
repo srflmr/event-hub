@@ -51,10 +51,9 @@ it('shows the registrants to the event organizer and admins', function (string $
         ->assertViewIs('manage.registrations.index')
         ->assertSee('<title>Seminar Karier - Pendaftar - Kelola kegiatan - Event Hub</title>', false)
         ->assertSee('<h1 class="h2 mb-2">Seminar Karier</h1>', false)
-        ->assertSee('id="cancel-event-modal"', false)
+        ->assertSee('id="'.($actor === 'admin' ? 'cancel-event-modal' : 'request-cancel-modal').'"', false)
         ->assertSee('Menampilkan 1–3 dari 3 pendaftar')
-        ->assertSee('<time datetime="2026-12-04T14:00:00+07:00">', false)
-        ->assertSee('Data pribadi pendaftar hanya terlihat oleh penyelenggara kegiatan ini dan admin.');
+        ->assertSee('<time datetime="2026-12-04T14:00:00+07:00">', false);
 
     expect(registrantRows($response))->toBe([
         ['1', 'Rina Wulandari rina@dummyuniversity.ac.id', 'Dosen/Staf', 'Terdaftar', '4 Des 2026 14.00 WIB'],

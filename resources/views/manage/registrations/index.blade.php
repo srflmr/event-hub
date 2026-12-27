@@ -74,8 +74,6 @@
         <div class="mt-4">{{ $registrations->onEachSide(1)->links() }}</div>
     @endif
 
-    <p class="small text-body-secondary mt-3 mb-0">Data pribadi pendaftar hanya terlihat oleh penyelenggara kegiatan ini dan admin.</p>
-
     @include('manage.events.partials.modals')
 @endsection
 

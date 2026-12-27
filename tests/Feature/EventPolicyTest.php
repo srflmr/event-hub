@@ -59,7 +59,7 @@ it('checks each event ability by actor and status', function (string $ability, s
 
     expect(Gate::forUser(policyActor($actor, $owner))->allows($ability, $event))->toBe($allowed);
 })->with(function () {
-    // Which statuses allow each ability for the owner and an admin.
+    // Which statuses allow each ability of an approved event for the owner and an admin.
     $rules = [
         'view' => ['upcoming', 'ongoing', 'finished', 'cancelled'],
         'update' => ['upcoming'],
@@ -69,6 +69,16 @@ it('checks each event ability by actor and status', function (string $ability, s
         'viewReviews' => ['upcoming', 'ongoing', 'finished', 'cancelled'],
         'regenerateAttendanceCode' => ['upcoming', 'ongoing'],
         'cancelAttendance' => ['ongoing'],
+        'requestCancellation' => ['upcoming'],
+        'requestDeletion' => ['upcoming', 'cancelled'],
+    ];
+
+    // Abilities that only one of the two has. Organizers ask, admins do it themselves.
+    $actors = [
+        'cancel' => ['admin'],
+        'delete' => ['admin'],
+        'requestCancellation' => ['owner'],
+        'requestDeletion' => ['owner'],
     ];
 
     $cases = [];
@@ -76,7 +86,7 @@ it('checks each event ability by actor and status', function (string $ability, s
     foreach ($rules as $ability => $allowedStatuses) {
         foreach (['participant', 'owner', 'other organizer', 'admin'] as $actor) {
             foreach (['upcoming', 'ongoing', 'finished', 'cancelled'] as $status) {
-                $allowed = in_array($actor, ['owner', 'admin'], true) && in_array($status, $allowedStatuses, true);
+                $allowed = in_array($actor, $actors[$ability] ?? ['owner', 'admin'], true) && in_array($status, $allowedStatuses, true);
                 $cases["{$ability}, {$actor}, {$status}"] = [$ability, $actor, $status, $allowed];
             }
         }
@@ -85,7 +95,7 @@ it('checks each event ability by actor and status', function (string $ability, s
     return $cases;
 });
 
-it('blocks deleting an event with registrations', function (string $actor, ?string $registrationStatus, bool $allowed) {
+it('blocks deleting an event with registrations', function (string $actor, string $ability, ?string $registrationStatus, bool $allowed) {
     $owner = User::factory()->organizer()->create();
     $event = policyEvent('upcoming', $owner);
 
@@ -93,14 +103,14 @@ it('blocks deleting an event with registrations', function (string $actor, ?stri
         Registration::factory()->for($event)->create(['status' => $registrationStatus]);
     }
 
-    expect(Gate::forUser(policyActor($actor, $owner))->allows('delete', $event))->toBe($allowed);
+    expect(Gate::forUser(policyActor($actor, $owner))->allows($ability, $event))->toBe($allowed);
 })->with([
-    'owner, no registrations' => ['owner', null, true],
-    'admin, no registrations' => ['admin', null, true],
-    'owner, registered' => ['owner', 'registered', false],
-    'admin, registered' => ['admin', 'registered', false],
-    'owner, only waitlisted' => ['owner', 'waitlisted', false],
-    'admin, only waitlisted' => ['admin', 'waitlisted', false],
+    'owner, no registrations' => ['owner', 'requestDeletion', null, true],
+    'admin, no registrations' => ['admin', 'delete', null, true],
+    'owner, registered' => ['owner', 'requestDeletion', 'registered', false],
+    'admin, registered' => ['admin', 'delete', 'registered', false],
+    'owner, only waitlisted' => ['owner', 'requestDeletion', 'waitlisted', false],
+    'admin, only waitlisted' => ['admin', 'delete', 'waitlisted', false],
 ]);
 
 it('allows cancelling attendance until 24 hours after the event ends and blocks 1 minute later', function (string $now, ?string $cancelledAt, string $actor, bool $allowed) {

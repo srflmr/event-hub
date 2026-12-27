@@ -53,25 +53,52 @@ class EventPolicy
     }
 
     /**
-     * The managers of an event cancel an approved event that is neither cancelled nor finished.
+     * Admins cancel an approved event that is neither cancelled nor finished.
      */
     public function cancel(User $user, Event $event): bool
     {
-        return $user->managesEvent($event)
+        return $user->role === 'admin'
             && $event->approved_at !== null
             && $event->cancelled_at === null
             && $event->status !== 'finished';
     }
 
     /**
-     * The managers of an event delete an unfinished event that nobody has
-     * registered for or waitlisted. An event that was never approved can always go.
+     * Admins delete an unfinished event that nobody has registered for or
+     * waitlisted. An event that was never approved can go at any time, and its
+     * organizer and team delete it too.
      */
     public function delete(User $user, Event $event): bool
     {
         return $user->managesEvent($event)
-            && ($event->approved_at === null || $event->status !== 'finished')
+            && ($event->approved_at === null || ($user->role === 'admin' && $event->status !== 'finished'))
             && ! $event->registrations()->exists();
+    }
+
+    /**
+     * The organizer and its team ask an admin to cancel an approved event before it starts, once at a time.
+     */
+    public function requestCancellation(User $user, Event $event): bool
+    {
+        return $user->role !== 'admin'
+            && $user->managesEvent($event)
+            && $event->approved_at !== null
+            && $event->status === 'upcoming'
+            && ! $this->isWaiting($event, 'cancel');
+    }
+
+    /**
+     * The organizer and its team ask an admin to delete an approved event that
+     * nobody has registered for or waitlisted, before it starts and once at a time.
+     */
+    public function requestDeletion(User $user, Event $event): bool
+    {
+        return $user->role !== 'admin'
+            && $user->managesEvent($event)
+            && $event->approved_at !== null
+            && $event->starts_at->isFuture()
+            && ! $event->registrations()->exists()
+            && ! $this->isWaiting($event, 'delete');
     }
 
     /**
@@ -110,5 +137,13 @@ class EventPolicy
             && $event->cancelled_at === null
             && $event->hasStarted()
             && now()->lessThanOrEqualTo($event->ends_at->copy()->addDay());
+    }
+
+    /**
+     * Whether a submission of this kind waits for an admin.
+     */
+    private function isWaiting(Event $event, string $type): bool
+    {
+        return $event->submissions()->where('type', $type)->where('status', 'pending')->exists();
     }
 }

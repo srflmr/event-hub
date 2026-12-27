@@ -234,6 +234,22 @@ class Event extends Model
     }
 
     /**
+     * Get one label per kind of submission that waits for an admin, such as "Perubahan menunggu persetujuan (2)".
+     *
+     * @return list<string>
+     */
+    public function pendingSubmissionLabels(): array
+    {
+        $counts = $this->submissions()->where('status', 'pending')->pluck('type')->countBy();
+
+        return collect(['cancel' => 'Pembatalan', 'delete' => 'Penghapusan', 'update' => 'Perubahan'])
+            ->filter(fn (string $label, string $type): bool => $counts->has($type))
+            ->map(fn (string $label, string $type): string => $label.' menunggu persetujuan'.($counts[$type] > 1 ? " ({$counts[$type]})" : ''))
+            ->values()
+            ->all();
+    }
+
+    /**
      * Get the category as shown in the interface.
      */
     protected function categoryLabel(): Attribute
@@ -514,7 +530,7 @@ class Event extends Model
     }
 
     /**
-     * Add the registration, waitlist, attendance and walk-in counts and the average rating.
+     * Add the registration, waitlist, attendance, walk-in, review and submission counts and the average rating.
      */
     public function scopeWithSummary(Builder $query): void
     {
@@ -524,6 +540,7 @@ class Event extends Model
             'attendances as attended_count' => fn (Builder $query) => $query->registered(),
             'attendances as walk_in_count' => fn (Builder $query) => $query->walkIn(),
             'reviews',
+            'submissions',
         ])->withAvg('reviews', 'rating');
     }
 }

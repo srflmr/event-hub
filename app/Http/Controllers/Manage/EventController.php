@@ -10,6 +10,8 @@ use App\Models\Registration;
 use App\Models\Review;
 use App\Models\User;
 use App\Services\EventService;
+use App\Services\EventSubmissionService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -20,7 +22,10 @@ use Throwable;
 
 class EventController extends Controller
 {
-    public function __construct(private readonly EventService $events) {}
+    public function __construct(
+        private readonly EventService $events,
+        private readonly EventSubmissionService $submissions,
+    ) {}
 
     /**
      * Show the events with a summary, search and filters: the events of one
@@ -104,11 +109,12 @@ class EventController extends Controller
             'event' => new Event(['format' => 'offline', 'audience' => 'public', 'review_period_days' => 7]),
             'owner' => $this->organizerFor($request),
             'minQuota' => 1,
+            'waitingChanges' => 0,
         ]);
     }
 
     /**
-     * Save a new event and tell eligible participants about it.
+     * Save a new event. Events of admins are published, all others wait for an admin.
      */
     public function store(EventRequest $request): RedirectResponse
     {
@@ -120,10 +126,7 @@ class EventController extends Controller
         try {
             $event = new Event([...$request->eventData(), 'poster' => $path]);
             $event->organizer()->associate($organizer);
-            // Every event is approved right away until admin approval is built.
-            $event->approved_at = now();
-
-            $this->events->create($request->user(), $event);
+            $this->submissions->create($request->user(), $event);
         } catch (Throwable $e) {
             // Keep storage and database in step: a failed save leaves no orphan poster.
             if ($path !== null) {
@@ -135,7 +138,8 @@ class EventController extends Controller
             return back()->withInput()->with('error', 'Kegiatan gagal disimpan. Coba lagi.');
         }
 
-        return redirect()->route('manage.events.show', $event)->with('success', 'Kegiatan disimpan.');
+        return redirect()->route('manage.events.show', $event)
+            ->with('success', $event->approved_at === null ? 'Kegiatan diajukan.' : 'Kegiatan disimpan.');
     }
 
     /**
@@ -161,7 +165,7 @@ class EventController extends Controller
         Gate::authorize('view', $event);
 
         $validated = $request->validate([
-            'section' => ['required', Rule::in(['summary', 'registrations', 'attendance', 'reviews'])],
+            'section' => ['required', Rule::in(['summary', 'registrations', 'attendance', 'reviews', 'submissions'])],
         ]);
 
         return redirect()->route(match ($validated['section']) {
@@ -169,24 +173,29 @@ class EventController extends Controller
             'registrations' => 'manage.events.registrations',
             'attendance' => 'manage.events.attendance',
             'reviews' => 'manage.events.reviews',
+            'submissions' => 'manage.events.submissions',
         }, $event);
     }
 
     /**
      * Show the form that edits an event.
      */
-    public function edit(Event $event): View
+    public function edit(Request $request, Event $event): View
     {
         Gate::authorize('update', $event);
 
         return view('manage.events.form', [
             'event' => $event,
             'minQuota' => max(1, $event->registrations()->where('status', 'registered')->count()),
+            // Only a direct change of an admin needs the warning. Organizers see their submissions in the Pengajuan tab.
+            'waitingChanges' => $request->user()->role === 'admin'
+                ? $event->submissions()->where('type', 'update')->where('status', 'pending')->count()
+                : 0,
         ]);
     }
 
     /**
-     * Save the changes to an event and tell its participants when anything changed.
+     * Save the edit form. Changes of an organizer to a published event wait for an admin.
      */
     public function update(EventRequest $request, Event $event): RedirectResponse
     {
@@ -202,10 +211,14 @@ class EventController extends Controller
         }
 
         try {
-            $this->events->update($request->user(), $event, $data);
+            $result = $this->submissions->save($request->user(), $event, $data);
         } catch (Throwable $e) {
             if ($newPoster !== null) {
                 Storage::disk('public')->delete($newPoster);
+            }
+
+            if ($e instanceof AuthorizationException) {
+                throw $e;
             }
 
             report($e);
@@ -213,7 +226,15 @@ class EventController extends Controller
             return back()->withInput()->with('error', 'Kegiatan gagal disimpan. Coba lagi.');
         }
 
-        return redirect()->route('manage.events.show', $event)->with('success', 'Kegiatan disimpan.');
+        if ($result === 'unchanged') {
+            return back()->with('error', 'Tidak ada isian yang diubah.');
+        }
+
+        return redirect()->route('manage.events.show', $event)->with('success', match ($result) {
+            'submitted' => 'Perubahan diajukan.',
+            'resubmitted' => 'Kegiatan diajukan kembali.',
+            default => 'Perubahan disimpan.',
+        });
     }
 
     /**

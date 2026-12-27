@@ -18,12 +18,23 @@ class EventRequest extends FormRequest
     }
 
     /**
-     * Store the contact phone as +62 before it is validated.
+     * Store the contact phone as +62 and line breaks as \n before they are validated.
      */
     protected function prepareForValidation(): void
     {
         if (is_string($this->input('contact_phone'))) {
             $this->merge(['contact_phone' => PhoneNumber::normalize(trim($this->input('contact_phone')))]);
+        }
+
+        foreach (['description', 'requirements'] as $field) {
+            if (! is_string($this->input($field))) {
+                continue;
+            }
+
+            // Browsers send line breaks as \r\n. Text that differs only in its line breaks is not a change.
+            $text = str_replace("\r\n", "\n", $this->input($field));
+            $saved = $this->route('event')?->{$field};
+            $this->merge([$field => $saved !== null && str_replace("\r\n", "\n", $saved) === $text ? $saved : $text]);
         }
     }
 

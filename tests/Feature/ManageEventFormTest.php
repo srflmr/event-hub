@@ -93,23 +93,19 @@ function formEvent(User $organizer, array $attributes = []): Event
 
 // Create page
 
-it('shows the create page to organizers and admins', function (string $state) {
+it('shows the create page to organizers and admins', function (string $state, string $label, string $note) {
     $this->actingAs(User::factory()->{$state}()->create())
         ->get(route('manage.events.create'))
         ->assertOk()
         ->assertViewIs('manage.events.form')
         ->assertSee('Buat kegiatan - Event Hub')
-        ->assertSee('Simpan kegiatan')
+        ->assertSee('<button type="submit" class="btn btn-primary">'.$label.'</button>', false)
+        ->assertSee($note)
         ->assertSee('enctype="multipart/form-data"', false);
-})->with(['organizer', 'admin']);
-
-it('shows the publishing note beside the buttons on the create page', function () {
-    $this->actingAs(User::factory()->organizer()->create())
-        ->get(route('manage.events.create'))
-        ->assertOk()
-        ->assertSee('Kegiatan langsung terbit setelah disimpan. Peserta yang termasuk "Terbuka untuk" mendapat pemberitahuan.', false)
-        ->assertDontSee('Pendaftar dan antrean mendapat pemberitahuan jika ada perubahan.');
-});
+})->with([
+    'organizer' => ['organizer', 'Ajukan kegiatan', 'Kegiatan tampil untuk peserta setelah disetujui admin.'],
+    'admin' => ['admin', 'Simpan kegiatan', 'Kegiatan langsung tampil untuk peserta.'],
+]);
 
 it('forbids participants from the create page', function () {
     $this->actingAs(User::factory()->create())
@@ -149,15 +145,24 @@ it('shows the edit page with the saved values to the owner and an admin', functi
         ->assertSee('Tidak boleh kurang dari jumlah pendaftar (1).');
 })->with(['owner', 'admin']);
 
-it('shows the change note beside the buttons on the edit page', function () {
+it('names the button and its effect on the edit page', function (string $actor, string $approval, string $label, string $note) {
     $organizer = User::factory()->organizer()->create();
+    $event = match ($approval) {
+        'approved' => formEvent($organizer),
+        default => Event::factory()->for($organizer, 'organizer')->upcoming()->unapproved($approval, 'Ruangan sudah dipakai.')->create(),
+    };
 
-    $this->actingAs($organizer)
-        ->get(route('manage.events.edit', formEvent($organizer)))
+    $this->actingAs($actor === 'owner' ? $organizer : User::factory()->admin()->create())
+        ->get(route('manage.events.edit', $event))
         ->assertOk()
-        ->assertSee('Pendaftar dan antrean mendapat pemberitahuan jika ada perubahan.')
-        ->assertDontSee('Kegiatan langsung terbit setelah disimpan.');
-});
+        ->assertSee('<button type="submit" class="btn btn-primary">'.$label.'</button>', false)
+        ->assertSee($note);
+})->with([
+    'owner, approved' => ['owner', 'approved', 'Ajukan perubahan', 'Perubahan tampil ke peserta setelah disetujui admin.'],
+    'owner, pending' => ['owner', 'pending', 'Simpan perubahan', 'Kegiatan tampil untuk peserta setelah disetujui admin.'],
+    'owner, rejected' => ['owner', 'rejected', 'Ajukan kembali', 'Catatan admin: Ruangan sudah dipakai.'],
+    'admin, approved' => ['admin', 'approved', 'Simpan perubahan', 'Perubahan langsung berlaku.'],
+]);
 
 it('shows the event list title in the breadcrumb of the form', function (string $state, string $label) {
     $user = User::factory()->{$state}()->create();
@@ -193,7 +198,7 @@ it('stores an event for organizers and admins', function (string $state) {
     $event = Event::sole();
 
     $response->assertRedirect(route('manage.events.show', $event))
-        ->assertSessionHas('success', 'Kegiatan disimpan.');
+        ->assertSessionHas('success', $state === 'admin' ? 'Kegiatan disimpan.' : 'Kegiatan diajukan.');
 
     expect($event->organizer_id)->toBe($user->id)
         ->and($event->title)->toBe('Workshop Laravel untuk Pemula')
@@ -201,7 +206,7 @@ it('stores an event for organizers and admins', function (string $state) {
         ->and($event->quota)->toBe(30)
         ->and($event->poster)->toBeNull()
         ->and($event->cancelled_at)->toBeNull()
-        ->and($event->approved_at)->not->toBeNull()
+        ->and($event->approved_at !== null)->toBe($state === 'admin')
         ->and($event->waitlist_status)->toBe('off');
 })->with(['organizer', 'admin']);
 
@@ -353,7 +358,7 @@ it('sends the new event notification once to each eligible participant', functio
         'deactivated student' => User::factory()->student()->create(['deactivated_at' => now()]),
     ];
 
-    $this->actingAs($users['organizer'])
+    $this->actingAs($users['admin'])
         ->post(route('manage.events.store'), eventForm(['audience' => $audience]))
         ->assertSessionHasNoErrors();
 
@@ -399,18 +404,17 @@ it('builds the new event email and in-app message with escaped user text', funct
 
 // Update
 
-it('updates an event and tells registered and waitlisted participants only', function (string $actor) {
+it('lets an admin update an event and tells registered and waitlisted participants only', function () {
     $organizer = User::factory()->organizer()->create();
     $event = formEvent($organizer);
     $registered = Registration::factory()->for($event)->create()->user;
     $waitlisted = Registration::factory()->for($event)->create(['status' => 'waitlisted'])->user;
     $bystander = User::factory()->create();
-    $user = $actor === 'owner' ? $organizer : User::factory()->admin()->create();
 
-    $this->actingAs($user)
+    $this->actingAs(User::factory()->admin()->create())
         ->put(route('manage.events.update', $event), eventFormFrom($event, ['title' => 'Judul Baru', 'quota' => '40']))
         ->assertRedirect(route('manage.events.show', $event))
-        ->assertSessionHas('success', 'Kegiatan disimpan.');
+        ->assertSessionHas('success', 'Perubahan disimpan.');
 
     expect($event->fresh())
         ->title->toBe('Judul Baru')
@@ -424,14 +428,14 @@ it('updates an event and tells registered and waitlisted participants only', fun
 
     Notification::assertNotSentTo($bystander, EventChanged::class);
     Notification::assertNotSentTo($organizer, EventChanged::class);
-})->with(['owner', 'admin']);
+});
 
 it('sends nothing when nothing changed', function () {
     $organizer = User::factory()->organizer()->create();
     $event = formEvent($organizer);
     Registration::factory()->for($event)->create();
 
-    $this->actingAs($organizer)
+    $this->actingAs(User::factory()->admin()->create())
         ->put(route('manage.events.update', $event), eventFormFrom($event))
         ->assertRedirect(route('manage.events.show', $event))
         ->assertSessionHasNoErrors();
@@ -520,12 +524,12 @@ it('replaces the poster and deletes the old file', function () {
     Storage::disk('public')->put('posters/old.jpg', 'old');
     $event = formEvent($organizer, ['poster' => 'posters/old.jpg']);
 
-    $this->actingAs($organizer)
+    $this->actingAs(User::factory()->admin()->create())
         ->get(route('manage.events.edit', $event))
         ->assertSee('Ganti poster (opsional)')
         ->assertSee('Hapus poster');
 
-    $this->actingAs($organizer)
+    $this->actingAs(User::factory()->admin()->create())
         ->put(route('manage.events.update', $event), eventFormFrom($event, ['poster' => UploadedFile::fake()->image('new.png')]))
         ->assertSessionHasNoErrors();
 
@@ -541,7 +545,7 @@ it('removes the poster when asked', function () {
     Storage::disk('public')->put('posters/old.jpg', 'old');
     $event = formEvent($organizer, ['poster' => 'posters/old.jpg']);
 
-    $this->actingAs($organizer)
+    $this->actingAs(User::factory()->admin()->create())
         ->put(route('manage.events.update', $event), eventFormFrom($event, ['remove_poster' => '1']))
         ->assertSessionHasNoErrors();
 
@@ -554,7 +558,7 @@ it('keeps the poster when the edit form has no new one', function () {
     Storage::disk('public')->put('posters/old.jpg', 'old');
     $event = formEvent($organizer, ['poster' => 'posters/old.jpg']);
 
-    $this->actingAs($organizer)
+    $this->actingAs(User::factory()->admin()->create())
         ->put(route('manage.events.update', $event), eventFormFrom($event, ['title' => 'Judul Baru']))
         ->assertSessionHasNoErrors();
 
