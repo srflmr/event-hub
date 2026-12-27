@@ -9,14 +9,10 @@ use App\Models\Event;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\User;
-use App\Notifications\EventChanged;
-use App\Notifications\EventPublished;
-use App\Services\AuditLogService;
+use App\Services\EventService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -24,7 +20,7 @@ use Throwable;
 
 class EventController extends Controller
 {
-    public function __construct(private readonly AuditLogService $audit) {}
+    public function __construct(private readonly EventService $events) {}
 
     /**
      * Show the events with a summary, search and filters: the events of one
@@ -126,10 +122,7 @@ class EventController extends Controller
             // Every event is approved right away until admin approval is built.
             $event->approved_at = now();
 
-            DB::transaction(function () use ($request, $event): void {
-                $event->save();
-                $this->audit->record($request->user(), 'event.created', $event, ['title' => $event->title]);
-            });
+            $this->events->create($request->user(), $event);
         } catch (Throwable $e) {
             // Keep storage and database in step: a failed save leaves no orphan poster.
             if ($path !== null) {
@@ -140,8 +133,6 @@ class EventController extends Controller
 
             return back()->withInput()->with('error', 'Kegiatan gagal disimpan. Coba lagi.');
         }
-
-        User::query()->eligibleFor($event)->chunkById(200, fn ($users) => Notification::send($users, new EventPublished($event)));
 
         return redirect()->route('manage.events.show', $event)->with('success', 'Kegiatan disimpan.');
     }
@@ -201,7 +192,6 @@ class EventController extends Controller
         Gate::authorize('update', $event);
 
         $data = $request->eventData();
-        $oldPoster = $event->poster;
         $newPoster = $request->file('poster')?->store('posters', 'public');
 
         if ($newPoster !== null) {
@@ -211,10 +201,7 @@ class EventController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($request, $event, $data): void {
-                $event->update($data);
-                $this->audit->recordChanges($request->user(), 'event.updated', $event);
-            });
+            $this->events->update($request->user(), $event, $data);
         } catch (Throwable $e) {
             if ($newPoster !== null) {
                 Storage::disk('public')->delete($newPoster);
@@ -223,15 +210,6 @@ class EventController extends Controller
             report($e);
 
             return back()->withInput()->with('error', 'Kegiatan gagal disimpan. Coba lagi.');
-        }
-
-        // The old file goes only after the database no longer points to it.
-        if ($oldPoster !== null && array_key_exists('poster', $data)) {
-            Storage::disk('public')->delete($oldPoster);
-        }
-
-        if ($event->wasChanged()) {
-            $this->notifyRegistrants($event, cancelled: false);
         }
 
         return redirect()->route('manage.events.show', $event)->with('success', 'Kegiatan disimpan.');
@@ -244,12 +222,7 @@ class EventController extends Controller
     {
         Gate::authorize('cancel', $event);
 
-        DB::transaction(function () use ($request, $event): void {
-            $event->forceFill(['cancelled_at' => now()])->save();
-            $this->audit->record($request->user(), 'event.cancelled', $event, ['title' => $event->title]);
-        });
-
-        $this->notifyRegistrants($event, cancelled: true);
+        $this->events->cancel($request->user(), $event);
 
         return redirect()->route('manage.events.show', $event)->with('success', 'Kegiatan dibatalkan.');
     }
@@ -261,16 +234,7 @@ class EventController extends Controller
     {
         Gate::authorize('delete', $event);
 
-        $poster = $event->poster;
-
-        DB::transaction(function () use ($request, $event): void {
-            $event->delete();
-            $this->audit->record($request->user(), 'event.deleted', $event, ['title' => $event->title, 'organizer_id' => $event->organizer_id]);
-        });
-
-        if ($poster !== null) {
-            Storage::disk('public')->delete($poster);
-        }
+        $this->events->delete($request->user(), $event);
 
         return redirect()
             ->to($request->user()->can('viewAny', Event::class) ? route('manage.events.index', $request->user()->eventListParameters($event)) : route('home'))
@@ -297,15 +261,5 @@ class EventController extends Controller
         abort_if($organizer === null, 403);
 
         return $organizer;
-    }
-
-    /**
-     * Tell registered and waitlisted participants that the event changed or was cancelled.
-     */
-    private function notifyRegistrants(Event $event, bool $cancelled): void
-    {
-        User::query()
-            ->whereIn('id', $event->registrations()->select('user_id'))
-            ->chunkById(200, fn ($users) => Notification::send($users, new EventChanged($event, $cancelled)));
     }
 }

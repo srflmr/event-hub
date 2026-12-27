@@ -155,3 +155,15 @@ it('undoes the action when it cannot be recorded', function () {
     expect($event->fresh()->cancelled_at)->toBeNull();
     Notification::assertNothingSent();
 });
+
+it('keeps a saved event when telling the participants fails', function () {
+    Storage::fake('public');
+    Notification::shouldReceive('send')->andThrow(new RuntimeException('Queue failed.'));
+    User::factory()->student()->create();
+
+    $this->actingAs($this->organizer)
+        ->post(route('manage.events.store'), auditEventForm(Event::factory()->upcoming()->make(['audience' => 'public'])))
+        ->assertSessionHas('success');
+
+    expect(Event::count())->toBe(1);
+});
