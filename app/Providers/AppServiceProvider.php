@@ -110,6 +110,16 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by((string) $request->user()->id);
         });
 
+        // Counted per token, and per IP address without a valid token. Changing data has its own, lower limit.
+        RateLimiter::for('api', function (Request $request) {
+            $token = $request->user('sanctum')?->currentAccessToken();
+            $client = $token === null ? 'ip:'.$request->ip() : 'token:'.$token->id;
+
+            return $request->isMethodSafe()
+                ? Limit::perMinute(60)->by('read|'.$client)
+                : Limit::perMinute(20)->by('write|'.$client);
+        });
+
         // Indonesian verification email. It contains no user-supplied data.
         VerifyEmail::toMailUsing(function (object $notifiable, string $url) {
             return (new MailMessage)

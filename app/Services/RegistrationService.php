@@ -253,7 +253,7 @@ class RegistrationService
             }
 
             if ($full && ! $joinWaitlist) {
-                throw new RegistrationRefused('full', 'Kuota kegiatan sudah penuh. Anda bisa ikut antrean.');
+                throw new RegistrationRefused('waitlist_available', 'Kuota kegiatan sudah penuh. Anda bisa ikut antrean.');
             }
 
             $conflicts = $confirmConflict ? new Collection : $this->conflictsFor($user, $lockedEvent);

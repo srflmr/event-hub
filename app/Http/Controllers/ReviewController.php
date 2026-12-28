@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\ReviewRefused;
+use App\Http\Requests\ReviewRequest;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Services\ReviewService;
@@ -17,14 +18,12 @@ class ReviewController extends Controller
     /**
      * Save the participant's review for an event they attended. The name is shown unless they choose to be anonymous.
      */
-    public function store(Request $request, Event $event): RedirectResponse
+    public function store(ReviewRequest $request, Event $event): RedirectResponse
     {
         Gate::authorize('create', Registration::class);
 
-        $data = $this->validated($request);
-
         try {
-            $this->service->create($request->user(), $event, $data);
+            $this->service->create($request->user(), $event, $request->review());
         } catch (ReviewRefused $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -35,14 +34,12 @@ class ReviewController extends Controller
     /**
      * Change the participant's own review.
      */
-    public function update(Request $request, Event $event): RedirectResponse
+    public function update(ReviewRequest $request, Event $event): RedirectResponse
     {
         Gate::authorize('create', Registration::class);
 
-        $data = $this->validated($request);
-
         try {
-            $this->service->update($request->user(), $event, $data);
+            $this->service->update($request->user(), $event, $request->review());
         } catch (ReviewRefused $e) {
             return redirect()->route('events.show', $event)->with('error', $e->getMessage());
         }
@@ -64,27 +61,5 @@ class ReviewController extends Controller
         }
 
         return redirect()->route('events.show', $event)->with('success', 'Ulasan dihapus.');
-    }
-
-    /**
-     * @return array{rating: int, comment: ?string, is_anonymous: bool}
-     */
-    private function validated(Request $request): array
-    {
-        $validated = $request->validate(
-            [
-                'rating' => ['required', 'integer', 'between:1,5'],
-                'comment' => ['nullable', 'string', 'max:1000'],
-                'is_anonymous' => ['boolean'],
-            ],
-            [],
-            ['rating' => 'rating', 'comment' => 'komentar', 'is_anonymous' => 'pilihan anonim'],
-        );
-
-        return [
-            'rating' => (int) $validated['rating'],
-            'comment' => $validated['comment'] ?? null,
-            'is_anonymous' => $request->boolean('is_anonymous'),
-        ];
     }
 }

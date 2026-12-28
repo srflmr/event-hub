@@ -45,6 +45,21 @@ php artisan schedule:work     # in a third terminal; runs scheduled tasks
 
 Full instructions for Docker and native MySQL on Linux, WSL, Windows and macOS are in **[SETUP.md](SETUP.md)**.
 
+## REST API
+
+The API is at `/api/v1` and answers in JSON.
+
+| Part | Endpoints | Token scope |
+| --- | --- | --- |
+| Public | `GET /events`, `GET /events/{id}` | none |
+| Participant | `GET /registrations`; `POST` and `DELETE /events/{id}/registration` and `/events/{id}/waitlist`; `POST`, `PUT` and `DELETE /events/{id}/review` | Peserta |
+
+Create a token on the page Token API in the account menu and send it as `Authorization: Bearer <token>`. Each token can send 60 requests to read and 20 requests to change data per minute. Without a token the limits count per IP address.
+
+An error has a message in Indonesian and a stable `code`, such as `{"message": "Kuota kegiatan sudah penuh.", "code": "full"}`.
+
+To try it in Postman, import `API-postman-collection.json` and set the collection variables `base_url` and `participant_token`. Never commit a token.
+
 ## Demo accounts
 
 `php artisan migrate --seed` creates these accounts. They all use the password `EventHubDemo2026!`.
