@@ -15,6 +15,7 @@ use App\Http\Controllers\Manage\ReviewController as ManageReviewController;
 use App\Http\Controllers\Manage\SubmissionController as ManageSubmissionController;
 use App\Http\Controllers\Manage\WaitlistController as ManageWaitlistController;
 use App\Http\Controllers\MyEventController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegistrationController;
@@ -57,6 +58,10 @@ Route::middleware('auth')->group(function () {
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
         ->middleware('throttle:profile-password')
         ->name('profile.password.update');
+
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::put('/notifications/read', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::put('/notifications/{notification}/open', [NotificationController::class, 'open'])->name('notifications.open');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

@@ -2062,3 +2062,56 @@ h4, .h4, h5, .h5, h6, .h6 {
     align-items: center;
     gap: .25rem .75rem;
 }
+
+/* Notifications: each row is a button, on its own page and in the navbar */
+.eh-notification-list > li + li {
+    border-top: 1px solid var(--eh-border-default);
+}
+
+.eh-notification {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    width: 100%;
+    padding: 1rem 1.5rem;
+    border: 0;
+    background-color: transparent;
+    color: var(--eh-text-primary);
+    text-align: start;
+}
+
+.eh-notification:hover {
+    background-color: var(--eh-bg-canvas);
+}
+
+/* The outline sits inside, because the card and the menu clip what sticks out */
+.eh-notification:focus-visible {
+    outline-offset: -3px;
+}
+
+.eh-notification-dot {
+    flex: none;
+    width: .5rem;
+    height: .5rem;
+    border-radius: 50%;
+}
+
+.eh-notification-unread .eh-notification-dot {
+    background-color: var(--eh-action-primary);
+}
+
+.eh-notification-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.eh-notification-unread .eh-notification-text {
+    font-weight: 600;
+}
+
+.eh-notification-time {
+    flex: none;
+    color: var(--eh-text-secondary);
+    font-size: .875rem;
+}

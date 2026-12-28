@@ -52,6 +52,24 @@ final class IndonesianDate
     }
 
     /**
+     * Notifications: "Baru saja", "5 menit lalu", "3 jam lalu", "Kemarin", "2 hari lalu", and the date after a week.
+     */
+    public static function ago(CarbonInterface $date): string
+    {
+        $minutes = (int) $date->diffInMinutes(now(), absolute: true);
+        $days = (int) $date->copy()->startOfDay()->diffInDays(now()->startOfDay(), absolute: true);
+
+        return match (true) {
+            $minutes < 1 => 'Baru saja',
+            $minutes < 60 => "{$minutes} menit lalu",
+            $days === 0 => intdiv($minutes, 60).' jam lalu',
+            $days === 1 => 'Kemarin',
+            $days <= 7 => "{$days} hari lalu",
+            default => self::short($date),
+        };
+    }
+
+    /**
      * Month of the date block on posters: "Des".
      */
     public static function shortMonth(CarbonInterface $date): string
