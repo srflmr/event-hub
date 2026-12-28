@@ -5,6 +5,7 @@ use App\Models\Registration;
 use App\Models\User;
 use App\Notifications\EventChanged;
 use App\Notifications\EventPublished;
+use App\Support\EventChange;
 use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -426,7 +427,7 @@ it('lets an admin update an event and tells registered and waitlisted participan
 
     foreach ([$registered, $waitlisted] as $participant) {
         Notification::assertSentToTimes($participant, EventChanged::class, 1);
-        Notification::assertSentTo($participant, EventChanged::class, fn (EventChanged $notification) => $notification->cancelled === false);
+        Notification::assertSentTo($participant, EventChanged::class, fn (EventChanged $notification) => $notification->toArray($participant)['message'] === 'Kegiatan diubah: Judul Baru (judul dan kuota berubah)');
     }
 
     Notification::assertNotSentTo($bystander, EventChanged::class);
@@ -515,11 +516,11 @@ it('builds the event change email for a change', function () {
     ]);
     $participant = User::factory()->create();
 
-    $notification = new EventChanged($event, cancelled: false);
+    $notification = new EventChanged($event, cancelled: false, fields: ['location', 'updated_at']);
     $mail = $notification->toMail($participant);
     $html = (string) $mail->render();
 
-    expect($mail->subject)->toBe('Kegiatan diubah: Seminar **Penting**')
+    expect($mail->subject)->toBe('Kegiatan diubah: Seminar **Penting** (lokasi berubah)')
         ->and($mail->actionText)->toBe('Lihat kegiatan')
         ->and($mail->actionUrl)->toBe(route('events.show', $event))
         ->and($html)->toContain('Penyelenggara mengubah informasi kegiatan berikut.')
@@ -528,9 +529,18 @@ it('builds the event change email for a change', function () {
         ->and($html)->toContain('Rabu, 16 Desember 2026 13.00–16.00 WIB')
         ->and($notification->toArray($participant))->toBe([
             'event_id' => $event->id,
-            'message' => 'Kegiatan diubah: Seminar **Penting**',
+            'message' => 'Kegiatan diubah: Seminar **Penting** (lokasi berubah)',
         ]);
 });
+
+it('says which fields of an event changed', function (array $fields, ?string $summary) {
+    expect(EventChange::summary($fields))->toBe($summary);
+})->with([
+    'none of the form' => [['updated_at', 'waitlist_status'], null],
+    'one' => [['audience'], 'pilihan Terbuka untuk berubah'],
+    'two, in the order of the form' => [['ends_at', 'starts_at'], 'waktu mulai dan waktu selesai berubah'],
+    'more' => [['title', 'quota', 'poster', 'updated_at'], '3 isian berubah'],
+]);
 
 it('keeps the quota at or above the registered count', function () {
     $organizer = User::factory()->organizer()->create();

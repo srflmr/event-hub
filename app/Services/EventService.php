@@ -68,7 +68,9 @@ class EventService
             }
 
             if ($event->wasChanged()) {
-                $this->afterCommit(fn () => $this->tellRegistrants($event, cancelled: false));
+                // Read now, because a later save of the event replaces the list.
+                $fields = array_keys($event->getChanges());
+                $this->afterCommit(fn () => $this->tellRegistrants($event, new EventChanged($event, cancelled: false, fields: $fields)));
             }
 
             // A later deadline opens registration again for people who still wait.
@@ -87,7 +89,7 @@ class EventService
             $event->forceFill(['cancelled_at' => now()])->save();
             $this->audit->record($actor, 'event.cancelled', $event, ['title' => $event->title]);
 
-            $this->afterCommit(fn () => $this->tellRegistrants($event, cancelled: true));
+            $this->afterCommit(fn () => $this->tellRegistrants($event, new EventChanged($event, cancelled: true)));
         });
     }
 
@@ -132,10 +134,10 @@ class EventService
     /**
      * Tell registered and waitlisted participants that the event changed or was cancelled.
      */
-    private function tellRegistrants(Event $event, bool $cancelled): void
+    private function tellRegistrants(Event $event, EventChanged $notification): void
     {
         User::query()
             ->whereIn('id', $event->registrations()->select('user_id'))
-            ->chunkById(200, fn ($users) => Notification::send($users, new EventChanged($event, $cancelled)));
+            ->chunkById(200, fn ($users) => Notification::send($users, $notification));
     }
 }
