@@ -169,6 +169,16 @@ class Event extends Model
     }
 
     /**
+     * Get the late attendance submissions of the registrations of the event.
+     *
+     * @return HasManyThrough<LateAttendanceSubmission, Registration, $this>
+     */
+    public function lateAttendanceSubmissions(): HasManyThrough
+    {
+        return $this->hasManyThrough(LateAttendanceSubmission::class, Registration::class);
+    }
+
+    /**
      * Get the reviews of the event.
      *
      * @return HasManyThrough<Review, Attendance, $this>
@@ -651,7 +661,7 @@ class Event extends Model
     }
 
     /**
-     * Add the registration, waitlist, attendance, walk-in, review and submission counts and the average rating.
+     * Add the registration, waitlist, attendance, walk-in, late attendance, review and submission counts and the average rating.
      */
     public function scopeWithSummary(Builder $query): void
     {
@@ -662,6 +672,7 @@ class Event extends Model
             'attendances as walk_in_count' => fn (Builder $query) => $query->walkIn(),
             'reviews',
             'submissions',
+            'lateAttendanceSubmissions',
         ])->withAvg('reviews', 'rating');
     }
 }

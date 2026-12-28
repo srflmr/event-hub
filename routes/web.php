@@ -9,6 +9,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LateAttendanceController;
 use App\Http\Controllers\Manage\AttendanceController as ManageAttendanceController;
 use App\Http\Controllers\Manage\EventController as ManageEventController;
+use App\Http\Controllers\Manage\LateAttendanceController as ManageLateAttendanceController;
 use App\Http\Controllers\Manage\RegistrationController as ManageRegistrationController;
 use App\Http\Controllers\Manage\ReviewController as ManageReviewController;
 use App\Http\Controllers\Manage\SubmissionController as ManageSubmissionController;
@@ -158,6 +159,16 @@ Route::middleware(['auth', 'verified'])
             ->middleware('throttle:manage-events')
             ->scopeBindings()
             ->name('attendance.destroy');
+        Route::get('/{event}/late-attendance', [ManageLateAttendanceController::class, 'index'])->name('late-attendance');
+        Route::prefix('/{event}/late-attendance/{lateAttendanceSubmission}')
+            ->name('late-attendance.')
+            ->controller(ManageLateAttendanceController::class)
+            ->scopeBindings()
+            ->group(function () {
+                Route::get('/proof', 'proof')->name('proof');
+                Route::post('/approve', 'approve')->middleware('throttle:record-attendance')->name('approve');
+                Route::post('/reject', 'reject')->middleware('throttle:record-attendance')->name('reject');
+            });
         Route::get('/{event}/reviews', [ManageReviewController::class, 'index'])->name('reviews');
         Route::delete('/{event}/reviews/{review}', [ManageReviewController::class, 'destroy'])
             ->middleware('throttle:manage-events')
