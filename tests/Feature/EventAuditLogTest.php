@@ -134,6 +134,7 @@ it('records a deleted review without its text or its author', function () {
     $event = Event::factory()->for($this->organizer, 'organizer')->past()->create();
     $review = Review::factory()->for(Attendance::factory()->create(['event_id' => $event->id]))->create();
     $admin = User::factory()->admin()->create();
+    $this->travelTo($event->review_closes_at->copy()->addSecond());
 
     $this->actingAs($admin)
         ->delete(route('manage.events.reviews.destroy', [$event, $review]))

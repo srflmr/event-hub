@@ -58,7 +58,7 @@ class ReviewController extends Controller
      */
     public function destroy(Request $request, Event $event, Review $review): RedirectResponse
     {
-        Gate::authorize('delete', $review);
+        Gate::authorize('delete', [$review, $event]);
 
         DB::transaction(function () use ($request, $event, $review): void {
             $review->delete();

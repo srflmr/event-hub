@@ -305,6 +305,7 @@ it('loads the tab script on every Kelola kegiatan tab', function (string $route)
 ]);
 
 it('shows the Hapus button and dialog only to admins', function () {
+    $this->travelTo('2026-12-08 00:00:00');
     $review = addEventReview($this->event);
     $admin = User::factory()->admin()->create();
 
@@ -327,6 +328,7 @@ it('shows the Hapus button and dialog only to admins', function () {
 });
 
 it('lets an admin delete a review', function () {
+    $this->travelTo('2026-12-08 00:00:00');
     $toDelete = addEventReview($this->event, ['rating' => 1]);
     $remaining = addEventReview($this->event, ['rating' => 5]);
     $admin = User::factory()->admin()->create();
@@ -348,6 +350,7 @@ it('lets an admin delete a review', function () {
 });
 
 it('forbids organizers and participants from deleting reviews', function (string $actor) {
+    $this->travelTo('2026-12-08 00:00:00');
     $review = addEventReview($this->event);
     $user = match ($actor) {
         'owner organizer' => $this->organizer,
@@ -372,6 +375,7 @@ it('redirects guests to the login page when deleting', function () {
 });
 
 it('returns 404 for a review of another event', function () {
+    $this->travelTo('2026-12-08 00:00:00');
     $otherEvent = manageReviewEvent($this->organizer, ['title' => 'Kegiatan Lain']);
     $otherReview = addEventReview($otherEvent);
     $admin = User::factory()->admin()->create();
@@ -383,26 +387,22 @@ it('returns 404 for a review of another event', function () {
     $this->assertModelExists($otherReview);
 });
 
-it('lets the participant review again after an admin deletes the review', function () {
-    $participant = User::factory()->student()->create();
-    $registration = Registration::factory()->for($this->event)->for($participant)->attended($this->event->starts_at->copy()->addMinutes(15))->create();
-    $review = Review::factory()->for($registration->findAttendance())->create(['rating' => 5]);
+it('keeps admins from deleting a review while the reviewer can still change it', function () {
+    $review = addEventReview($this->event);
     $admin = User::factory()->admin()->create();
+    $this->travelTo('2026-12-07 23:59:59');
 
-    $this->actingAs($admin)
-        ->delete(route('manage.events.reviews.destroy', [$this->event, $review]))
-        ->assertRedirect(route('manage.events.reviews', $this->event));
+    $this->actingAs($admin)->get(route('manage.events.reviews', $this->event))->assertDontSee('delete-review-');
+    $this->actingAs($admin)->delete(route('manage.events.reviews.destroy', [$this->event, $review]))->assertForbidden();
+    $this->assertModelExists($review);
 
-    $this->actingAs($participant)
-        ->post(route('events.review.store', $this->event), ['rating' => 3])
-        ->assertRedirect(route('events.show', $this->event))
-        ->assertSessionHas('success', 'Terima kasih, ulasan Anda sudah tersimpan.');
-
-    expect($registration->findAttendance()->review()->count())->toBe(1)
-        ->and($registration->findAttendance()->review()->value('rating'))->toBe(3);
+    $this->travelTo('2026-12-08 00:00:00');
+    $this->actingAs($admin)->delete(route('manage.events.reviews.destroy', [$this->event, $review]))->assertSessionHas('success');
+    $this->assertModelMissing($review);
 });
 
 it('limits review deletions per minute', function () {
+    $this->travelTo('2026-12-08 00:00:00');
     $reviews = collect(range(1, 11))->map(fn () => addEventReview($this->event));
     $admin = User::factory()->admin()->create();
 

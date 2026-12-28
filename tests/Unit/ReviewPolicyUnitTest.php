@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Attendance;
+use App\Models\Event;
 use App\Models\Review;
 use App\Models\User;
 use App\Policies\ReviewPolicy;
@@ -19,12 +20,15 @@ it('lets only the owning participant create a review', function (string $role, i
     'admin other id' => ['admin', 2, false],
 ]);
 
-it('lets only admins delete a review', function (string $role, bool $allowed) {
+it('lets only admins delete a review, after the review period', function (string $role, string $period, bool $allowed) {
     $user = (new User)->forceFill(['role' => $role]);
 
-    expect((new ReviewPolicy)->delete($user, new Review))->toBe($allowed);
+    $event = (new Event)->setDateFormat('Y-m-d H:i:s')->setRawAttributes(['ends_at' => now()->subDays(3)->format('Y-m-d H:i:s'), 'review_period_days' => $period === 'ended' ? 2 : 4]);
+
+    expect((new ReviewPolicy)->delete($user, new Review, $event))->toBe($allowed);
 })->with([
-    'participant' => ['participant', false],
-    'organizer' => ['organizer', false],
-    'admin' => ['admin', true],
+    'participant' => ['participant', 'ended', false],
+    'organizer' => ['organizer', 'ended', false],
+    'admin' => ['admin', 'ended', true],
+    'admin during the period' => ['admin', 'open', false],
 ]);
