@@ -14,10 +14,12 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * The rules for sending, changing and deleting a review as the reviewer.
+ * The rules for sending, changing and deleting a review as the reviewer, and for deleting one as an admin.
  */
 class ReviewService
 {
+    public function __construct(private readonly AuditLogService $audit) {}
+
     /**
      * Save the review of someone who attended the event, and tell the organizer and its team.
      *
@@ -74,6 +76,18 @@ class ReviewService
     {
         DB::transaction(function () use ($user, $event): void {
             $this->findOwn($user, $event)->delete();
+        });
+    }
+
+    /**
+     * Delete the review of someone else as an admin. It no longer counts in the average rating.
+     */
+    public function moderate(User $admin, Event $event, Review $review): void
+    {
+        DB::transaction(function () use ($admin, $event, $review): void {
+            $review->delete();
+            // The log says which event it was, never what the review said or who wrote it.
+            $this->audit->record($admin, 'review.deleted', $review, ['event_id' => $event->id]);
         });
     }
 

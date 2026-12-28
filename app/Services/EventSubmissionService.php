@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\SubmissionRefused;
 use App\Http\Requests\EventRequest;
 use App\Models\Event;
 use App\Models\EventSubmission;
@@ -134,7 +135,7 @@ class EventSubmissionService
      *
      * @param  array<int, string>  $versions  the version the admin saw per submission id
      *
-     * @throws ValidationException
+     * @throws SubmissionRefused
      */
     public function approve(User $admin, Event $event, array $versions): EventSubmission
     {
@@ -147,11 +148,11 @@ class EventSubmissionService
             $this->ensureWaiting($event, $submissions, count($versions));
 
             if ($submissions->contains(fn (EventSubmission $submission): bool => $submission->version() !== $versions[$submission->id])) {
-                $this->fail('Isi pengajuan baru saja berubah. Periksa kembali sebelum menyetujui.');
+                $this->fail('version_changed', 'Isi pengajuan baru saja berubah. Periksa kembali sebelum menyetujui.');
             }
 
             if ($submissions->count() > 1 && $submissions->contains(fn (EventSubmission $submission): bool => $submission->type !== 'update')) {
-                $this->fail('Hanya perubahan yang bisa disetujui sekaligus.');
+                $this->fail('not_only_changes', 'Hanya perubahan yang bisa disetujui sekaligus.');
             }
 
             foreach ($submissions as $submission) {
@@ -176,7 +177,7 @@ class EventSubmissionService
     /**
      * Reject a submission with a note for the organizer.
      *
-     * @throws ValidationException
+     * @throws SubmissionRefused
      */
     public function reject(User $admin, EventSubmission $submission, string $note): void
     {
@@ -259,7 +260,7 @@ class EventSubmissionService
         );
 
         if ($changedSince !== []) {
-            $this->fail('Isian ini sudah berubah sejak diajukan: '.implode(', ', array_map(fn (string $field): string => EventChange::LABELS[$field], $changedSince)).'.');
+            $this->fail('outdated', 'Isian ini sudah berubah sejak diajukan: '.implode(', ', array_map(fn (string $field): string => EventChange::LABELS[$field], $changedSince)).'.');
         }
 
         $data = array_map(fn (array $change): mixed => $change['new'], $changes);
@@ -277,7 +278,7 @@ class EventSubmissionService
     private function applyCancellation(User $admin, Event $event): void
     {
         if ($event->status === 'cancelled') {
-            $this->fail('Kegiatan sudah dibatalkan.');
+            $this->fail('already_cancelled', 'Kegiatan sudah dibatalkan.');
         }
 
         $this->events->cancel($admin, $event);
@@ -290,7 +291,7 @@ class EventSubmissionService
     private function applyDeletion(User $actor, Event $event): void
     {
         if ($event->registrations()->exists()) {
-            $this->fail('Kegiatan ini sudah punya pendaftar atau antrean, jadi tidak bisa dihapus.');
+            $this->fail('has_registrations', 'Kegiatan ini sudah punya pendaftar atau antrean, jadi tidak bisa dihapus.');
         }
 
         // The submissions go with the event, so their posters and the team come first.
@@ -340,11 +341,11 @@ class EventSubmissionService
     private function ensureWaiting(Event $event, Collection $submissions, int $expected): void
     {
         if ($submissions->where('status', 'pending')->count() !== $expected) {
-            $this->fail('Pengajuan ini sudah tidak menunggu persetujuan.');
+            $this->fail('not_waiting', 'Pengajuan ini sudah tidak menunggu persetujuan.');
         }
 
         if ($event->starts_at->isPast()) {
-            $this->fail('Kegiatan sudah dimulai, jadi pengajuan ini tidak diproses.');
+            $this->fail('already_started', 'Kegiatan sudah dimulai, jadi pengajuan ini tidak diproses.');
         }
     }
 
@@ -360,7 +361,7 @@ class EventSubmissionService
         $validator = Validator::make($values, $rules, EventRequest::messagesFor($event), (new EventRequest)->attributes());
 
         if ($validator->fails()) {
-            $this->fail('Pengajuan ini belum bisa disetujui. '.implode(' ', $validator->errors()->all()));
+            $this->fail('invalid', 'Pengajuan ini belum bisa disetujui. '.implode(' ', $validator->errors()->all()));
         }
     }
 
@@ -383,11 +384,11 @@ class EventSubmissionService
     }
 
     /**
-     * Stop the decision with a reason for the admin. The transaction is rolled back.
+     * Stop the decision with a message for the admin. The transaction is rolled back.
      */
-    private function fail(string $reason): never
+    private function fail(string $reason, string $message): never
     {
-        throw ValidationException::withMessages(['submissions' => $reason]);
+        throw SubmissionRefused::because($reason, $message);
     }
 
     /**

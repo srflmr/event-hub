@@ -74,6 +74,28 @@ class AttendanceService
     }
 
     /**
+     * Create the attendance code of an event, or replace it with another one.
+     *
+     * @return bool whether the event had a code before
+     */
+    public function replaceCode(User $actor, Event $event): bool
+    {
+        $hadCode = $event->attendance_code !== null;
+
+        do {
+            $code = Event::generateAttendanceCode();
+        } while ($code === $event->attendance_code);
+
+        DB::transaction(function () use ($actor, $event, $code, $hadCode): void {
+            $event->forceFill(['attendance_code' => $code])->save();
+            // The code itself stays out of the log.
+            $this->audit->record($actor, $hadCode ? 'event.attendance_code_replaced' : 'event.attendance_code_created', $event);
+        });
+
+        return $hadCode;
+    }
+
+    /**
      * Record a registered participant as present, for a manager of the event.
      *
      * @throws AttendanceRefused

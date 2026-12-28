@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\SubmissionRefused;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\EventSubmission;
@@ -11,7 +12,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class EventSubmissionController extends Controller
@@ -94,7 +94,7 @@ class EventSubmissionController extends Controller
 
         try {
             $submission = $this->service->approve($request->user(), $event, $validated['submissions']);
-        } catch (ValidationException $e) {
+        } catch (SubmissionRefused $e) {
             return redirect()->route('admin.event-submissions.show', $event)->with('error', $e->getMessage());
         }
 
@@ -117,7 +117,7 @@ class EventSubmissionController extends Controller
 
         try {
             $this->service->reject($request->user(), $submission, $validated['admin_note']);
-        } catch (ValidationException $e) {
+        } catch (SubmissionRefused $e) {
             return redirect()->route('admin.event-submissions.show', $event)->with('error', $e->getMessage());
         }
 

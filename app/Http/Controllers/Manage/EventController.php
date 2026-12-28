@@ -64,8 +64,6 @@ class EventController extends Controller
             $summary['upcoming'] = Event::whereIn('id', $eventIds)->status('upcoming')->count();
         }
 
-        $now = now();
-
         $events = Event::query()
             ->when($owner, fn ($query) => $query->whereBelongsTo($owner, 'organizer'))
             ->when($all, fn ($query) => $query->with('organizer:id,name'))
@@ -75,10 +73,7 @@ class EventController extends Controller
             ->when($filters['organizer'] ?? null, fn ($query, string $organizer) => $query->where('organizer_id', $organizer))
             ->when($filters['category'] ?? null, fn ($query, string $category) => $query->where('category', $category))
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->status($status))
-            // Events that have not ended come first, soonest first; ended events follow, newest first.
-            ->orderByRaw('ends_at <= ?', [$now])
-            ->orderByRaw('CASE WHEN ends_at > ? THEN starts_at END ASC', [$now])
-            ->orderByDesc('starts_at')
+            ->currentFirst()
             ->paginate(15)
             ->withQueryString();
 
