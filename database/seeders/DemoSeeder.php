@@ -40,7 +40,7 @@ class DemoSeeder extends Seeder
     private User $admin;
 
     /**
-     * Seed demo accounts, teams, events, submissions, registrations, late attendance, reviews and notifications.
+     * Seed demo accounts, teams, events, submissions, registrations, late attendance, reviews, notifications and an API token.
      *
      * Every event falls on a different day, so no participant has two
      * registrations whose event times overlap. The one exception overlaps
@@ -135,6 +135,9 @@ class DemoSeeder extends Seeder
             'institution' => null,
             'email_verified_at' => null,
         ]));
+
+        // Nobody knows the value of this token, so it only fills the list. Make a new one to use the API.
+        $budi->createToken('Aplikasi portal kampus', ['participant'], now()->addDays(30));
 
         // Rina is in two teams, so she can pick the organizer. Siti has an open invitation to answer.
         foreach ([$hmif, $bem] as $days => $organizer) {
