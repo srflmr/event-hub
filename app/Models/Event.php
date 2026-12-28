@@ -518,6 +518,26 @@ class Event extends Model
     }
 
     /**
+     * Get the last moment to submit late attendance: the end of the day after the event ends.
+     */
+    protected function lateAttendanceClosesAt(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): Carbon => $this->ends_at->copy()->addDay()->endOfDay(),
+        );
+    }
+
+    /**
+     * Whether registered participants can submit late attendance now.
+     */
+    public function lateAttendanceOpen(): bool
+    {
+        return $this->approved_at !== null
+            && $this->status === 'finished'
+            && Carbon::now()->lte($this->late_attendance_closes_at);
+    }
+
+    /**
      * Whether the review period has not started yet.
      */
     public function reviewPeriodNotStarted(): bool

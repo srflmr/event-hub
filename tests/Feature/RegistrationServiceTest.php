@@ -379,6 +379,7 @@ describe('actionFor', function () {
             'registration' => null,
             'conflicts' => new Collection,
             'seatsLeft' => 20,
+            'lateSubmission' => null,
             'walkIn' => false,
             'waitlistNumber' => null,
         ]);

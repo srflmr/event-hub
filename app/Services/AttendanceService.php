@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\AttendanceRefused;
 use App\Models\Attendance;
 use App\Models\Event;
+use App\Models\LateAttendanceSubmission;
 use App\Models\Registration;
 use App\Models\User;
 use App\Notifications\ReviewDeleted;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * The rules for recording and cancelling attendance.
+ * The rules for recording and cancelling attendance, and for late attendance submissions.
  */
 class AttendanceService
 {
@@ -172,6 +173,55 @@ class AttendanceService
             $attendance->delete();
             $this->audit->record($actor, 'attendance.deleted', $attendance, $this->auditDetails($attendance));
         });
+    }
+
+    /**
+     * Send proof of attendance after the event, once per registration.
+     *
+     * @param  string  $proofPath  the stored proof on the private disk
+     *
+     * @throws AttendanceRefused
+     */
+    public function submitLate(User $user, Event $event, string $proofPath): LateAttendanceSubmission
+    {
+        return DB::transaction(function () use ($user, $event, $proofPath): LateAttendanceSubmission {
+            // A manager may record the participant at the same moment, which locks the registration too.
+            $registration = $event->registrations()->whereBelongsTo($user)->lockForUpdate()->first();
+            $event = Event::query()->findOrFail($event->id);
+            $this->ensureLateAllowed($event, $registration);
+
+            $submission = new LateAttendanceSubmission(['registration_id' => $registration->id, 'proof_path' => $proofPath]);
+            $submission->status = 'pending';
+            $submission->save();
+
+            return $submission;
+        });
+    }
+
+    /**
+     * Refuse late attendance when the participant cannot submit it now.
+     *
+     * @throws AttendanceRefused
+     */
+    public function ensureLateAllowed(Event $event, ?Registration $registration): void
+    {
+        if ($registration?->status !== 'registered') {
+            throw new AttendanceRefused('not_registered', 'Anda belum terdaftar di kegiatan ini.');
+        }
+
+        if ($registration->findAttendance() !== null) {
+            throw $this->alreadyAttended();
+        }
+
+        if ($registration->lateAttendanceSubmission()->exists()) {
+            throw new AttendanceRefused('already_submitted', 'Kehadiran susulan untuk kegiatan ini sudah diajukan.');
+        }
+
+        if (! $event->lateAttendanceOpen()) {
+            throw $event->status === 'finished'
+                ? new AttendanceRefused('late_closed', 'Batas pengajuan kehadiran susulan sudah lewat.')
+                : new AttendanceRefused('not_finished', 'Kehadiran susulan hanya bisa diajukan setelah kegiatan selesai.');
+        }
     }
 
     /**

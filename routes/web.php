@@ -6,6 +6,7 @@ use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LateAttendanceController;
 use App\Http\Controllers\Manage\AttendanceController as ManageAttendanceController;
 use App\Http\Controllers\Manage\EventController as ManageEventController;
 use App\Http\Controllers\Manage\RegistrationController as ManageRegistrationController;
@@ -75,6 +76,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/events/{event}/attendance', [AttendanceController::class, 'store'])
         ->middleware('throttle:attendance')
         ->name('events.attendance.store');
+    Route::get('/events/{event}/late-attendance', [LateAttendanceController::class, 'show'])->name('events.late-attendance.show');
+    Route::post('/events/{event}/late-attendance', [LateAttendanceController::class, 'store'])
+        ->middleware('throttle:late-attendance')
+        ->name('events.late-attendance.store');
     Route::post('/events/{event}/review', [ReviewController::class, 'store'])
         ->middleware('throttle:reviews')
         ->name('events.review.store');

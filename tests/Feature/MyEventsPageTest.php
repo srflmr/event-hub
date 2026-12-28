@@ -94,7 +94,7 @@ it('shows finished and cancelled events in Riwayat, newest first', function () {
     // Beri ulasan appears twice because each width has its own link
     expect(myEventRows($response))->toBe([
         'Cancelled' => ['Waktu' => '17 Des 2026 13.00 WIB', 'Status' => 'Kegiatan dibatalkan', 'Kehadiran' => '–', 'Aksi' => '–'],
-        'Ends now' => ['Waktu' => '6 Des 2026 07.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => 'Belum tercatat', 'Aksi' => '–'],
+        'Ends now' => ['Waktu' => '6 Des 2026 07.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => 'Belum tercatat', 'Aksi' => 'Ajukan kehadiran susulan'],
         'Attended' => ['Waktu' => '2 Des 2026 13.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => 'Hadir', 'Aksi' => 'Beri ulasan Beri ulasan'],
         'Not attended' => ['Waktu' => '1 Des 2026 13.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => 'Belum tercatat', 'Aksi' => '–'],
     ]);

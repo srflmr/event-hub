@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\RegistrationRefused;
 use App\Models\Event;
+use App\Models\LateAttendanceSubmission;
 use App\Models\Registration;
 use App\Models\User;
 use App\Notifications\RegistrationConfirmed;
@@ -317,7 +318,7 @@ class RegistrationService
      * guest, not_participant, unverified, not_eligible, full, waitlist, conflict, open.
      * The state waitlist can have conflicts too.
      *
-     * @return array{state: string, registration: ?Registration, conflicts: Collection<int, Event>, seatsLeft: int, walkIn: bool, waitlistNumber: ?int}
+     * @return array{state: string, registration: ?Registration, conflicts: Collection<int, Event>, seatsLeft: int, lateSubmission: ?LateAttendanceSubmission, walkIn: bool, waitlistNumber: ?int}
      */
     public function actionFor(?User $user, Event $event): array
     {
@@ -354,6 +355,7 @@ class RegistrationService
             'registration' => $registration,
             'conflicts' => $conflicts,
             'seatsLeft' => $seatsLeft,
+            'lateSubmission' => $state === 'not_attended' ? $registration->lateAttendanceSubmission : null,
             'walkIn' => $attendance !== null && $registration?->status !== 'registered',
             'waitlistNumber' => match ($state) {
                 'waitlisted' => $registration->waitlistNumber(),

@@ -77,14 +77,21 @@
                                     <x-status-label tone="success">Hadir</x-status-label>
                                 @elseif ($tab !== 'riwayat')
                                     –
+                                @elseif ($event->late_status !== null && $event->late_status !== 'approved')
+                                    @php($late = \App\Models\LateAttendanceSubmission::statusLabel($event->late_status))
+                                    <x-status-label :tone="$late['tone']">{{ $late['text'] }}</x-status-label>
                                 @else
                                     <x-status-label tone="neutral">Belum tercatat</x-status-label>
                                 @endif
                             </td>
                             @if ($tab === 'riwayat')
-                                {{-- Links to the review form on the event detail page; "–" covers cancelled events, missing attendance and the day before reviews open. --}}
+                                {{-- Links to the review form on the event detail page or to late attendance; "–" covers cancelled events, attendance that can no longer be submitted and the day before reviews open. --}}
                                 <td data-label="Aksi" class="eh-col-fit">
-                                    @if ($cancelled || $event->attended_at === null)
+                                    @if (! $cancelled && $event->attended_at === null && $event->late_status !== null)
+                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('events.late-attendance.show', $event) }}">Lihat pengajuan</a>
+                                    @elseif (! $cancelled && $event->attended_at === null && $event->lateAttendanceOpen())
+                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('events.late-attendance.show', $event) }}">Ajukan kehadiran susulan</a>
+                                    @elseif ($cancelled || $event->attended_at === null)
                                         <span class="eh-table-empty">–</span>
                                     @elseif ($event->review_id !== null)
                                         <span class="small text-body-secondary">Ulasan terkirim</span>

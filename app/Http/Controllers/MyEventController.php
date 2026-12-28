@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\LateAttendanceSubmission;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\User;
@@ -36,6 +37,7 @@ class MyEventController extends Controller
             ->when($tab === 'antrean', fn (Builder $query) => $query->addSelect(['waitlist_number' => Registration::waitlistNumberQuery()]))
             // Only the key of the review, to know whether one exists without reading its rating or comment.
             ->addSelect(['review_id' => Review::select('id')->whereColumn('reviews.attendance_id', 'attendances.id')])
+            ->addSelect(['late_status' => LateAttendanceSubmission::select('status')->whereColumn('late_attendance_submissions.registration_id', 'registrations.id')])
             ->with('organizer:id,name')
             ->orderBy('events.starts_at', $direction)
             ->orderBy('events.id', $direction)
