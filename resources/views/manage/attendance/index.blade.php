@@ -106,8 +106,6 @@
                             <td data-label="Aksi" class="eh-col-fit">
                                 @cannot('changeAttendance', $event)
                                     <span class="eh-table-empty">–</span>
-                                @elseif ($attendance->review_exists && auth()->user()->role !== 'admin')
-                                    <span class="small text-body-secondary">Sudah mengulas. Hubungi admin.</span>
                                 @else
                                     <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal"
                                         data-bs-target="#cancel-attendance-{{ $attendance->id }}">{{ $attendance->is_registered ? 'Batalkan kehadiran' : 'Hapus' }}</button>

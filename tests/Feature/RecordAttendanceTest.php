@@ -241,8 +241,9 @@ it('lets only an admin cancel the attendance of someone who wrote a review', fun
     $review = Review::factory()->for($attendance)->create();
 
     $this->actingAs($this->organizer)->get(route('manage.events.attendance', $this->event))
-        ->assertSee('Sudah mengulas. Hubungi admin.')
-        ->assertDontSee('data-bs-target="#cancel-attendance-', false);
+        ->assertSee('data-bs-target="#cancel-attendance-', false)
+        ->assertDontSee('mengulas')
+        ->assertDontSee('Ulasannya ikut dihapus');
     $this->actingAs($this->organizer)->delete(route('manage.events.attendance.destroy', [$this->event, $attendance]))
         ->assertSessionHas('error', 'Peserta ini sudah mengulas. Hubungi admin untuk membatalkan kehadirannya.');
     $this->assertModelExists($review);
