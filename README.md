@@ -75,6 +75,8 @@ Four submissions wait for Admin Kemahasiswaan on the Pengajuan kegiatan page: a 
 
 Workshop Laravel untuk Pemula by Himpunan Mahasiswa Informatika is full and has an open waitlist with Nadia Putri in it. When Budi Santoso, Siti Rahma or Agus Wijaya cancels, she gets the seat.
 
+Budi Santoso, Siti Rahma, Himpunan Mahasiswa Informatika and Admin Kemahasiswaan have unread notifications. New notifications arrive in the app and by email only while the queue worker runs.
+
 These accounts are for local demos only. Never create them on a server that others can reach.
 
 ## Testing

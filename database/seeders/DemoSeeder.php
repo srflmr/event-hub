@@ -12,8 +12,16 @@ use App\Models\Review;
 use App\Models\StudyProgram;
 use App\Models\TeamMember;
 use App\Models\User;
+use App\Notifications\EventChanged;
+use App\Notifications\EventPublished;
+use App\Notifications\EventSubmitted;
+use App\Notifications\LateAttendanceSubmitted;
+use App\Notifications\RegistrationConfirmed;
+use App\Notifications\ReviewReceived;
+use App\Notifications\TeamInvitationReceived;
 use App\Services\AuditLogService;
 use Illuminate\Database\Seeder;
+use Illuminate\Notifications\Notification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -32,7 +40,7 @@ class DemoSeeder extends Seeder
     private User $admin;
 
     /**
-     * Seed demo accounts, teams, events, submissions, registrations, late attendance and reviews.
+     * Seed demo accounts, teams, events, submissions, registrations, late attendance, reviews and notifications.
      *
      * Every event falls on a different day, so no participant has two
      * registrations whose event times overlap. The one exception overlaps
@@ -452,6 +460,34 @@ class DemoSeeder extends Seeder
         ]);
         $this->register($dockerWorkshop, [$budi, $siti, $agus], attended: [$siti]);
         $this->walkIn($dockerWorkshop, $rina, ['name' => 'Hartono', 'participant_type' => 'staff', 'institution' => 'Fakultas Teknik']);
+
+        // A few in-app notifications, some of them read. No email is sent for them.
+        $this->notify($budi, new RegistrationConfirmed($careerSeminar), now()->subDays(6), read: true);
+        $this->notify($budi, new EventChanged($careerSeminar, cancelled: false, fields: ['location']), now()->subDays(2), read: true);
+        $this->notify($budi, new EventPublished($gitClass), now()->subHours(20));
+        $this->notify($budi, new EventPublished($bloodDrive), now()->subMinutes(40));
+        $this->notify($siti, new TeamInvitationReceived($hmif), now()->subDay());
+        $this->notify($hmif, new LateAttendanceSubmitted($posterContest, $siti), now()->subDays(3), read: true);
+        $this->notify($hmif, new ReviewReceived($posterContest, $budi->name), now()->subHours(3));
+        $this->notify($this->admin, new EventSubmitted($bloodDrive->id, $bloodDrive->title, 'cancel', $bem->name), now()->subDays(2));
+
+        // Seeding fires no model events, and the ids are reused after a fresh migration.
+        User::pluck('id')->each(fn (int $id) => User::forgetUnreadCount($id));
+    }
+
+    /**
+     * Store an in-app notification that arrived in the past.
+     */
+    private function notify(User $user, Notification $notification, Carbon $at, bool $read = false): void
+    {
+        $user->notifications()->make()->forceFill([
+            'id' => (string) Str::uuid(),
+            'type' => $notification::class,
+            'data' => $notification->toArray($user),
+            'read_at' => $read ? $at->copy()->addHour() : null,
+            'created_at' => $at,
+            'updated_at' => $at,
+        ])->save();
     }
 
     /**

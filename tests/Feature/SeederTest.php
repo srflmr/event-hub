@@ -12,6 +12,7 @@ use App\Models\StudyProgram;
 use App\Models\User;
 use App\Services\EventSubmissionService;
 use App\Services\RegistrationService;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
@@ -224,6 +225,22 @@ it('seeds a review Budi can still change and reviews an admin can delete', funct
         ->assertSee('Anonim, <time', false)
         ->assertDontSee('Agus Wijaya')
         ->assertSee('delete-review-');
+});
+
+it('seeds notifications whose pages open', function () {
+    $budi = User::where('email', 'budi.santoso@student.dummyuniversity.ac.id')->firstOrFail();
+
+    expect($budi->notifications()->count())->toBe(4)
+        ->and($budi->unreadNotificationsCount())->toBe(2);
+
+    DatabaseNotification::get()->each(function (DatabaseNotification $notification) {
+        $this->actingAs(User::findOrFail($notification->notifiable_id))
+            ->followingRedirects()
+            ->put(route('notifications.open', $notification->id))
+            ->assertOk()
+            ->assertDontSee('Kegiatan ini sudah tidak ada.')
+            ->assertDontSee('Tidak ada pengajuan yang menunggu');
+    });
 });
 
 it('seeds a participant who has not verified the email', function () {
