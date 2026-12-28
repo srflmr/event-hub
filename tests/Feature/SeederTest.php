@@ -5,6 +5,7 @@ use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\EventSubmission;
 use App\Models\Faculty;
+use App\Models\LateAttendanceSubmission;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\StudyProgram;
@@ -12,8 +13,10 @@ use App\Models\User;
 use App\Services\EventSubmissionService;
 use App\Services\RegistrationService;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
+    Storage::fake('local');
     $this->seed();
 });
 
@@ -188,6 +191,26 @@ it('seeds people who came without registering, with and without an account', fun
     $this->actingAs($hmif)
         ->get(route('manage.events.attendance', Event::where('title', 'Workshop Docker untuk Pemula')->firstOrFail()))
         ->assertSeeInOrder(['Hartono', 'Tanpa akun, Fakultas Teknik', 'Rina Wulandari']);
+});
+
+it('seeds late attendance that waits, was rejected and can still be submitted', function () {
+    $submissions = LateAttendanceSubmission::with('registration.user', 'registration.event')->get()->keyBy('status');
+
+    expect($submissions)->toHaveCount(2)
+        ->and($submissions['pending']->registration->user->name)->toBe('Siti Rahma')
+        ->and($submissions['pending']->registration->event->attendanceEditable())->toBeTrue()
+        ->and($submissions['rejected']->registration->user->name)->toBe('Nadia Putri');
+
+    foreach ($submissions as $submission) {
+        expect($submission->registration->findAttendance())->toBeNull()
+            ->and($submission->created_at->lte(now()))->toBeTrue();
+        Storage::disk('local')->assertExists($submission->proof_path);
+    }
+
+    $budi = User::where('email', 'budi.santoso@student.dummyuniversity.ac.id')->firstOrFail();
+    $event = Event::where('title', 'Bincang Alumni: Karier di Bidang Teknologi')->firstOrFail();
+
+    $this->actingAs($budi)->get(route('events.late-attendance.show', $event))->assertOk()->assertSee('Bukti kehadiran');
 });
 
 it('seeds a participant who has not verified the email', function () {

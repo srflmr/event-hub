@@ -76,6 +76,9 @@ features over new packages.
   attendance from one hour before the start until the review period ends
   (`Event::attendanceEditable()`). An attendance belongs to an event and a
   person, not to a registration. A review also belongs to an attendance.
+  Registered participants can submit late attendance once, until the end of the
+  day after the event (`Event::lateAttendanceOpen()`). Managers decide in the
+  same period as other attendance, and undecided submissions then expire.
 - **Event submissions:** organizers and team members submit new events, and
   changes, cancellations and deletions of published events, through
   `EventSubmissionService`. Admins apply them directly. `EventService` applies a
@@ -214,6 +217,7 @@ Reuse the existing Blade components and `eh-` classes before adding new ones.
 | Ikut antrean / Tinggalkan antrean | join / leave the waitlist |
 | Kehadiran susulan; Ajukan kehadiran susulan | late attendance (`late_attendance_submissions`) |
 | Hadir tanpa pendaftaran; Tanpa pendaftaran | walk-in attendance (`attendances` without a registration) |
+| Menunggu keputusan / Disetujui / Ditolak / Tidak diproses | status of a late attendance submission: `pending` / `approved` / `rejected` / `expired` |
 | Catat kehadiran / Batalkan kehadiran | record / cancel attendance |
 | Cara tercatat: Kode hadir / Dicatat pengelola / Susulan disetujui | `attendances.source`: `code` / `manual` / `late_submission` |
 | Kirim kode; Buat kode baru | submit / regenerate attendance code |

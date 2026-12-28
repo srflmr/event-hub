@@ -6,6 +6,7 @@ use App\Models\Attendance;
 use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\EventSubmission;
+use App\Models\LateAttendanceSubmission;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\StudyProgram;
@@ -15,6 +16,7 @@ use App\Services\AuditLogService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class DemoSeeder extends Seeder
@@ -30,7 +32,7 @@ class DemoSeeder extends Seeder
     private User $admin;
 
     /**
-     * Seed demo accounts, teams, events, submissions, registrations and reviews.
+     * Seed demo accounts, teams, events, submissions, registrations, late attendance and reviews.
      *
      * Every event falls on a different day, so no participant has two
      * registrations whose event times overlap. The one exception overlaps
@@ -416,6 +418,23 @@ class DemoSeeder extends Seeder
         $this->register($posterContest, [$budi, $siti, $nadia], attended: [$budi, $nadia], reviewed: [$budi]);
         $this->walkIn($posterContest, $rina, ['user_id' => $agus->id]);
 
+        // Siti waits for an answer on her late attendance. Nadia was rejected.
+        $this->submitLate($posterContest, $siti);
+        $this->submitLate($publicSpeaking, $nadia, 'Foto tidak menunjukkan lokasi kegiatan.');
+
+        // Finished yesterday, so Budi can submit late attendance until the end of the day of seeding.
+        $careerTalk = $this->event($career, -1, 9, 2, [
+            'title' => 'Bincang Alumni: Karier di Bidang Teknologi',
+            'description' => 'Alumni bercerita tentang pekerjaan pertama mereka di bidang teknologi.',
+            'category' => 'other',
+            'format' => 'online',
+            'online_url' => 'https://meet.example.com/bincang-alumni',
+            'quota' => 100,
+            'audience' => 'public',
+            'attendance_code' => Event::generateAttendanceCode(),
+        ]);
+        $this->register($careerTalk, [$budi, $hendra, $maya], attended: [$hendra, $maya]);
+
         // In progress from one hour before seeding until three hours after it, so the attendance code can be tried by hand.
         $startsAt = now()->subHour()->startOfMinute();
         $dockerWorkshop = $this->event($hmif, 0, 0, 4, [
@@ -509,7 +528,7 @@ class DemoSeeder extends Seeder
      *
      * @param  array<string, mixed>  $details
      */
-    private function log(User $actor, string $action, Event|EventSubmission|Attendance $subject, Carbon $at, array $details): void
+    private function log(User $actor, string $action, Event|EventSubmission|Attendance|LateAttendanceSubmission $subject, Carbon $at, array $details): void
     {
         AuditLog::factory()->create([
             'actor_id' => $actor->id,
@@ -599,6 +618,52 @@ class DemoSeeder extends Seeder
             'source' => 'manual',
             'attended_at' => $attendedAt->toDateTimeString(),
         ]));
+    }
+
+    /**
+     * Add a late attendance submission that waits, or that the organizer rejected with a note.
+     */
+    private function submitLate(Event $event, User $participant, ?string $rejection = null): void
+    {
+        $submittedAt = $this->between($event->ends_at, $event->late_attendance_closes_at);
+        $answeredAt = $rejection === null ? null : $this->between($submittedAt, $submittedAt->copy()->addDay());
+
+        $submission = LateAttendanceSubmission::factory()->create([
+            'registration_id' => $event->registrations()->whereBelongsTo($participant)->sole()->id,
+            'proof_path' => $this->proof($event),
+            'status' => $rejection === null ? 'pending' : 'rejected',
+            'decision_note' => $rejection,
+            'decided_by' => $rejection === null ? null : $event->organizer_id,
+            'decided_at' => $answeredAt,
+            'created_at' => $submittedAt,
+            'updated_at' => $answeredAt ?? $submittedAt,
+        ]);
+
+        if ($answeredAt !== null) {
+            $this->log($event->organizer, 'late_attendance_submission.rejected', $submission, $answeredAt, [
+                'event_id' => $event->id,
+                'user_id' => $participant->id,
+            ]);
+        }
+    }
+
+    /**
+     * Draw a plain example image and store it as proof on the private disk.
+     */
+    private function proof(Event $event): string
+    {
+        $image = imagecreatetruecolor(640, 360);
+        imagefill($image, 0, 0, imagecolorallocate($image, 226, 232, 240));
+        imagestring($image, 5, 40, 160, 'Contoh bukti kehadiran', imagecolorallocate($image, 30, 41, 59));
+
+        ob_start();
+        imagepng($image);
+
+        // One file per event, so seeding again replaces it.
+        $path = 'attendance-proofs/demo-'.Str::slug($event->title).'.png';
+        Storage::disk('local')->put($path, ob_get_clean());
+
+        return $path;
     }
 
     /**
