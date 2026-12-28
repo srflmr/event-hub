@@ -62,7 +62,7 @@ A change of a published event gives status 202, because it waits for an admin. T
 
 An error has a message in Indonesian and a stable `code`, such as `{"message": "Kuota kegiatan sudah penuh.", "code": "full"}`.
 
-To try it in Postman, import `API-postman-collection.json` and set the collection variables `base_url`, `participant_token`, `manager_token` and `admin_token`. Never commit a token.
+To try it in Postman, import `postman/API-postman-collection.json` and set the collection variables `base_url`, `participant_token`, `manager_token` and `admin_token`. Never commit a token.
 
 ## Demo accounts
 

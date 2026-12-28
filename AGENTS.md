@@ -105,7 +105,7 @@ features over new packages.
   approval with `EnsureEventIsPublished`. Manager routes answer 404 for an event of
   another organizer with `EnsureManagesEvent`. An action that the state of the event
   does not allow gives `ApiError::notPossibleNow()`. Add every endpoint to
-  `API-postman-collection.json` and the table in README.md.
+  `postman/API-postman-collection.json` and the table in README.md.
 - **Event submissions:** organizers and team members submit new events, and
   changes, cancellations and deletions of published events, through
   `EventSubmissionService`. Admins apply them directly. `EventService` applies a
