@@ -75,6 +75,9 @@ class ProfileController extends Controller
                 'remember_token' => Str::random(60),
             ])->save();
 
+            // Whoever knew the old password may have made a token.
+            $user->tokens()->delete();
+
             if ($user->role !== 'participant') {
                 $this->audit->record($user, 'user.password_changed', $user);
             }

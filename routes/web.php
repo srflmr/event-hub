@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\EventSubmissionController;
+use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EventController;
@@ -114,6 +115,16 @@ Route::middleware(['auth', 'verified', 'throttle:team'])
     ->group(function () {
         Route::post('/accept', 'accept')->name('accept');
         Route::delete('/', 'decline')->name('decline');
+    });
+
+Route::middleware(['auth', 'verified'])
+    ->prefix('api-tokens')
+    ->name('api-tokens.')
+    ->controller(ApiTokenController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('throttle:api-tokens')->name('store');
+        Route::delete('/{token}', 'destroy')->whereNumber('token')->name('destroy');
     });
 
 Route::middleware(['auth', 'verified'])

@@ -71,6 +71,9 @@ class PasswordResetController extends Controller
                     'remember_token' => Str::random(60),
                 ])->save();
 
+                // Whoever knew the old password may have made a token.
+                $user->tokens()->delete();
+
                 // The reset link reached this inbox, which proves the user owns the email.
                 if (! $user->hasVerifiedEmail()) {
                     $user->markEmailAsVerified();

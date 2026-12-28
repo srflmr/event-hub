@@ -91,6 +91,10 @@ features over new packages.
   Each reminder is marked in its own column in the same transaction, so it is sent
   once. A new start time clears the marks on the registrations. `shouldSend()`
   checks again when the queue sends it, because the event may have changed.
+- **API tokens** are made and revoked on the page Token API. `User::tokenScopes()`
+  and `User::tokenLifetimes()` list what an account may choose. A scope only
+  limits a token, so every request still needs a policy check. A new password
+  revokes all tokens.
 - **Event submissions:** organizers and team members submit new events, and
   changes, cancellations and deletions of published events, through
   `EventSubmissionService`. Admins apply them directly. `EventService` applies a
@@ -237,6 +241,8 @@ Reuse the existing Blade components and `eh-` classes before adding new ones.
 | Kegiatan yang dikelola | event list of an organizer, also for its active team members |
 | Pengingat | `reminders:send`; `reminded_24h_at`, `reminded_1h_at`, `late_attendance_reminder_sent_at` |
 | Notifikasi; Belum dibaca; Tandai semua sudah dibaca | `notifications`; `read_at` is empty; `notifications.read-all` |
+| Cakupan: Peserta / Pengelola / Admin | the ability of an API token: `participant` / `manager` / `admin` |
+| Cabut token | revoke an API token (`api-tokens.destroy`) |
 | Anggota tim | `team_members` (`organizer_id`, `member_id`) |
 | Diundang / Aktif | `accepted_at` is empty / filled |
 | Terima undangan / Tolak undangan / Batalkan undangan / Keluarkan | accept / decline / cancel an invitation / remove a member |

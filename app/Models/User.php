@@ -14,10 +14,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\HasApiTokens;
+use Laravel\Sanctum\PersonalAccessToken;
 
 #[Fillable([
     'name',
@@ -33,7 +37,16 @@ use Illuminate\Support\Str;
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
+
+    /**
+     * Every scope of an API token, with its label.
+     */
+    public const array TOKEN_SCOPES = [
+        'participant' => 'Peserta',
+        'manager' => 'Pengelola',
+        'admin' => 'Admin',
+    ];
 
     /**
      * The participant types with their label.
@@ -177,6 +190,44 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         return $years;
+    }
+
+    /**
+     * Get the API tokens that have not expired.
+     *
+     * @return MorphMany<PersonalAccessToken, $this>
+     */
+    public function activeTokens(): MorphMany
+    {
+        return $this->tokens()->where('expires_at', '>', now());
+    }
+
+    /**
+     * Get the scopes the user may give an API token, with their label. A scope never gives more than the account may do.
+     *
+     * @return array<string, string>
+     */
+    public function tokenScopes(): array
+    {
+        $scopes = match ($this->role) {
+            'admin' => ['admin'],
+            'organizer' => ['manager'],
+            default => $this->activeTeams->isNotEmpty() ? ['participant', 'manager'] : ['participant'],
+        };
+
+        return Arr::only(self::TOKEN_SCOPES, $scopes);
+    }
+
+    /**
+     * Get the lifetimes the user may give an API token, in days with their label. The first one is the default.
+     *
+     * @return array<int, string>
+     */
+    public function tokenLifetimes(): array
+    {
+        $lifetimes = [7 => '7 hari', 30 => '30 hari', 90 => '90 hari'];
+
+        return $this->role === 'admin' ? $lifetimes : $lifetimes + [365 => '1 tahun'];
     }
 
     /**

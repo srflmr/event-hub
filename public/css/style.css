@@ -390,6 +390,21 @@ h4, .h4, h5, .h5, h6, .h6 {
     }
 }
 
+/* A new API token with its copy button */
+.eh-token-row {
+    display: flex;
+    gap: .5rem;
+    max-width: 40rem;
+}
+
+.eh-token-row .form-control {
+    background-color: var(--bs-secondary-bg);
+}
+
+.eh-token-row .btn {
+    flex: none;
+}
+
 /* Teams on the profile page: one bordered row per organizer, with its buttons
    below the name on phones and beside it from 768px */
 .eh-team-list {
