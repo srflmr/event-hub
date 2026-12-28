@@ -648,6 +648,22 @@ class Event extends Model
     }
 
     /**
+     * Search and filter a list of managed events, with everything ManagedEventResource shows of each.
+     *
+     * @param  array<string, mixed>  $filters  validated search and status
+     */
+    public function scopeFilterForManagers(Builder $query, array $filters): void
+    {
+        $query
+            ->withSummary()
+            ->with(['organizer:id,name', 'publicationSubmission'])
+            ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->where('title', 'like', "%{$search}%"))
+            ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->status($status))
+            ->currentFirst()
+            ->orderBy('id');
+    }
+
+    /**
      * Put events that have not ended first, soonest first, and then the ended ones, newest first.
      */
     public function scopeCurrentFirst(Builder $query): void

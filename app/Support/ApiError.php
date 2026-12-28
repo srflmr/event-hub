@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Exceptions\AttendanceRefused;
 use App\Exceptions\RegistrationRefused;
 use App\Exceptions\ReviewRefused;
 use Illuminate\Auth\AuthenticationException;
@@ -27,6 +28,10 @@ class ApiError
             return self::response(401, 'unauthenticated', 'Token tidak ada atau tidak berlaku.', headers: ['WWW-Authenticate' => 'Bearer']);
         }
 
+        if ($e instanceof AttendanceRefused) {
+            return self::response($e->reason === 'no_account' ? 422 : 409, $e->reason, $e->getMessage());
+        }
+
         if ($e instanceof RegistrationRefused || $e instanceof ReviewRefused) {
             return self::response(match ($e->reason) {
                 'not_participant', 'unverified', 'not_eligible', 'not_attended' => 403,
@@ -48,6 +53,14 @@ class ApiError
         };
 
         return self::response($status, $code, $message, headers: $e instanceof HttpExceptionInterface ? $e->getHeaders() : []);
+    }
+
+    /**
+     * Refuse an action of a manager or admin that the event does not allow in its current state.
+     */
+    public static function notPossibleNow(): JsonResponse
+    {
+        return self::response(409, 'not_possible_now', 'Tindakan ini tidak bisa dilakukan pada keadaan kegiatan saat ini.');
     }
 
     /**
