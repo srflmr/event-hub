@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Gate;
 class ReviewController extends Controller
 {
     /**
-     * Save the participant's anonymous review for an event they attended.
+     * Save the participant's review for an event they attended. The name is shown unless they choose to be anonymous.
      */
     public function store(Request $request, Event $event): RedirectResponse
     {
@@ -24,9 +24,10 @@ class ReviewController extends Controller
             [
                 'rating' => ['required', 'integer', 'between:1,5'],
                 'comment' => ['nullable', 'string', 'max:1000'],
+                'is_anonymous' => ['boolean'],
             ],
             [],
-            ['rating' => 'rating', 'comment' => 'komentar'],
+            ['rating' => 'rating', 'comment' => 'komentar', 'is_anonymous' => 'pilihan anonim'],
         );
 
         if ($event->cancelled_at !== null) {
@@ -59,8 +60,7 @@ class ReviewController extends Controller
             $attendance->review()->create([
                 'rating' => $validated['rating'],
                 'comment' => $validated['comment'] ?? null,
-                // The form promises anonymity until it offers a choice.
-                'is_anonymous' => true,
+                'is_anonymous' => $request->boolean('is_anonymous'),
             ]);
         } catch (UniqueConstraintViolationException) {
             return back()->with('error', 'Anda sudah mengirim ulasan untuk kegiatan ini.');

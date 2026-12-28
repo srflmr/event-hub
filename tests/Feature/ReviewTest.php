@@ -45,9 +45,41 @@ it('saves a review with a rating and comment from an attended participant', func
         'attendance_id' => $registration->findAttendance()->id,
         'rating' => 4,
         'comment' => 'Materinya sangat bermanfaat dan terstruktur.',
-        'is_anonymous' => true,
+        'is_anonymous' => false,
     ]);
     Notification::assertNothingSent();
+});
+
+it('keeps the reviewer anonymous only when they ask for it', function (array $input, bool $anonymous) {
+    $event = reviewableEvent();
+    Registration::factory()->for($event)->for($this->user)->attended('2026-11-30 09:15:00')->create();
+
+    $this->actingAs($this->user)->post(route('events.review.store', $event), ['rating' => 4, ...$input])->assertSessionHas('success');
+
+    expect(Review::sole()->is_anonymous)->toBe($anonymous);
+})->with([
+    'not sent' => [[], false],
+    'unchecked' => [['is_anonymous' => '0'], false],
+    'checked' => [['is_anonymous' => '1'], true],
+]);
+
+it('shows an unchecked anonymous choice and keeps it after an error', function () {
+    $event = reviewableEvent();
+    Registration::factory()->for($event)->for($this->user)->attended('2026-11-30 09:15:00')->create();
+    $boxes = function (string $html): array {
+        preg_match_all('/<input type="checkbox"[^>]*name="is_anonymous"[^>]*>/s', $html, $found);
+
+        return array_map(fn (string $box) => str_contains($box, 'checked>') || (bool) preg_match('/\schecked\s/', $box), $found[0]);
+    };
+
+    $page = $this->actingAs($this->user)->get(route('events.show', $event))
+        ->assertSee('Kirim sebagai anonim')
+        ->assertSee('Nama Anda tampil di ulasan, kecuali Anda memilih anonim.');
+    expect($boxes($page->getContent()))->toBe([false, false]);
+
+    $page = $this->actingAs($this->user)->from(route('events.show', $event))->followingRedirects()
+        ->post(route('events.review.store', $event), ['comment' => 'Bagus', 'is_anonymous' => '1']);
+    expect($boxes($page->getContent()))->toBe([true, true]);
 });
 
 it('saves a review without a comment or with an empty comment as null', function (array $payload) {

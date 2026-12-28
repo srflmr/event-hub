@@ -4,9 +4,7 @@ use App\Models\Event;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\User;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
@@ -188,10 +186,20 @@ it('paginates reviews at 15 per page with newest first and breaks timestamp ties
         ->assertSeeInOrder(['Komentar kedua', 'Komentar pertama']);
 });
 
-it('hides the reviewer identity and shows only Anonim with the short date', function () {
+it('shows the name of the reviewer', function () {
+    addEventReview($this->event, ['created_at' => '2026-12-01 14:00:00'], ['name' => 'Siti <b>Rahma</b>', 'email' => 'siti@example.com']);
+
+    $this->actingAs($this->organizer)
+        ->get(route('manage.events.reviews', $this->event))
+        ->assertSee('Siti &lt;b&gt;Rahma&lt;/b&gt;, <time', false)
+        ->assertDontSee('siti@example.com')
+        ->assertDontSee('Anonim');
+});
+
+it('hides the identity of an anonymous reviewer', function () {
     addEventReview(
         $this->event,
-        ['created_at' => '2026-12-01 14:00:00', 'updated_at' => '2026-12-01 14:00:00'],
+        ['is_anonymous' => true, 'created_at' => '2026-12-01 14:00:00', 'updated_at' => '2026-12-01 14:00:00'],
         ['name' => 'Rahasia Peserta', 'email' => 'rahasia.peserta@example.com'],
     );
 
@@ -203,24 +211,14 @@ it('hides the reviewer identity and shows only Anonim with the short date', func
         ->assertSee('Anonim, <time datetime="2026-12-01T14:00:00+07:00">1 Des 2026</time>', false);
 });
 
-it('never queries reviews together with users', function () {
-    addEventReview($this->event);
-    addEventReview($this->event);
+it('never loads the name of an anonymous reviewer', function () {
+    addEventReview($this->event, ['is_anonymous' => true]);
 
-    $queries = [];
-    DB::listen(function (QueryExecuted $query) use (&$queries) {
-        $queries[] = strtolower($query->sql);
-    });
-
-    $this->actingAs($this->organizer)
+    $reviews = $this->actingAs(User::factory()->admin()->create())
         ->get(route('manage.events.reviews', $this->event))
-        ->assertOk();
+        ->viewData('reviews');
 
-    $reviewQueries = array_filter($queries, fn (string $sql) => str_contains($sql, 'reviews'));
-    $joinedToUsers = array_filter($reviewQueries, fn (string $sql) => str_contains($sql, 'users'));
-
-    expect($reviewQueries)->not->toBeEmpty()
-        ->and($joinedToUsers)->toBeEmpty();
+    expect($reviews->sole()->getAttributes())->toMatchArray(['reviewer_name' => null])->not->toHaveKey('attendance_id');
 });
 
 it('escapes html in comments, keeps line breaks, and omits the paragraph when comment is null', function () {

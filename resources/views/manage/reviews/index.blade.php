@@ -64,7 +64,7 @@
                                             <i class="bi {{ $i <= $review->rating ? 'bi-star-fill' : 'bi-star' }}" aria-hidden="true"></i>
                                         @endfor
                                     </span>
-                                    <span class="small text-body-secondary">Anonim, <time datetime="{{ $review->created_at->toAtomString() }}">{{ \App\Support\IndonesianDate::short($review->created_at) }}</time></span>
+                                    <span class="small text-body-secondary">{{ $review->is_anonymous ? 'Anonim' : $review->reviewer_name }}, <time datetime="{{ $review->created_at->toAtomString() }}">{{ \App\Support\IndonesianDate::short($review->created_at) }}</time></span>
                                     @can('delete', $review)
                                         <button type="button" class="btn btn-sm btn-outline-danger ms-auto" data-bs-toggle="modal"
                                             data-bs-target="#delete-review-{{ $review->id }}">Hapus</button>
