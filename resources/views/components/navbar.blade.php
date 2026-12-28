@@ -25,6 +25,7 @@
                 @endif
             @endguest
             @auth
+                <x-notification-bell />
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" role="button"
                         data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menu akun {{ auth()->user()->name }}">

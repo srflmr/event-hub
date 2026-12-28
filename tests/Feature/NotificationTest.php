@@ -154,3 +154,30 @@ it('keeps the number of unread notifications until one arrives or is read', func
     $this->user->notify(new TeamInvitationReceived(TeamMember::factory()->create()->organizer));
     expect($this->user->unreadNotificationsCount())->toBe(1);
 });
+
+it('shows the bell with the unread notifications in the navbar', function (int $unread, string $label, ?string $badge) {
+    storedNotification($this->user, EventPublished::class, ['message' => 'Kegiatan baru: Sudah dibaca'])->markAsRead();
+
+    for ($i = 1; $i <= $unread; $i++) {
+        storedNotification($this->user, EventPublished::class, ['message' => "Kegiatan baru: Nomor {$i}"]);
+    }
+
+    $html = $this->actingAs($this->user)->get(route('home'))
+        ->assertSee('aria-label="'.$label.'"', false)
+        ->assertSee('Lihat semua notifikasi')
+        ->getContent();
+
+    expect(substr_count($html, 'eh-notification-compact'))->toBe(min($unread + 1, 10));
+    $badge === null
+        ? expect($html)->not->toContain('eh-bell-count')
+        : expect($html)->toContain('<span class="eh-bell-count" aria-hidden="true">'.$badge.'</span>');
+})->with([
+    'none' => [0, 'Notifikasi', null],
+    'nine' => [9, 'Notifikasi, 9 belum dibaca', '9'],
+    'ten' => [10, 'Notifikasi, 10 belum dibaca', '9+'],
+]);
+
+it('explains an empty bell and hides it from guests', function () {
+    $this->get(route('home'))->assertDontSee('eh-bell');
+    $this->actingAs($this->user)->get(route('home'))->assertSee('Belum ada notifikasi.');
+});
