@@ -83,7 +83,7 @@
                     @foreach ($tokens as $token)
                         <tr>
                             <td class="eh-table-title">{{ $token->name }}</td>
-                            <td data-label="Cakupan">{{ \App\Models\User::TOKEN_SCOPES[$token->abilities[0]] }}</td>
+                            <td data-label="Cakupan">{{ \App\Models\User::TOKEN_SCOPES[$token->abilities[0]] ?? $token->abilities[0] }}</td>
                             @foreach (['Dibuat' => $token->created_at, 'Kedaluwarsa' => $token->expires_at, 'Terakhir dipakai' => $token->last_used_at] as $label => $date)
                                 <td data-label="{{ $label }}">
                                     @if ($date !== null)

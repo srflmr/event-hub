@@ -640,6 +640,22 @@ class Event extends Model
     }
 
     /**
+     * Keep the events the participant registered for, waits for or attended, with only the rows of that participant.
+     */
+    public function scopeOfParticipant(Builder $query, User $user): void
+    {
+        $query
+            ->where(fn (Builder $query) => $query
+                ->whereHas('registrations', fn (Builder $query) => $query->whereBelongsTo($user))
+                ->orWhereHas('attendances', fn (Builder $query) => $query->whereBelongsTo($user)))
+            ->with([
+                'organizer:id,name',
+                'registrations' => fn (HasMany $query) => $query->select('registrations.*')->whereBelongsTo($user)->withWaitlistNumber(),
+                'attendances' => fn (HasMany $query) => $query->whereBelongsTo($user)->with('review'),
+            ]);
+    }
+
+    /**
      * Limit the query to events with the given status key.
      *
      * Pending and rejected events were not approved. The other keys only match approved events.

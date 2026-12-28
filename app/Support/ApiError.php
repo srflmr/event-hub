@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Exceptions\RegistrationRefused;
+use App\Exceptions\ReviewRefused;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
@@ -25,6 +27,15 @@ class ApiError
             return self::response(401, 'unauthenticated', 'Token tidak ada atau tidak berlaku.', headers: ['WWW-Authenticate' => 'Bearer']);
         }
 
+        if ($e instanceof RegistrationRefused || $e instanceof ReviewRefused) {
+            return self::response(match ($e->reason) {
+                'not_participant', 'unverified', 'not_eligible', 'not_attended' => 403,
+                'not_registered', 'not_waitlisted', 'not_reviewed' => 404,
+                // The request is fine, but the event or the participant is in another state.
+                default => 409,
+            }, $e->reason, $e->getMessage());
+        }
+
         $status = $e instanceof HttpExceptionInterface ? $e->getStatusCode() : 500;
 
         [$code, $message] = match ($status) {
@@ -40,10 +51,12 @@ class ApiError
     }
 
     /**
+     * Answer with an error that is not an exception.
+     *
      * @param  array<string, mixed>  $extra
      * @param  array<string, mixed>  $headers
      */
-    private static function response(int $status, string $code, string $message, array $extra = [], array $headers = []): JsonResponse
+    public static function response(int $status, string $code, string $message, array $extra = [], array $headers = []): JsonResponse
     {
         return response()->json(['message' => $message, 'code' => $code, ...$extra], $status, $headers);
     }

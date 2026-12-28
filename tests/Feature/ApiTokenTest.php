@@ -104,6 +104,8 @@ it('offers the scopes and lifetimes the account may use', function (string $acco
 
 it('shows the scope of a token, also after the user left the team', function () {
     $this->user->createToken('Skrip kegiatan', ['manager'], now()->addDay());
+    // Not made on this page, but the page must still open.
+    $this->user->createToken('Dari tinker', expiresAt: now()->addDay());
 
     $this->actingAs($this->user)->get(route('api-tokens.index'))->assertSeeInOrder(['Token aktif', 'Skrip kegiatan', 'Pengelola', '2 Des 2026']);
 });
