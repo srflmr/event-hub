@@ -105,6 +105,11 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by((string) $request->user()->id);
         });
 
+        // Creating a token asks for the password, so this also slows down guessing it.
+        RateLimiter::for('api-tokens', function (Request $request) {
+            return Limit::perMinute(5)->by((string) $request->user()->id);
+        });
+
         // Indonesian verification email. It contains no user-supplied data.
         VerifyEmail::toMailUsing(function (object $notifiable, string $url) {
             return (new MailMessage)

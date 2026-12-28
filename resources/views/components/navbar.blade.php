@@ -87,6 +87,11 @@
                                     href="{{ route('admin.accounts.index') }}">Kelola akun</a>
                             </li>
                         @endcan
+                        <li>
+                            <a @class(['dropdown-item', 'active' => request()->routeIs('api-tokens.*')])
+                                @if (request()->routeIs('api-tokens.*')) aria-current="page" @endif
+                                href="{{ route('api-tokens.index') }}">Token API</a>
+                        </li>
                         @if (Route::has('logout'))
                             <li><hr class="dropdown-divider"></li>
                             <li>
