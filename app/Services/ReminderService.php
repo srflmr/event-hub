@@ -64,8 +64,7 @@ class ReminderService
                 ->update(['late_attendance_reminder_sent_at' => now()]);
 
             if ($claimed === 1) {
-                $pending = $event->lateAttendanceSubmissions()->where('late_attendance_submissions.status', 'pending')->count();
-                Notification::send($event->organizerAccounts(), new LateAttendanceReminder($event, $pending));
+                Notification::send($event->organizerAccounts(), new LateAttendanceReminder($event));
             }
 
             return $claimed;
@@ -90,10 +89,10 @@ class ReminderService
                 // Someone who registered after this moment just got an email with the same information.
                 ->whereRaw('registrations.created_at <= date_sub(events.starts_at, interval ? hour)', [$hoursBefore]))
             ->with(['event', 'user'])
-            ->chunkById(200, function ($registrations) use ($column, &$sent): void {
+            ->chunkById(200, function ($registrations) use ($column, $hoursBefore, &$sent): void {
                 foreach ($registrations as $registration) {
                     // One failure must not stop the other reminders. It is tried again a minute later.
-                    $sent += rescue(fn (): int => $this->remindOnce($registration, $column), 0);
+                    $sent += rescue(fn (): int => $this->remindOnce($registration, $column, $hoursBefore), 0);
                 }
             });
 
@@ -103,9 +102,9 @@ class ReminderService
     /**
      * Mark the reminder as sent and send it, both or neither, so nobody gets it twice.
      */
-    private function remindOnce(Registration $registration, string $column): int
+    private function remindOnce(Registration $registration, string $column, int $hoursBefore): int
     {
-        return DB::transaction(function () use ($registration, $column): int {
+        return DB::transaction(function () use ($registration, $column, $hoursBefore): int {
             // The participant may have cancelled, or another run may have sent it, since the list was read.
             $claimed = Registration::whereKey($registration->id)
                 ->where('status', 'registered')
@@ -113,27 +112,10 @@ class ReminderService
                 ->update([$column => now()]);
 
             if ($claimed === 1) {
-                $registration->user->notify(new EventReminder($registration->event, $this->when($registration, $column)));
+                $registration->user->notify(new EventReminder($registration->event, $hoursBefore));
             }
 
             return $claimed;
         });
-    }
-
-    /**
-     * Say when the event starts, also right when the reminder is late.
-     */
-    private function when(Registration $registration, string $column): string
-    {
-        $startsAt = $registration->event->starts_at;
-
-        if ($column === 'reminded_24h_at') {
-            return $startsAt->isSameDay(now()) ? 'hari ini' : 'besok';
-        }
-
-        $minutes = (int) ceil(now()->diffInMinutes($startsAt));
-
-        // The scheduler checks once a minute, so 59 minutes still counts as an hour.
-        return $minutes >= 59 ? '1 jam lagi' : "{$minutes} menit lagi";
     }
 }

@@ -89,7 +89,8 @@ features over new packages.
   `MarkdownText::escape()`.
 - **Reminders** live in `ReminderService`, which the scheduler runs every minute.
   Each reminder is marked in its own column in the same transaction, so it is sent
-  once. A new start time clears the marks on the registrations.
+  once. A new start time clears the marks on the registrations. `shouldSend()`
+  checks again when the queue sends it, because the event may have changed.
 - **Event submissions:** organizers and team members submit new events, and
   changes, cancellations and deletions of published events, through
   `EventSubmissionService`. Admins apply them directly. `EventService` applies a

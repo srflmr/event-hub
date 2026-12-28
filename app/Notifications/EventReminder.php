@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Event;
+use App\Models\User;
 use App\Support\IndonesianDate;
 use App\Support\MarkdownText;
 use Illuminate\Bus\Queueable;
@@ -18,9 +19,17 @@ class EventReminder extends Notification implements ShouldQueue
     use Queueable;
 
     /**
-     * @param  string  $when  when the event starts, such as "besok" or "1 jam lagi"
+     * The start time the reminder was made for, to notice a change while it waits in the queue.
      */
-    public function __construct(public Event $event, public string $when) {}
+    public string $startsAt;
+
+    /**
+     * @param  int  $hoursBefore  24 for the first reminder and 1 for the last one
+     */
+    public function __construct(public Event $event, public int $hoursBefore)
+    {
+        $this->startsAt = $event->starts_at->toDateTimeString();
+    }
 
     /**
      * @return list<string>
@@ -31,6 +40,20 @@ class EventReminder extends Notification implements ShouldQueue
     }
 
     /**
+     * Check again right before sending, because the queue may have been late.
+     */
+    public function shouldSend(User $notifiable, string $channel): bool
+    {
+        // The last reminder takes over 1 hour before the start.
+        $sendBefore = $this->hoursBefore === 24 ? $this->event->starts_at->copy()->subHour() : $this->event->starts_at;
+
+        return $this->event->cancelled_at === null
+            && $this->event->starts_at->toDateTimeString() === $this->startsAt
+            && now()->lt($sendBefore)
+            && $this->event->registrations()->where('user_id', $notifiable->id)->where('status', 'registered')->exists();
+    }
+
+    /**
      * User text is escaped so it cannot add links or formatting to the email.
      */
     public function toMail(object $notifiable): MailMessage
@@ -38,7 +61,7 @@ class EventReminder extends Notification implements ShouldQueue
         $mail = (new MailMessage)
             ->subject($this->subject())
             ->greeting('Halo!')
-            ->line("Kegiatan berikut dimulai {$this->when}.")
+            ->line("Kegiatan berikut dimulai {$this->when()}.")
             ->line('**'.MarkdownText::escape($this->event->title).'**')
             ->line(IndonesianDate::range($this->event->starts_at, $this->event->ends_at))
             ->line($this->event->format === 'online' ? 'Online' : MarkdownText::escape($this->event->location));
@@ -68,6 +91,21 @@ class EventReminder extends Notification implements ShouldQueue
      */
     private function subject(): string
     {
-        return "Pengingat: {$this->event->title} dimulai {$this->when}";
+        return "Pengingat: {$this->event->title} dimulai {$this->when()}";
+    }
+
+    /**
+     * Say when the event starts, counted from the moment the reminder is sent.
+     */
+    private function when(): string
+    {
+        if ($this->hoursBefore === 24) {
+            return $this->event->starts_at->isToday() ? 'hari ini' : 'besok';
+        }
+
+        $minutes = (int) ceil(now()->diffInMinutes($this->event->starts_at));
+
+        // The scheduler checks once a minute, so 59 minutes still counts as an hour.
+        return $minutes >= 59 ? '1 jam lagi' : "{$minutes} menit lagi";
     }
 }

@@ -10,10 +10,10 @@ use App\Notifications\LateAttendanceReminder;
 use App\Services\EventService;
 use App\Services\ReminderService;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
-    Notification::fake();
     $this->travelTo('2026-12-01 08:00:00');
     $this->event = Event::factory()->create([
         'title' => 'Seminar Karier',
@@ -31,8 +31,8 @@ beforeEach(function () {
  */
 function reminderMessages(User $user): array
 {
-    return Notification::sent($user, EventReminder::class)
-        ->map(fn (EventReminder $reminder) => $reminder->toArray($user)['message'])->all();
+    return $user->notifications()->where('type', EventReminder::class)->reorder('created_at')->get()
+        ->map(fn (DatabaseNotification $notification) => $notification->data['message'])->all();
 }
 
 it('runs every minute', function () {
@@ -101,6 +101,7 @@ it('skips a reminder that was due before the participant registered', function (
 ]);
 
 it('does not remind for other events or people', function (string $case) {
+    Notification::fake();
     match ($case) {
         'waitlisted' => $this->registration->forceFill(['status' => 'waitlisted'])->save(),
         'cancelled event' => $this->event->forceFill(['cancelled_at' => now()])->save(),
@@ -151,7 +152,7 @@ it('builds the reminder email', function (string $format, ?string $location, arr
     $this->event->forceFill(['title' => 'Seminar [x](https://example.com)', 'format' => $format, 'location' => $location, 'online_url' => 'https://meet.example.com/rahasia'])->save();
     $this->travelTo('2026-12-15 13:00:00');
 
-    $html = (string) (new EventReminder($this->event, 'besok'))->toMail($this->registration->user)->render();
+    $html = (string) (new EventReminder($this->event, 24))->toMail($this->registration->user)->render();
 
     expect($html)->toContain('Kegiatan berikut dimulai besok.', 'Rabu, 16 Desember 2026 13.00–16.00 WIB', 'sampai Rabu, 16 Desember 2026 12.00 WIB.', ...$lines)
         ->not->toContain('href="https://example.com"')
@@ -162,13 +163,14 @@ it('builds the reminder email', function (string $format, ?string $location, arr
     }
 
     $this->travelTo('2026-12-16 12:00:01');
-    expect((string) (new EventReminder($this->event, '1 jam lagi'))->toMail($this->registration->user)->render())->not->toContain('Pendaftaran bisa dibatalkan');
+    expect((string) (new EventReminder($this->event, 1))->toMail($this->registration->user)->render())->not->toContain('Pendaftaran bisa dibatalkan');
 })->with([
     'onsite' => ['offline', 'Aula *Utama*', ['Aula *Utama*'], ['Tautan kegiatan']],
     'online' => ['online', null, ['Online', 'Tautan kegiatan ada di halaman detail kegiatan.'], []],
 ]);
 
 it('reminds the managers once, 24 hours before the review period ends', function () {
+    Notification::fake();
     $this->event->forceFill(['review_period_days' => 7])->save();
     $member = TeamMember::factory()->for($this->event->organizer, 'organizer')->create(['accepted_at' => now()])->member;
     LateAttendanceSubmission::factory()->for($this->registration)->create();
@@ -200,6 +202,7 @@ it('reminds the managers once, 24 hours before the review period ends', function
 });
 
 it('does not remind the managers when nothing waits or the review period ended', function (string $status, string $now) {
+    Notification::fake();
     $this->event->forceFill(['review_period_days' => 7])->save();
     LateAttendanceSubmission::factory()->for($this->registration)->create(['status' => $status]);
 
@@ -209,4 +212,43 @@ it('does not remind the managers when nothing waits or the review period ended',
 })->with([
     'decided' => ['approved', '2026-12-23 08:00:00'],
     'review period ended' => ['pending', '2026-12-24 00:00:00'],
+]);
+
+it('checks a reminder again when the queue was late', function (string $madeAt, string $sentAt, ?Closure $change, array $messages) {
+    config(['queue.default' => 'database']);
+    $this->travelTo($madeAt);
+    expect(app(ReminderService::class)->remindParticipants())->toBe(1)
+        ->and(reminderMessages($this->registration->user))->toBe([]);
+
+    $change?->call($this);
+    $this->travelTo($sentAt);
+    $this->artisan('queue:work', ['--stop-when-empty' => true])->assertSuccessful();
+
+    expect(reminderMessages($this->registration->user))->toBe($messages);
+})->with([
+    'the next day' => ['2026-12-15 13:00:00', '2026-12-16 08:00:00', null, ['Pengingat: Seminar Karier dimulai hari ini']],
+    'when the last reminder takes over' => ['2026-12-15 13:00:00', '2026-12-16 12:00:00', null, []],
+    '20 minutes before the start' => ['2026-12-16 12:00:00', '2026-12-16 12:40:00', null, ['Pengingat: Seminar Karier dimulai 20 menit lagi']],
+    'after the start' => ['2026-12-16 12:00:00', '2026-12-16 13:00:00', null, []],
+    'cancelled event' => ['2026-12-15 13:00:00', '2026-12-15 13:05:00', fn () => $this->event->forceFill(['cancelled_at' => now()])->save(), []],
+    'new start' => ['2026-12-15 13:00:00', '2026-12-15 13:05:00', fn () => $this->event->forceFill(['starts_at' => '2026-12-16 14:00:00'])->save(), []],
+    'cancelled registration' => ['2026-12-15 13:00:00', '2026-12-15 13:05:00', fn () => $this->registration->delete(), []],
+]);
+
+it('checks the reminder of the managers again when the queue was late', function (string $status, string $sentAt, int $reminders) {
+    $this->event->forceFill(['review_period_days' => 7])->save();
+    $submission = LateAttendanceSubmission::factory()->for($this->registration)->create();
+    config(['queue.default' => 'database']);
+    $this->travelTo('2026-12-23 00:00:00');
+    expect(app(ReminderService::class)->remindManagers())->toBe(1);
+
+    $submission->forceFill(['status' => $status])->save();
+    $this->travelTo($sentAt);
+    $this->artisan('queue:work', ['--stop-when-empty' => true])->assertSuccessful();
+
+    expect($this->event->organizer->notifications()->where('type', LateAttendanceReminder::class)->count())->toBe($reminders);
+})->with([
+    'still waiting' => ['pending', '2026-12-23 08:00:00', 1],
+    'decided' => ['approved', '2026-12-23 08:00:00', 0],
+    'review period ended' => ['pending', '2026-12-24 00:00:00', 0],
 ]);
