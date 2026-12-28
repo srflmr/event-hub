@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Services\RegistrationService;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -21,10 +20,7 @@ class EventController extends Controller
     {
         abort_unless(Gate::allows('visit', $event), 404);
 
-        $event->load('organizer:id,name')->loadCount([
-            'registrations as registered_count' => fn (Builder $query) => $query->where('status', 'registered'),
-            'registrations as waitlisted_count' => fn (Builder $query) => $query->where('status', 'waitlisted'),
-        ]);
+        $event->load('organizer:id,name')->loadCount(Event::seatCounts());
 
         return view('events.show', [
             'event' => $event,

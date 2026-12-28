@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\IndonesianDate;
 use App\Support\PhoneNumber;
+use Closure;
 use Database\Factories\EventFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -342,6 +343,19 @@ class Event extends Model
     }
 
     /**
+     * Get the counts of people with a seat and in the waitlist, for withCount() and loadCount().
+     *
+     * @return array<string, Closure(Builder): Builder>
+     */
+    public static function seatCounts(): array
+    {
+        return [
+            'registrations as registered_count' => fn (Builder $query) => $query->where('status', 'registered'),
+            'registrations as waitlisted_count' => fn (Builder $query) => $query->where('status', 'waitlisted'),
+        ];
+    }
+
+    /**
      * Get the start and end of the event as one line.
      */
     protected function scheduleLabel(): Attribute
@@ -666,8 +680,7 @@ class Event extends Model
     public function scopeWithSummary(Builder $query): void
     {
         $query->withCount([
-            'registrations as registered_count' => fn (Builder $query) => $query->where('status', 'registered'),
-            'registrations as waitlisted_count' => fn (Builder $query) => $query->where('status', 'waitlisted'),
+            ...self::seatCounts(),
             'attendances as attended_count' => fn (Builder $query) => $query->registered(),
             'attendances as walk_in_count' => fn (Builder $query) => $query->walkIn(),
             'reviews',
