@@ -7,9 +7,11 @@ use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Review;
 use App\Models\User;
+use App\Notifications\ReviewReceived;
 use App\Support\IndonesianDate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * The rules for sending, changing and deleting a review as the reviewer.
@@ -17,7 +19,7 @@ use Illuminate\Support\Facades\Gate;
 class ReviewService
 {
     /**
-     * Save the review of someone who attended the event.
+     * Save the review of someone who attended the event, and tell the organizer and its team.
      *
      * @param  array{rating: int, comment: ?string, is_anonymous: bool}  $data
      *
@@ -32,7 +34,17 @@ class ReviewService
                 throw new ReviewRefused('already_reviewed', 'Anda sudah mengirim ulasan untuk kegiatan ini.');
             }
 
-            return $attendance->review()->create($data);
+            $review = $attendance->review()->create($data);
+
+            // When sending the message fails, the review stays saved and the error is reported.
+            DB::afterCommit(fn () => rescue(fn () => Notification::send(
+                // A team member who reviews their own event needs no message about it.
+                $event->organizerAccounts()->reject(fn (User $account): bool => $account->is($user)),
+                // An anonymous reviewer is left out here, so the queue and the inbox never hold the name.
+                new ReviewReceived($event, $review->is_anonymous ? null : $user->name),
+            )));
+
+            return $review;
         });
     }
 

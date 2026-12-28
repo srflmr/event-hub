@@ -82,6 +82,10 @@ features over new packages.
 - **Review rules** live in `ReviewService`, which only the reviewer uses. The name
   of a reviewer is shown unless `is_anonymous` is set. Never load or show who
   wrote an anonymous review.
+- **Notifications:** queued classes in `app/Notifications` for email and the app.
+  `toArray()` gives `event_id` and `message`, and the message equals the email
+  subject. When a notification opens another page than the event page, add it to
+  `NotificationLink`. Escape user text in emails with `MarkdownText::escape()`.
 - **Event submissions:** organizers and team members submit new events, and
   changes, cancellations and deletions of published events, through
   `EventSubmissionService`. Admins apply them directly. `EventService` applies a
@@ -226,6 +230,7 @@ Reuse the existing Blade components and `eh-` classes before adding new ones.
 | Kirim kode; Buat kode baru | submit / regenerate attendance code |
 | Kegiatan saya | participant registrations page |
 | Kegiatan yang dikelola | event list of an organizer, also for its active team members |
+| Notifikasi; Belum dibaca; Tandai semua sudah dibaca | `notifications`; `read_at` is empty; `notifications.read-all` |
 | Anggota tim | `team_members` (`organizer_id`, `member_id`) |
 | Diundang / Aktif | `accepted_at` is empty / filled |
 | Terima undangan / Tolak undangan / Batalkan undangan / Keluarkan | accept / decline / cancel an invitation / remove a member |

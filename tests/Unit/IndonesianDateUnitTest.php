@@ -52,6 +52,25 @@ it('formats a time range over two days with the end date', function () {
     expect(IndonesianDate::timeRange($start, $end))->toBe('13.00 WIB sampai 17 Des 2026 12.00 WIB');
 });
 
+it('says how long ago something happened', function (string $date, string $text) {
+    Carbon::setTestNow('2026-12-16 10:00:00');
+
+    expect(IndonesianDate::ago(Carbon::parse($date)))->toBe($text);
+
+    Carbon::setTestNow();
+})->with([
+    ['2026-12-16 09:59:01', 'Baru saja'],
+    ['2026-12-16 09:59:00', '1 menit lalu'],
+    ['2026-12-16 09:00:01', '59 menit lalu'],
+    ['2026-12-16 09:00:00', '1 jam lalu'],
+    ['2026-12-16 00:00:00', '10 jam lalu'],
+    ['2026-12-15 23:59:59', 'Kemarin'],
+    ['2026-12-15 00:00:00', 'Kemarin'],
+    ['2026-12-14 23:59:59', '2 hari lalu'],
+    ['2026-12-09 00:00:00', '7 hari lalu'],
+    ['2026-12-08 23:59:59', '8 Des 2026'],
+]);
+
 it('formats the short month of the date block', function (int $month, string $label) {
     expect(IndonesianDate::shortMonth(Carbon::create(2026, $month, 16)))->toBe($label);
 })->with([

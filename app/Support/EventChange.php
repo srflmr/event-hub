@@ -35,6 +35,15 @@ final class EventChange
         'poster' => 'Poster',
     ];
 
+    /**
+     * Names that read well inside a sentence, where the label does not.
+     */
+    private const NAMES = [
+        'starts_at' => 'waktu mulai',
+        'ends_at' => 'waktu selesai',
+        'audience' => 'pilihan Terbuka untuk',
+    ];
+
     private const DATES = ['starts_at', 'ends_at', 'registration_closes_at'];
 
     /**
@@ -76,6 +85,24 @@ final class EventChange
     public static function fields(array $changes): array
     {
         return array_values(array_intersect(array_keys(self::LABELS), array_keys($changes)));
+    }
+
+    /**
+     * Say which fields changed, such as "lokasi dan kuota berubah", or how many when there are more than two.
+     *
+     * Columns that are not on the event form are left out, so nothing may remain.
+     *
+     * @param  list<string>  $fields
+     */
+    public static function summary(array $fields): ?string
+    {
+        $names = array_map(fn (string $field): string => self::NAMES[$field] ?? lcfirst(self::LABELS[$field]), self::fields(array_flip($fields)));
+
+        return match (true) {
+            $names === [] => null,
+            count($names) > 2 => count($names).' isian berubah',
+            default => implode(' dan ', $names).' berubah',
+        };
     }
 
     private static function line(string $field, mixed $old, mixed $new): string

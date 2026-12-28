@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 #[Fillable([
@@ -237,6 +238,38 @@ class User extends Authenticatable implements MustVerifyEmail
                 'students' => $this->participant_type === 'student',
                 default => true,
             };
+    }
+
+    /**
+     * Get how many notifications the user has not read.
+     *
+     * Every page shows this number, so it is kept for up to 5 minutes. A new or read notification clears it.
+     */
+    public function unreadNotificationsCount(): int
+    {
+        return Cache::remember(self::unreadCountKey($this->id), now()->addMinutes(5), fn (): int => $this->unreadNotifications()->count());
+    }
+
+    /**
+     * Mark every notification of the user as read.
+     */
+    public function markNotificationsAsRead(): void
+    {
+        $this->unreadNotifications()->update(['read_at' => now()]);
+        self::forgetUnreadCount($this->id);
+    }
+
+    /**
+     * Clear the stored number of unread notifications.
+     */
+    public static function forgetUnreadCount(int $userId): void
+    {
+        Cache::forget(self::unreadCountKey($userId));
+    }
+
+    private static function unreadCountKey(int $userId): string
+    {
+        return "unread-notifications:{$userId}";
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Event;
+use App\Support\EventChange;
 use App\Support\IndonesianDate;
 use App\Support\MarkdownText;
 use Illuminate\Bus\Queueable;
@@ -17,7 +18,10 @@ class EventChanged extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public Event $event, public bool $cancelled) {}
+    /**
+     * @param  list<string>  $fields  the changed columns, empty for a cancelled event
+     */
+    public function __construct(public Event $event, public bool $cancelled, public array $fields = []) {}
 
     /**
      * @return list<string>
@@ -59,6 +63,12 @@ class EventChanged extends Notification implements ShouldQueue
      */
     private function subject(): string
     {
-        return ($this->cancelled ? 'Kegiatan dibatalkan: ' : 'Kegiatan diubah: ').$this->event->title;
+        if ($this->cancelled) {
+            return 'Kegiatan dibatalkan: '.$this->event->title;
+        }
+
+        $summary = EventChange::summary($this->fields);
+
+        return 'Kegiatan diubah: '.$this->event->title.($summary === null ? '' : " ({$summary})");
     }
 }
