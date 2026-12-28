@@ -83,8 +83,9 @@ class EventSubmission extends Model
      */
     public function version(): string
     {
+        // Inside a model, $this->changes is a property of Eloquent itself and not the column.
         return hash('sha256', json_encode([
-            $this->changes,
+            $this->getAttribute('changes'),
             $this->type === 'create' ? $this->event->only($this->event->getFillable()) : null,
         ]));
     }
