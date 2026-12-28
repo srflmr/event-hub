@@ -107,7 +107,7 @@
                 <p class="d-flex flex-wrap align-items-center gap-2 mt-3 mb-0">Kehadiran susulan <x-status-label :tone="$late['tone']">{{ $late['text'] }}</x-status-label></p>
                 <a class="btn btn-outline-primary mt-3" href="{{ route('events.late-attendance.show', $event) }}">Lihat pengajuan</a>
             @elseif ($event->lateAttendanceOpen())
-                <a class="btn btn-primary mt-3" href="{{ route('events.late-attendance.show', $event) }}">Ajukan kehadiran susulan</a>
+                <a class="btn btn-outline-primary mt-3" href="{{ route('events.late-attendance.show', $event) }}">Ajukan kehadiran susulan</a>
                 <p class="text-body-secondary small mt-2 mb-0">Batas pengajuan <time datetime="{{ $event->late_attendance_closes_at->toAtomString() }}">{{ \App\Support\IndonesianDate::longWithTime($event->late_attendance_closes_at) }}</time></p>
             @endif
             @break
