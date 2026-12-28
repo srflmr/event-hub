@@ -15,6 +15,7 @@ use App\Notifications\LateAttendanceSubmitted;
 use App\Notifications\RegistrationConfirmed;
 use App\Notifications\RegistrationReceived;
 use App\Notifications\ReviewDeleted;
+use App\Notifications\ReviewReceived;
 use App\Notifications\SeatReceived;
 use App\Notifications\TeamInvitationDeclined;
 use App\Notifications\TeamInvitationReceived;
@@ -94,6 +95,7 @@ it('marks a notification as read and opens its page', function (string $type, st
     [ReviewDeleted::class, 'events.show'],
     [RegistrationReceived::class, 'manage.events.registrations'],
     [LateAttendanceSubmitted::class, 'manage.events.late-attendance'],
+    [ReviewReceived::class, 'manage.events.reviews'],
     [EventSubmissionDecided::class, 'manage.events.show'],
     [EventSubmissionOvertaken::class, 'manage.events.submissions'],
     [EventSubmissionsClosed::class, 'manage.events.submissions'],

@@ -4,7 +4,9 @@ use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Models\Review;
+use App\Models\TeamMember;
 use App\Models\User;
+use App\Notifications\ReviewReceived;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 
@@ -48,8 +50,29 @@ it('saves a review with a rating and comment from an attended participant', func
         'comment' => 'Materinya sangat bermanfaat dan terstruktur.',
         'is_anonymous' => false,
     ]);
-    Notification::assertNothingSent();
 });
+
+it('tells the organizer and its team about a new review once', function (bool $anonymous) {
+    $event = reviewableEvent(['title' => 'Seminar Karier']);
+    $member = TeamMember::factory()->for($event->organizer, 'organizer')->create(['accepted_at' => now()])->member;
+    TeamMember::factory()->for($event->organizer, 'organizer')->for($this->user, 'member')->create(['accepted_at' => now()]);
+    $this->user->update(['name' => '[Budi](https://example.com)']);
+    Attendance::factory()->for($event)->for($this->user)->create();
+
+    $this->actingAs($this->user)->post(route('events.review.store', $event), ['rating' => 1, 'comment' => 'Rahasia sekali', 'is_anonymous' => $anonymous]);
+    $this->actingAs($this->user)->put(route('events.review.update', $event), ['rating' => 5]);
+
+    Notification::assertCount(2);
+    Notification::assertSentTo([$event->organizer, $member], function (ReviewReceived $notification, array $channels, User $recipient) use ($anonymous) {
+        $html = (string) $notification->toMail($recipient)->render();
+
+        return $notification->toArray($recipient)['message'] === 'Ulasan baru: Seminar Karier'
+            && ! str_contains($html, 'Rahasia sekali')
+            && ! str_contains($html, 'href="https://example.com"')
+            && str_contains($html, 'Pengulas: Anonim') === $anonymous
+            && str_contains(serialize($notification), 'Budi') !== $anonymous;
+    });
+})->with([false, true]);
 
 it('keeps the reviewer anonymous only when they ask for it', function (array $input, bool $anonymous) {
     $event = reviewableEvent();
