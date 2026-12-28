@@ -12,7 +12,7 @@ Core features, including ones still being built:
 - Public event list with search, filters, sorting and pagination.
 - Event registration with a quota, an optional waitlist and a schedule clash check.
 - Attendance by code, recorded by the organizer (including people without a registration), or submitted late with proof.
-- Reviews and a summary per event.
+- Reviews, with the name of the reviewer or anonymous, and a summary per event.
 - In-app and email notifications, including automatic event reminders.
 - Audit log of changes made by admins and event managers.
 - REST API secured with Laravel Sanctum tokens.
@@ -67,7 +67,7 @@ Full instructions for Docker and native MySQL on Linux, WSL, Windows and macOS a
 
 The demo data has one event in progress, Workshop Docker untuk Pemula by Himpunan Mahasiswa Informatika, from one hour before seeding until three hours after it. Budi Santoso is registered but not yet recorded as present, so he can enter the attendance code shown to the organizer in the Kehadiran tab. Agus Wijaya is registered too, so the organizer can record him under Catat kehadiran. Hartono came without registering and has no account. Run `php artisan migrate:fresh --seed` again to reset it.
 
-Agus Wijaya also came to Kompetisi Desain Poster by the same organizer without registering. He sees it in the Riwayat tab and can review it.
+Agus Wijaya also came to Kompetisi Desain Poster by the same organizer without registering. He sees it in the Riwayat tab and can review it. Budi Santoso already reviewed this event and can still change or delete his review. The review period of Workshop Public Speaking has ended, so Admin Kemahasiswaan can delete its reviews. One of them is anonymous.
 
 Budi Santoso was not recorded at Bincang Alumni: Karier di Bidang Teknologi by Pusat Karier, which finished the day before seeding. He can submit late attendance until the end of the day of seeding. Siti Rahma did so for Kompetisi Desain Poster, and Himpunan Mahasiswa Informatika can decide in the Kehadiran susulan tab. Badan Eksekutif Mahasiswa rejected the late attendance of Nadia Putri for Workshop Public Speaking.
 
