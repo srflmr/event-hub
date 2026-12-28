@@ -3,7 +3,9 @@
 use App\Models\AuditLog;
 use App\Models\TeamMember;
 use App\Models\User;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Laravel\Sanctum\PersonalAccessToken;
 
 beforeEach(function () {
@@ -159,4 +161,46 @@ it('records the tokens of organizers and admins in the audit log, without the to
         ['actor_id' => $organizer->id, 'action' => 'user.token_created', 'subject_type' => 'user', 'subject_id' => $organizer->id, 'details' => ['name' => 'Postman demo', 'scope' => 'manager', 'token_id' => $token->id]],
         ['actor_id' => $organizer->id, 'action' => 'user.token_revoked', 'subject_type' => 'user', 'subject_id' => $organizer->id, 'details' => ['name' => 'Postman demo', 'token_id' => $token->id]],
     ])->and(DB::table('audit_logs')->pluck('details')->implode(''))->not->toContain('eventhub_');
+});
+
+it('revokes every token of the user when the password changes', function (Closure $change) {
+    $other = User::factory()->create()->createToken('Milik orang lain', ['participant'], now()->addDay())->accessToken;
+    $this->user->createToken('Postman demo', ['participant'], now()->addDay());
+    $this->user->createToken('Aplikasi portal kampus', ['participant'], now()->addDay());
+
+    $change->call($this)->assertSessionHasNoErrors()->assertSessionHas('success');
+
+    expect(PersonalAccessToken::sole()->id)->toBe($other->id);
+})->with([
+    'on the profile page' => fn () => $this->actingAs($this->user)->put(route('profile.password.update'), [
+        'current_password' => 'password',
+        'password' => 'kata sandi baru yang panjang',
+        'password_confirmation' => 'kata sandi baru yang panjang',
+    ]),
+    'with a reset link' => fn () => $this->post(route('password.update'), [
+        'token' => Password::createToken($this->user),
+        'email' => $this->user->email,
+        'password' => 'kata sandi baru yang panjang',
+        'password_confirmation' => 'kata sandi baru yang panjang',
+    ]),
+]);
+
+it('keeps the tokens when the password change fails', function () {
+    $this->user->createToken('Postman demo', ['participant'], now()->addDay());
+
+    $this->actingAs($this->user)->put(route('profile.password.update'), ['current_password' => 'salah'])->assertSessionHasErrorsIn('updatePassword', 'current_password');
+
+    expect($this->user->tokens()->count())->toBe(1);
+});
+
+it('deletes tokens that expired more than a day ago', function () {
+    $this->user->createToken('Lama', ['participant'], now()->subHours(25));
+    $this->user->createToken('Baru lewat', ['participant'], now()->subHours(23));
+    $this->user->createToken('Aktif', ['participant'], now()->addDay());
+
+    $scheduled = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains($event->command, 'sanctum:prune-expired --hours=24'));
+    expect($scheduled?->expression)->toBe('0 * * * *');
+
+    $this->artisan('sanctum:prune-expired', ['--hours' => 24])->assertSuccessful();
+    expect($this->user->tokens()->pluck('name')->all())->toBe(['Baru lewat', 'Aktif']);
 });
