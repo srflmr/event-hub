@@ -12,6 +12,7 @@ use App\Notifications\LateAttendanceDecided;
 use App\Notifications\LateAttendanceSubmitted;
 use App\Notifications\ReviewDeleted;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -274,6 +275,43 @@ class AttendanceService
             $event = $this->lockForManaging($actor, $event);
             $this->decide($actor, $event, $this->lockPending($event, $submission), 'rejected', $note);
         });
+    }
+
+    /**
+     * Close the submissions nobody decided on before the review period ended, and tell the participants.
+     *
+     * @return int the number of closed submissions
+     */
+    public function closeExpiredLate(): int
+    {
+        $closed = 0;
+
+        $events = Event::query()
+            // Only events that ended have submissions. The review period itself is calculated in the model.
+            ->where('ends_at', '<', now())
+            ->whereHas('lateAttendanceSubmissions', fn (Builder $query) => $query->where('late_attendance_submissions.status', 'pending'))
+            ->get()
+            ->filter(fn (Event $event): bool => $event->reviewPeriodEnded());
+
+        foreach ($events as $event) {
+            DB::transaction(function () use ($event, &$closed): void {
+                // Managers lock the event before they decide.
+                $event = Event::whereKey($event->id)->lockForUpdate()->firstOrFail();
+
+                $submissions = $event->lateAttendanceSubmissions()
+                    ->where('late_attendance_submissions.status', 'pending')
+                    ->with('registration.user')
+                    ->get();
+
+                foreach ($submissions as $submission) {
+                    $submission->forceFill(['status' => 'expired'])->save();
+                    $this->tellDecision($event, $submission);
+                    $closed++;
+                }
+            });
+        }
+
+        return $closed;
     }
 
     /**

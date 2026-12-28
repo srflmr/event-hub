@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\LateAttendanceDecided;
 use App\Notifications\LateAttendanceSubmitted;
 use App\Services\AttendanceService;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -298,6 +299,27 @@ it('keeps a decided submission when attendance is recorded or cancelled later', 
 
     $this->actingAs($this->user)->get(route('events.late-attendance.show', $this->event))->assertSee('Kehadiran yang disetujui sudah dibatalkan penyelenggara.');
     $this->get(route('my-events.index', ['tab' => 'riwayat']))->assertSee('Belum tercatat');
+});
+
+it('closes submissions nobody decided on once the review period is over', function () {
+    $scheduled = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains($event->command, 'late-attendance:close-expired'));
+    expect($scheduled?->expression)->toBe('* * * * *');
+
+    $submission = lateSubmission($this->registration);
+    $rejected = lateSubmission(Registration::factory()->for($this->event)->create(), ['status' => 'rejected']);
+
+    $this->travelTo($this->event->review_closes_at);
+    $this->artisan('late-attendance:close-expired')->expectsOutput('Closed late attendance submissions: 0')->assertSuccessful();
+    $this->travelTo($this->event->review_closes_at->copy()->addSecond());
+    $this->artisan('late-attendance:close-expired')->expectsOutput('Closed late attendance submissions: 1')->assertSuccessful();
+    $this->artisan('late-attendance:close-expired')->expectsOutput('Closed late attendance submissions: 0')->assertSuccessful();
+
+    expect($submission->fresh())->status->toBe('expired')->decided_by->toBeNull()
+        ->and($rejected->fresh()->status)->toBe('rejected');
+    Notification::assertCount(1);
+    Notification::assertSentTo($this->user, LateAttendanceDecided::class, fn (LateAttendanceDecided $notification) => $notification->toArray($this->user)['message'] === 'Kehadiran susulan tidak diproses: Seminar Karier');
+
+    $this->actingAs($this->user)->get(route('events.late-attendance.show', $this->event))->assertSee('Masa ulasan berakhir sebelum pengajuan ini diputuskan.');
 });
 
 it('describes the submission in the email to the organizer', function () {
