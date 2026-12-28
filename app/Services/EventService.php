@@ -73,6 +73,11 @@ class EventService
                 $this->afterCommit(fn () => $this->tellRegistrants($event, new EventChanged($event, cancelled: false, fields: $fields)));
             }
 
+            // Everyone is reminded again before the new start.
+            if ($event->wasChanged('starts_at')) {
+                $event->registrations()->update(['reminded_24h_at' => null, 'reminded_1h_at' => null]);
+            }
+
             // A later deadline opens registration again for people who still wait.
             if ($event->wasChanged(['quota', 'registration_closes_at'])) {
                 $this->registrations->fillSeats($event);
