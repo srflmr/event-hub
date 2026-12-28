@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "Event Hub API v1",
-        "description": "REST API of Event Hub. Run the requests of a folder from top to bottom. Set `participant_token` to a token from the page Token API with the scope Peserta. Do not save or commit a token in this file.",
+        "description": "REST API of Event Hub. Run the requests of a folder from top to bottom. Create a token on the page Token API for each folder that needs one: scope Peserta for `participant_token`, Pengelola for `manager_token` and Admin for `admin_token`. Do not save or commit a token in this file.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "auth": {
@@ -24,7 +24,59 @@
             "value": ""
         },
         {
+            "key": "manager_token",
+            "value": ""
+        },
+        {
+            "key": "admin_token",
+            "value": ""
+        },
+        {
             "key": "event_id",
+            "value": ""
+        },
+        {
+            "key": "managed_event_id",
+            "value": ""
+        },
+        {
+            "key": "ongoing_event_id",
+            "value": ""
+        },
+        {
+            "key": "new_event_id",
+            "value": ""
+        },
+        {
+            "key": "registration_id",
+            "value": ""
+        },
+        {
+            "key": "starts_at",
+            "value": ""
+        },
+        {
+            "key": "ends_at",
+            "value": ""
+        },
+        {
+            "key": "registration_closes_at",
+            "value": ""
+        },
+        {
+            "key": "submission_id",
+            "value": ""
+        },
+        {
+            "key": "version",
+            "value": ""
+        },
+        {
+            "key": "reviewed_event_id",
+            "value": ""
+        },
+        {
+            "key": "review_id",
             "value": ""
         }
     ],
@@ -422,6 +474,1171 @@
                             ]
                         },
                         "description": "Possible until one hour before the start."
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Manager",
+            "description": "Needs a token with the scope Pengelola of an organizer or a team member.",
+            "auth": {
+                "type": "bearer",
+                "bearer": [
+                    {
+                        "key": "token",
+                        "value": "{{manager_token}}",
+                        "type": "string"
+                    }
+                ]
+            },
+            "item": [
+                {
+                    "name": "List managed events",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                                    "const events = pm.response.json().data.filter((event) => event.approval_status === 'approved');",
+                                    "const upcoming = events.find((event) => event.status === 'upcoming');",
+                                    "const ongoing = events.find((event) => event.status === 'ongoing');",
+                                    "if (upcoming) pm.collectionVariables.set('managed_event_id', upcoming.id);",
+                                    "if (ongoing) pm.collectionVariables.set('ongoing_event_id', ongoing.id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/manage/events?per_page=50",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "manage",
+                                "events"
+                            ],
+                            "query": [
+                                {
+                                    "key": "per_page",
+                                    "value": "50",
+                                    "description": "1 to 50, 15 by default"
+                                },
+                                {
+                                    "key": "search",
+                                    "value": "docker",
+                                    "description": "Title",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "status",
+                                    "value": "pending",
+                                    "description": "pending, rejected, upcoming, ongoing, finished or cancelled",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "organizer_id",
+                                    "value": "2",
+                                    "description": "One of your organizers",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "The events of the organizer, or of every organizer whose team you are in, with their recap. Saves an upcoming event as `managed_event_id` and an event in progress as `ongoing_event_id`."
+                    }
+                },
+                {
+                    "name": "Submit new event",
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const day = (days, time) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10) + `T${time}:00+07:00`;",
+                                    "pm.collectionVariables.set('starts_at', day(30, '13:00'));",
+                                    "pm.collectionVariables.set('ends_at', day(30, '16:00'));",
+                                    "pm.collectionVariables.set('registration_closes_at', day(29, '23:59'));"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                                    "pm.collectionVariables.set('new_event_id', pm.response.json().data.id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/manage/events",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "manage",
+                                "events"
+                            ]
+                        },
+                        "description": "Gives 201. The event waits for an admin. Send `organizer_id` too when you are in more than one team. Times are ISO 8601. A poster is uploaded on the website.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"title\": \"Workshop REST API\",\n  \"category\": \"workshop\",\n  \"description\": \"Belajar membuat REST API dengan Laravel.\",\n  \"requirements\": \"Membawa laptop\",\n  \"starts_at\": \"{{starts_at}}\",\n  \"ends_at\": \"{{ends_at}}\",\n  \"registration_closes_at\": \"{{registration_closes_at}}\",\n  \"format\": \"offline\",\n  \"location\": \"Lab Komputer 1\",\n  \"quota\": 30,\n  \"waitlist\": false,\n  \"audience\": \"public\",\n  \"contact_name\": \"Rani\",\n  \"contact_phone\": \"081322221111\",\n  \"review_period_days\": 7\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Submit invalid event",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 422', () => pm.response.to.have.status(422));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/manage/events",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "manage",
+                                "events"
+                            ]
+                        },
+                        "description": "Gives 422 with one list of messages per field.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"title\": \"Tanpa isian lain\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Show managed event",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/manage/events/{{new_event_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "manage",
+                                "events",
+                                "{{new_event_id}}"
+                            ]
+                        },
+                        "description": "With the attendance code, the recap and the submissions that wait."
+                    }
+                },
+                {
+                    "name": "Replace waiting event",
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const day = (days, time) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10) + `T${time}:00+07:00`;",
+                                    "pm.collectionVariables.set('starts_at', day(30, '13:00'));",
+                                    "pm.collectionVariables.set('ends_at', day(30, '16:00'));",
+                                    "pm.collectionVariables.set('registration_closes_at', day(29, '23:59'));"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/manage/events/{{new_event_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "manage",
+                                "events",
+                                "{{new_event_id}}"
+                            ]
+                        },
+                        "description": "Send every field. An event that no admin approved yet changes at once and gives 200.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"title\": \"Workshop REST API dengan Laravel\",\n  \"category\": \"workshop\",\n  \"description\": \"Belajar membuat REST API dengan Laravel.\",\n  \"requirements\": \"Membawa laptop\",\n  \"starts_at\": \"{{starts_at}}\",\n  \"ends_at\": \"{{ends_at}}\",\n  \"registration_closes_at\": \"{{registration_closes_at}}\",\n  \"format\": \"offline\",\n  \"location\": \"Lab Komputer 1\",\n  \"quota\": 30,\n  \"waitlist\": false,\n  \"audience\": \"public\",\n  \"contact_name\": \"Rani\",\n  \"contact_phone\": \"081322221111\",\n  \"review_period_days\": 7\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Submit event change",
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const day = (days, time) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10) + `T${time}:00+07:00`;",
+                                    "pm.collectionVariables.set('starts_at', day(30, '13:00'));",
+                                    "pm.collectionVariables.set('ends_at', day(30, '16:00'));",
+                                    "pm.collectionVariables.set('registration_closes_at', day(29, '23:59'));"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 202', () => pm.response.to.have.status(202));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/manage/events/{{managed_event_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "manage",
+                                "events",
+                                "{{managed_event_id}}"
+                            ]
+                        },
+                        "description": "Send every field. The change of a published event waits for an admin and gives 202. It gives 200 when nothing changed.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"title\": \"Workshop dengan judul baru\",\n  \"category\": \"workshop\",\n  \"description\": \"Belajar membuat REST API dengan Laravel.\",\n  \"requirements\": \"Membawa laptop\",\n  \"starts_at\": \"{{starts_at}}\",\n  \"ends_at\": \"{{ends_at}}\",\n  \"registration_closes_at\": \"{{registration_closes_at}}\",\n  \"format\": \"offline\",\n  \"location\": \"Lab Komputer 1\",\n  \"quota\": 30,\n  \"waitlist\": false,\n  \"audience\": \"public\",\n  \"contact_name\": \"Rani\",\n  \"contact_phone\": \"081322221111\",\n  \"review_period_days\": 7\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Submit cancellation",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 202', () => pm.response.to.have.status(202));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/manage/events/{{managed_event_id}}/submissions",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "manage",
+                                "events",
+                                "{{managed_event_id}}",
+                                "submissions"
+                            ]
+                        },
+                        "description": "Asks an admin to cancel or delete a published event. `type` is cancel or delete.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"type\": \"cancel\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Submit cancellation again",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 409', () => pm.response.to.have.status(409));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/manage/events/{{managed_event_id}}/submissions",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "manage",
+                                "events",
+                                "{{managed_event_id}}",
+                                "submissions"
+                            ]
+                        },
+                        "description": "Gives 409 with the code `not_possible_now`.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"type\": \"cancel\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "List registrants",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                                    "const registration = pm.response.json().data.find((registration) => registration.status === 'registered');",
+                                    "if (registration) pm.collectionVariables.set('registration_id', registration.registration_id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/manage/events/{{ongoing_event_id}}/registrations",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "manage",
+                                "events",
+                                "{{ongoing_event_id}}",
+                                "registrations"
+                            ],
+                            "query": [
+                                {
+                                    "key": "search",
+                                    "value": "budi",
+                                    "description": "Name, email or NIM",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "Registered participants and the waitlist. Saves the first registration as `registration_id`."
+                    }
+                },
+                {
+                    "name": "Replace attendance code",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/manage/events/{{ongoing_event_id}}/attendance-code",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "manage",
+                                "events",
+                                "{{ongoing_event_id}}",
+                                "attendance-code"
+                            ]
+                        },
+                        "description": "Creates the code, or a new one. The old code stops working."
+                    }
+                },
+                {
+                    "name": "Record registered participant",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/manage/events/{{ongoing_event_id}}/registrations/{{registration_id}}/attendance",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "manage",
+                                "events",
+                                "{{ongoing_event_id}}",
+                                "registrations",
+                                "{{registration_id}}",
+                                "attendance"
+                            ]
+                        },
+                        "description": "From one hour before the start until the review period ends."
+                    }
+                },
+                {
+                    "name": "Record participant again",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 409', () => pm.response.to.have.status(409));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/manage/events/{{ongoing_event_id}}/registrations/{{registration_id}}/attendance",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "manage",
+                                "events",
+                                "{{ongoing_event_id}}",
+                                "registrations",
+                                "{{registration_id}}",
+                                "attendance"
+                            ]
+                        },
+                        "description": "Gives 409 with the code `already_attended`."
+                    }
+                },
+                {
+                    "name": "Record walk-in",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/manage/events/{{ongoing_event_id}}/attendance",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "manage",
+                                "events",
+                                "{{ongoing_event_id}}",
+                                "attendance"
+                            ]
+                        },
+                        "description": "Someone who came without registering. Send `email` alone for a person with an account.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"name\": \"Sari Lestari\",\n  \"participant_type\": \"public\",\n  \"institution\": \"PT Contoh\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "List managed event reviews",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/manage/events/{{ongoing_event_id}}/reviews",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "manage",
+                                "events",
+                                "{{ongoing_event_id}}",
+                                "reviews"
+                            ]
+                        },
+                        "description": "With the number of reviews per rating. The name of an anonymous reviewer is null."
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Admin",
+            "description": "Needs a token with the scope Admin.",
+            "auth": {
+                "type": "bearer",
+                "bearer": [
+                    {
+                        "key": "token",
+                        "value": "{{admin_token}}",
+                        "type": "string"
+                    }
+                ]
+            },
+            "item": [
+                {
+                    "name": "List event submissions",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                                    "const submission = pm.response.json().data.find((submission) => submission.type === 'create');",
+                                    "if (submission) pm.collectionVariables.set('submission_id', submission.id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/admin/event-submissions?per_page=50",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "admin",
+                                "event-submissions"
+                            ],
+                            "query": [
+                                {
+                                    "key": "per_page",
+                                    "value": "50",
+                                    "description": "1 to 50, 15 by default"
+                                },
+                                {
+                                    "key": "type",
+                                    "value": "update",
+                                    "description": "create, update, cancel or delete",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "search",
+                                    "value": "git",
+                                    "description": "Title of the event",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "organizer_id",
+                                    "value": "2",
+                                    "description": "",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "Submissions that wait for a decision, soonest event first. Saves the first new event as `submission_id`."
+                    }
+                },
+                {
+                    "name": "Show event submission",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                                    "pm.collectionVariables.set('version', pm.response.json().data.version);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/admin/event-submissions/{{submission_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "admin",
+                                "event-submissions",
+                                "{{submission_id}}"
+                            ]
+                        },
+                        "description": "With the whole event. Saves `version`, which an approval must send back."
+                    }
+                },
+                {
+                    "name": "Approve with an old version",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 409', () => pm.response.to.have.status(409));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/admin/event-submissions/{{submission_id}}/approve",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "admin",
+                                "event-submissions",
+                                "{{submission_id}}",
+                                "approve"
+                            ]
+                        },
+                        "description": "Gives 409 with the code `version_changed`, because the submission is not what the admin saw.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"version\": \"0000000000000000000000000000000000000000000000000000000000000000\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Approve event submission",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/admin/event-submissions/{{submission_id}}/approve",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "admin",
+                                "event-submissions",
+                                "{{submission_id}}",
+                                "approve"
+                            ]
+                        },
+                        "description": "Gives 409 when it cannot be applied, for example `already_started`, `outdated` or `has_registrations`.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"version\": \"{{version}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Reject decided submission",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 409', () => pm.response.to.have.status(409));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/admin/event-submissions/{{submission_id}}/reject",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "admin",
+                                "event-submissions",
+                                "{{submission_id}}",
+                                "reject"
+                            ]
+                        },
+                        "description": "Gives 409 with the code `not_waiting`. A submission that waits gives 200. The organizer reads the note.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"admin_note\": \"Lengkapi deskripsi kegiatan.\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "List all events",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                                    "const event = pm.response.json().data.find((event) => event.recap.is_final && event.recap.reviews > 0);",
+                                    "if (event) pm.collectionVariables.set('reviewed_event_id', event.id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/admin/events?per_page=50",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "admin",
+                                "events"
+                            ],
+                            "query": [
+                                {
+                                    "key": "per_page",
+                                    "value": "50",
+                                    "description": "1 to 50, 15 by default"
+                                },
+                                {
+                                    "key": "search",
+                                    "value": "workshop",
+                                    "description": "Title",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "status",
+                                    "value": "finished",
+                                    "description": "pending, rejected, upcoming, ongoing, finished or cancelled",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "organizer_id",
+                                    "value": "2",
+                                    "description": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "category",
+                                    "value": "seminar",
+                                    "description": "seminar, workshop, competition or other",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "The events of every organizer with their recap. Saves an event with reviews whose review period ended as `reviewed_event_id`."
+                    }
+                },
+                {
+                    "name": "Show any event",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/admin/events/{{reviewed_event_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "admin",
+                                "events",
+                                "{{reviewed_event_id}}"
+                            ]
+                        },
+                        "description": "With the attendance code, the recap and the submissions that wait."
+                    }
+                },
+                {
+                    "name": "List event reviews",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                                    "pm.collectionVariables.set('review_id', pm.response.json().data[0].id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/admin/events/{{reviewed_event_id}}/reviews",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "admin",
+                                "events",
+                                "{{reviewed_event_id}}",
+                                "reviews"
+                            ]
+                        },
+                        "description": "With the number of reviews per rating. Saves the first review as `review_id`."
+                    }
+                },
+                {
+                    "name": "Delete event review",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/v1/admin/events/{{reviewed_event_id}}/reviews/{{review_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "admin",
+                                "events",
+                                "{{reviewed_event_id}}",
+                                "reviews",
+                                "{{review_id}}"
+                            ]
+                        },
+                        "description": "Possible after the review period ended. Before that it gives 409 with the code `not_possible_now`."
                     }
                 }
             ]

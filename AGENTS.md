@@ -102,7 +102,9 @@ features over new packages.
   lists each field. Protect a route with `auth:sanctum` and
   `EnsureTokenScope:<scope>`, never with `tokenCan()`, because a token with the
   ability `*` passes that. Public and participant routes hide events without
-  approval with `EnsureEventIsPublished`. Add every endpoint to
+  approval with `EnsureEventIsPublished`. Manager routes answer 404 for an event of
+  another organizer with `EnsureManagesEvent`. An action that the state of the event
+  does not allow gives `ApiError::notPossibleNow()`. Add every endpoint to
   `API-postman-collection.json` and the table in README.md.
 - **Event submissions:** organizers and team members submit new events, and
   changes, cancellations and deletions of published events, through

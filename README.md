@@ -53,12 +53,16 @@ The API is at `/api/v1` and answers in JSON.
 | --- | --- | --- |
 | Public | `GET /events`, `GET /events/{id}` | none |
 | Participant | `GET /registrations`; `POST` and `DELETE /events/{id}/registration` and `/events/{id}/waitlist`; `POST`, `PUT` and `DELETE /events/{id}/review` | Peserta |
+| Organizer | `GET` and `POST /manage/events`; `GET` and `PUT /manage/events/{id}`; `POST /manage/events/{id}/submissions`, `/attendance-code`, `/attendance` and `/registrations/{id}/attendance`; `GET /manage/events/{id}/registrations` and `/reviews` | Pengelola |
+| Admin | `GET /admin/event-submissions` and `/admin/event-submissions/{id}`; `POST /admin/event-submissions/{id}/approve` and `/reject`; `GET /admin/events`, `/admin/events/{id}` and `/admin/events/{id}/reviews`; `DELETE /admin/events/{id}/reviews/{id}` | Admin |
 
 Create a token on the page Token API in the account menu and send it as `Authorization: Bearer <token>`. Each token can send 60 requests to read and 20 requests to change data per minute. Without a token the limits count per IP address.
 
+A change of a published event gives status 202, because it waits for an admin. To approve a submission, an admin sends back the `version` from `GET /admin/event-submissions/{id}`. When the submission changed in the meantime, the answer is 409 and nothing is approved.
+
 An error has a message in Indonesian and a stable `code`, such as `{"message": "Kuota kegiatan sudah penuh.", "code": "full"}`.
 
-To try it in Postman, import `API-postman-collection.json` and set the collection variables `base_url` and `participant_token`. Never commit a token.
+To try it in Postman, import `API-postman-collection.json` and set the collection variables `base_url`, `participant_token`, `manager_token` and `admin_token`. Never commit a token.
 
 ## Demo accounts
 
