@@ -21,3 +21,13 @@ it('escapes the Markdown punctuation characters', function () {
 it('leaves angle brackets to the HTML escaping of the mail template', function () {
     expect(MarkdownText::escape('A < B > C'))->toBe('A < B > C');
 });
+
+it('gives back the original text', function (string $text) {
+    expect(MarkdownText::unescape(MarkdownText::escape($text)))->toBe($text);
+})->with([
+    '[Klik](https://x.test)',
+    '\\`*_{}[]()#+-.!|~',
+    'C:\temp\\\\[x]',
+    'A < B > C & D',
+    'Seminar Karier 2026',
+]);

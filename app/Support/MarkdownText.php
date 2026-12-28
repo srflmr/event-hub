@@ -18,4 +18,12 @@ final class MarkdownText
     {
         return preg_replace('/([\\\\`*_{}\[\]()#+\-.!|~])/', '\\\\$1', $text);
     }
+
+    /**
+     * Remove the backslashes that escape() added, for the plain text version of an email.
+     */
+    public static function unescape(string $text): string
+    {
+        return preg_replace('/\\\\([\\\\`*_{}\[\]()#+\-.!|~])/', '$1', $text);
+    }
 }

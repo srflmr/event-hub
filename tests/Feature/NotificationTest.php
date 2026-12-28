@@ -20,6 +20,7 @@ use App\Notifications\SeatReceived;
 use App\Notifications\TeamInvitationDeclined;
 use App\Notifications\TeamInvitationReceived;
 use App\Notifications\WaitlistEmptied;
+use Illuminate\Mail\Markdown;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -182,4 +183,16 @@ it('shows the bell with the unread notifications in the navbar', function (int $
 it('explains an empty bell and hides it from guests', function () {
     $this->get(route('home'))->assertDontSee('eh-bell');
     $this->actingAs($this->user)->get(route('home'))->assertSee('Belum ada notifikasi.');
+});
+
+it('sends the plain text version of an email without backslashes', function () {
+    $event = Event::factory()->make(['id' => 7, 'title' => 'Seminar (AI) & Data #1: 50% \ gratis!']);
+    $mail = (new EventPublished($event->setRelation('organizer', User::factory()->organizer()->make(['name' => 'UKM Foto-Video']))))->toMail($this->user);
+
+    $text = (string) app(Markdown::class)->renderText($mail->markdown, $mail->data());
+
+    expect($text)->toContain('Seminar (AI) & Data #1: 50% \ gratis!')
+        ->toContain('UKM Foto-Video')
+        ->toContain(route('events.show', $event))
+        ->not->toContain('\(');
 });
