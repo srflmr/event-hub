@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Models\Event;
+use App\Models\EventSubmission;
+use App\Models\User;
 use App\Notifications\EventSubmissionDecided;
 use App\Notifications\EventSubmissionOvertaken;
 use App\Notifications\EventSubmissionsClosed;
@@ -14,6 +16,7 @@ use App\Notifications\ReviewReceived;
 use App\Notifications\TeamInvitationDeclined;
 use App\Notifications\TeamInvitationReceived;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Str;
 
 /**
  * Finds the page an in-app notification is about.
@@ -41,7 +44,33 @@ final class NotificationLink
             return null;
         }
 
-        return route(match ($notification->type) {
+        return route(self::eventRoute($notification), $eventId);
+    }
+
+    /**
+     * Whether the user can still open the page. Someone who left a team keeps the notifications about its events.
+     */
+    public static function allows(User $user, DatabaseNotification $notification): bool
+    {
+        $event = Event::find($notification->data['event_id'] ?? null);
+
+        if ($event === null) {
+            return true;
+        }
+
+        return match (Str::before(self::eventRoute($notification), '.')) {
+            'manage' => $user->can('view', $event),
+            'admin' => $user->can('viewAny', EventSubmission::class),
+            default => $user->can('visit', $event),
+        };
+    }
+
+    /**
+     * Get the route name of the page of an event notification.
+     */
+    private static function eventRoute(DatabaseNotification $notification): string
+    {
+        return match ($notification->type) {
             RegistrationReceived::class => 'manage.events.registrations',
             LateAttendanceSubmitted::class, LateAttendanceReminder::class => 'manage.events.late-attendance',
             ReviewReceived::class => 'manage.events.reviews',
@@ -49,6 +78,6 @@ final class NotificationLink
             EventSubmissionOvertaken::class, EventSubmissionsClosed::class => 'manage.events.submissions',
             EventSubmitted::class => 'admin.event-submissions.show',
             default => 'events.show',
-        }, $eventId);
+        };
     }
 }
