@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Models\Review;
@@ -334,8 +335,118 @@ it('shows the submitted confirmation on the event detail page after reviewing', 
         ->assertOk()
         ->assertSee('Anda tercatat hadir di kegiatan ini.')
         ->assertSee('Terima kasih, ulasan Anda sudah tersimpan.')
-        ->assertDontSee('Kirim ulasan')
-        ->assertDontSee(route('events.review.store', $event));
+        ->assertDontSee('Kirim ulasan');
+});
+
+it('changes a review in place and keeps its date', function () {
+    $event = reviewableEvent();
+    $attendance = Registration::factory()->for($event)->for($this->user)->attended('2026-11-30 09:15:00')->create()->findAttendance();
+    $review = Review::factory()->for($attendance)->create(['rating' => 2, 'comment' => 'Kurang <b>jelas</b>.', 'is_anonymous' => true, 'created_at' => '2026-12-01 08:00:00']);
+
+    $this->actingAs($this->user)->get(route('events.show', $event))
+        ->assertSee('Kurang &lt;b&gt;jelas&lt;/b&gt;.', false)
+        ->assertSee('2 dari 5 bintang')
+        ->assertSee('Dikirim sebagai anonim.')
+        ->assertSee('Ubah ulasan')
+        ->assertSee('Hapus ulasan?');
+    $this->actingAs($this->user)->get(route('events.show', [$event, 'review' => 'edit']))
+        ->assertSee('Simpan perubahan')
+        ->assertSee('Batal')
+        ->assertSee('id="review-rating-inline-2" checked', false)
+        ->assertSee('id="review-anonymous-inline" checked', false)
+        ->assertSee('Kurang &lt;b&gt;jelas&lt;/b&gt;.</textarea>', false)
+        ->assertDontSee('Terima kasih, ulasan Anda sudah tersimpan.');
+
+    $this->actingAs($this->user)
+        ->put(route('events.review.update', $event), ['rating' => 5, 'comment' => '', 'is_anonymous' => '0'])
+        ->assertRedirect(route('events.show', $event))
+        ->assertSessionHas('success', 'Perubahan disimpan.');
+
+    expect($review->fresh())->rating->toBe(5)->comment->toBeNull()->is_anonymous->toBeFalse()
+        ->created_at->toDateTimeString()->toBe('2026-12-01 08:00:00');
+    $this->assertDatabaseEmpty('audit_logs');
+});
+
+it('keeps what was typed when a change is not valid', function () {
+    $event = reviewableEvent();
+    $attendance = Registration::factory()->for($event)->for($this->user)->attended('2026-11-30 09:15:00')->create()->findAttendance();
+    $review = Review::factory()->for($attendance)->create(['rating' => 2, 'is_anonymous' => true]);
+
+    $this->actingAs($this->user)
+        ->from(route('events.show', [$event, 'review' => 'edit']))
+        ->followingRedirects()
+        ->put(route('events.review.update', $event), ['rating' => 9, 'comment' => 'Diketik ulang', 'is_anonymous' => '0'])
+        ->assertSee('Simpan perubahan')
+        ->assertSee('Diketik ulang</textarea>', false)
+        ->assertDontSee('id="review-anonymous-inline" checked', false);
+
+    expect($review->fresh()->rating)->toBe(2);
+});
+
+it('deletes a review, after which a new one can be sent', function () {
+    $event = reviewableEvent();
+    $attendance = Registration::factory()->for($event)->for($this->user)->attended('2026-11-30 09:15:00')->create()->findAttendance();
+    Review::factory()->for($attendance)->create();
+    $other = Review::factory()->for(Attendance::factory()->for($event))->create();
+
+    $this->actingAs($this->user)
+        ->delete(route('events.review.destroy', $event))
+        ->assertRedirect(route('events.show', $event))
+        ->assertSessionHas('success', 'Ulasan dihapus.');
+
+    expect(Review::sole()->is($other))->toBeTrue();
+    $this->actingAs($this->user)->get(route('events.show', $event))->assertSee('Kirim ulasan');
+    $this->actingAs($this->user)->post(route('events.review.store', $event), ['rating' => 3])->assertSessionHas('success');
+    expect(Review::count())->toBe(2);
+});
+
+it('refuses to change or delete a review that is not there or closed', function (string $case, string $message) {
+    $event = reviewableEvent();
+    $attendance = Attendance::factory()->for($event)->for($this->user)->create();
+    $other = Review::factory()->for(Attendance::factory()->for($event))->create(['rating' => 1]);
+
+    match ($case) {
+        'no review' => null,
+        'not attended' => $attendance->delete(),
+        'period ended' => [Review::factory()->for($attendance)->create(['rating' => 1]), $this->travelTo('2026-12-08 00:00:00')],
+    };
+    $count = Review::count();
+
+    $this->actingAs($this->user)->put(route('events.review.update', $event), ['rating' => 5])
+        ->assertRedirect(route('events.show', $event))->assertSessionHas('error', $message);
+    $this->actingAs($this->user)->delete(route('events.review.destroy', $event))
+        ->assertRedirect(route('events.show', $event))->assertSessionHas('error', $message);
+
+    expect(Review::where('rating', 1)->count())->toBe($count)->and($other->fresh()->rating)->toBe(1);
+})->with([
+    'no review' => ['no review', 'Anda belum mengirim ulasan untuk kegiatan ini.'],
+    'not attended' => ['not attended', 'Ulasan hanya bisa dikirim oleh peserta yang tercatat hadir.'],
+    'period ended' => ['period ended', 'Masa ulasan sudah berakhir.'],
+]);
+
+it('shows a sent review without buttons after the period, also when the edit form is asked for', function () {
+    $event = reviewableEvent();
+    $attendance = Attendance::factory()->for($event)->for($this->user)->create();
+    Review::factory()->for($attendance)->create(['comment' => 'Materinya jelas.']);
+    $this->travelTo('2026-12-08 00:00:00');
+
+    $this->actingAs($this->user)->get(route('events.show', [$event, 'review' => 'edit']))
+        ->assertSee('Materinya jelas.')
+        ->assertDontSee('Ubah ulasan')
+        ->assertDontSee('Hapus ulasan')
+        ->assertDontSee('Simpan perubahan');
+});
+
+it('keeps guests, organizers and admins from changing or deleting reviews', function () {
+    $event = reviewableEvent();
+    $this->put(route('events.review.update', $event), ['rating' => 5])->assertRedirect(route('login'));
+    $this->delete(route('events.review.destroy', $event))->assertRedirect(route('login'));
+
+    foreach (['organizer', 'admin'] as $role) {
+        $user = User::factory()->{$role}()->create();
+        $this->actingAs($user)->put(route('events.review.update', $event), ['rating' => 5])->assertForbidden();
+        $this->actingAs($user)->delete(route('events.review.destroy', $event))->assertForbidden();
+    }
 });
 
 it('shows the closed review state without a form after the review period ends', function () {

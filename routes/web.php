@@ -84,6 +84,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/events/{event}/review', [ReviewController::class, 'store'])
         ->middleware('throttle:reviews')
         ->name('events.review.store');
+    Route::put('/events/{event}/review', [ReviewController::class, 'update'])
+        ->middleware('throttle:reviews')
+        ->name('events.review.update');
+    Route::delete('/events/{event}/review', [ReviewController::class, 'destroy'])
+        ->middleware('throttle:reviews')
+        ->name('events.review.destroy');
 });
 
 Route::middleware(['auth', 'verified'])

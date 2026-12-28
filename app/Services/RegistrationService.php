@@ -6,6 +6,7 @@ use App\Exceptions\RegistrationRefused;
 use App\Models\Event;
 use App\Models\LateAttendanceSubmission;
 use App\Models\Registration;
+use App\Models\Review;
 use App\Models\User;
 use App\Notifications\RegistrationConfirmed;
 use App\Notifications\RegistrationReceived;
@@ -318,7 +319,7 @@ class RegistrationService
      * guest, not_participant, unverified, not_eligible, full, waitlist, conflict, open.
      * The state waitlist can have conflicts too.
      *
-     * @return array{state: string, registration: ?Registration, conflicts: Collection<int, Event>, seatsLeft: int, lateSubmission: ?LateAttendanceSubmission, walkIn: bool, waitlistNumber: ?int}
+     * @return array{state: string, registration: ?Registration, conflicts: Collection<int, Event>, seatsLeft: int, lateSubmission: ?LateAttendanceSubmission, review: ?Review, walkIn: bool, waitlistNumber: ?int}
      */
     public function actionFor(?User $user, Event $event): array
     {
@@ -333,7 +334,7 @@ class RegistrationService
             $attendance !== null && $event->status !== 'finished' => 'attended',
             $registration?->status === 'registered' && ! $event->hasStarted() => 'registered',
             $registration?->status === 'waitlisted' && $event->registrationOpen() => 'waitlisted',
-            $attendance?->review()->exists() => 'reviewed',
+            $attendance?->review !== null => 'reviewed',
             $attendance !== null && ! $event->reviewPeriodEnded() => 'review_open',
             $attendance !== null => 'review_closed',
             $registration?->status === 'registered' && $event->status === 'ongoing' => 'attendance_open',
@@ -355,6 +356,7 @@ class RegistrationService
             'conflicts' => $conflicts,
             'seatsLeft' => $seatsLeft,
             'lateSubmission' => $state === 'not_attended' ? $registration->lateAttendanceSubmission : null,
+            'review' => $state === 'reviewed' ? $attendance->review : null,
             'walkIn' => $attendance !== null && $registration?->status !== 'registered',
             'waitlistNumber' => match ($state) {
                 'waitlisted' => $registration->waitlistNumber(),

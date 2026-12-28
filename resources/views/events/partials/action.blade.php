@@ -67,7 +67,7 @@
                 <span class="eh-stamp">Hadir</span>
             </div>
             @include('events.partials.walk-in-note')
-            @include('events.partials.review-form')
+            @include('events.partials.review-form', ['review' => null, 'anchor' => $placement === 'inline' ? 'ulasan' : 'ulasan-atas'])
             @break
 
         @case('reviewed')
@@ -78,10 +78,11 @@
                 <span class="eh-stamp">Hadir</span>
             </div>
             @include('events.partials.walk-in-note')
-            <div class="alert alert-success d-flex gap-2 mt-3 mb-0" role="status">
-                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
-                <div>Terima kasih, ulasan Anda sudah tersimpan.</div>
-            </div>
+            @if ($editingReview)
+                @include('events.partials.review-form', ['review' => $action['review'], 'anchor' => $placement === 'inline' ? 'ulasan' : 'ulasan-atas'])
+            @else
+                @include('events.partials.sent-review', ['review' => $action['review'], 'anchor' => $placement === 'inline' ? 'ulasan' : 'ulasan-atas'])
+            @endif
             @break
 
         @case('review_closed')

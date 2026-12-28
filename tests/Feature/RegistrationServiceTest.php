@@ -380,6 +380,7 @@ describe('actionFor', function () {
             'conflicts' => new Collection,
             'seatsLeft' => 20,
             'lateSubmission' => null,
+            'review' => null,
             'walkIn' => false,
             'waitlistNumber' => null,
         ]);

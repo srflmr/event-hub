@@ -29,6 +29,8 @@ class EventController extends Controller
         return view('events.show', [
             'event' => $event,
             'action' => $service->actionFor($request->user(), $event),
+            // The review form opens in place of the sent review, also without JavaScript.
+            'editingReview' => $request->query('review') === 'edit' && ! $event->reviewPeriodEnded(),
         ]);
     }
 }

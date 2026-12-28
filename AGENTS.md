@@ -79,6 +79,9 @@ features over new packages.
   Registered participants can submit late attendance once, until the end of the
   day after the event (`Event::lateAttendanceOpen()`). Managers decide in the
   same period as other attendance, and undecided submissions then expire.
+- **Review rules** live in `ReviewService`, which only the reviewer uses. The name
+  of a reviewer is shown unless `is_anonymous` is set. Never load or show who
+  wrote an anonymous review.
 - **Event submissions:** organizers and team members submit new events, and
   changes, cancellations and deletions of published events, through
   `EventSubmissionService`. Admins apply them directly. `EventService` applies a
