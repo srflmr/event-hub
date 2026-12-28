@@ -88,6 +88,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by((string) $request->user()->id);
         });
 
+        RateLimiter::for('late-attendance', function (Request $request) {
+            return Limit::perMinute(5)->by((string) $request->user()->id);
+        });
+
         // Managers record a queue of people at the door, so this allows about one a second.
         RateLimiter::for('record-attendance', function (Request $request) {
             return Limit::perMinute(60)->by((string) $request->user()->id);

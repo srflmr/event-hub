@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\AttendanceService;
 use App\Services\EventSubmissionService;
 use App\Services\RegistrationService;
 use Illuminate\Foundation\Inspiring;
@@ -16,3 +17,7 @@ Artisan::command('event-submissions:close-started', function (EventSubmissionSer
 Artisan::command('waitlists:empty-expired', function (RegistrationService $service) {
     $this->info('Emptied waitlists: '.$service->emptyExpiredWaitlists());
 })->purpose('Empty the waitlists of events whose registration has closed')->everyMinute()->withoutOverlapping();
+
+Artisan::command('late-attendance:close-expired', function (AttendanceService $service) {
+    $this->info('Closed late attendance submissions: '.$service->closeExpiredLate());
+})->purpose('Close the late attendance submissions nobody decided on before the review period ended')->everyMinute()->withoutOverlapping();

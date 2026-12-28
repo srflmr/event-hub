@@ -69,6 +69,8 @@ The demo data has one event in progress, Workshop Docker untuk Pemula by Himpuna
 
 Agus Wijaya also came to Kompetisi Desain Poster by the same organizer without registering. He sees it in the Riwayat tab and can review it.
 
+Budi Santoso was not recorded at Bincang Alumni: Karier di Bidang Teknologi by Pusat Karier, which finished the day before seeding. He can submit late attendance until the end of the day of seeding. Siti Rahma did so for Kompetisi Desain Poster, and Himpunan Mahasiswa Informatika can decide in the Kehadiran susulan tab. Badan Eksekutif Mahasiswa rejected the late attendance of Nadia Putri for Workshop Public Speaking.
+
 Four submissions wait for Admin Kemahasiswaan on the Pengajuan kegiatan page: a new event, two changes to Kelas Git untuk Pemula and a cancellation. Pentas Seni Mahasiswa by Badan Eksekutif Mahasiswa was rejected and can be submitted again.
 
 Workshop Laravel untuk Pemula by Himpunan Mahasiswa Informatika is full and has an open waitlist with Nadia Putri in it. When Budi Santoso, Siti Rahma or Agus Wijaya cancels, she gets the seat.

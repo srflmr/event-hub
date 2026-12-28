@@ -310,6 +310,7 @@ it('opens the section picked without JavaScript', function (string $section, str
     'summary' => ['summary', 'manage.events.show'],
     'registrations' => ['registrations', 'manage.events.registrations'],
     'attendance' => ['attendance', 'manage.events.attendance'],
+    'late attendance' => ['late-attendance', 'manage.events.late-attendance'],
     'reviews' => ['reviews', 'manage.events.reviews'],
 ]);
 

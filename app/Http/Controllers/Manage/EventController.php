@@ -163,13 +163,14 @@ class EventController extends Controller
         Gate::authorize('view', $event);
 
         $validated = $request->validate([
-            'section' => ['required', Rule::in(['summary', 'registrations', 'attendance', 'reviews', 'submissions'])],
+            'section' => ['required', Rule::in(['summary', 'registrations', 'attendance', 'late-attendance', 'reviews', 'submissions'])],
         ]);
 
         return redirect()->route(match ($validated['section']) {
             'summary' => 'manage.events.show',
             'registrations' => 'manage.events.registrations',
             'attendance' => 'manage.events.attendance',
+            'late-attendance' => 'manage.events.late-attendance',
             'reviews' => 'manage.events.reviews',
             'submissions' => 'manage.events.submissions',
         }, $event);

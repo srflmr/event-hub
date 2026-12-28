@@ -27,6 +27,21 @@ class LateAttendanceSubmission extends Model
     }
 
     /**
+     * Get the label of a status with its tone.
+     *
+     * @return array{text: string, tone: string}
+     */
+    public static function statusLabel(string $status): array
+    {
+        return match ($status) {
+            'pending' => ['text' => 'Menunggu keputusan', 'tone' => 'warning'],
+            'approved' => ['text' => 'Disetujui', 'tone' => 'success'],
+            'rejected' => ['text' => 'Ditolak', 'tone' => 'error'],
+            'expired' => ['text' => 'Tidak diproses', 'tone' => 'neutral'],
+        };
+    }
+
+    /**
      * Get the registration the submission is for.
      *
      * @return BelongsTo<Registration, $this>

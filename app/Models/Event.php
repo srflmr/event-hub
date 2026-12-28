@@ -169,6 +169,16 @@ class Event extends Model
     }
 
     /**
+     * Get the late attendance submissions of the registrations of the event.
+     *
+     * @return HasManyThrough<LateAttendanceSubmission, Registration, $this>
+     */
+    public function lateAttendanceSubmissions(): HasManyThrough
+    {
+        return $this->hasManyThrough(LateAttendanceSubmission::class, Registration::class);
+    }
+
+    /**
      * Get the reviews of the event.
      *
      * @return HasManyThrough<Review, Attendance, $this>
@@ -518,6 +528,26 @@ class Event extends Model
     }
 
     /**
+     * Get the last moment to submit late attendance: the end of the day after the event ends.
+     */
+    protected function lateAttendanceClosesAt(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): Carbon => $this->ends_at->copy()->addDay()->endOfDay(),
+        );
+    }
+
+    /**
+     * Whether registered participants can submit late attendance now.
+     */
+    public function lateAttendanceOpen(): bool
+    {
+        return $this->approved_at !== null
+            && $this->status === 'finished'
+            && Carbon::now()->lte($this->late_attendance_closes_at);
+    }
+
+    /**
      * Whether the review period has not started yet.
      */
     public function reviewPeriodNotStarted(): bool
@@ -631,7 +661,7 @@ class Event extends Model
     }
 
     /**
-     * Add the registration, waitlist, attendance, walk-in, review and submission counts and the average rating.
+     * Add the registration, waitlist, attendance, walk-in, late attendance, review and submission counts and the average rating.
      */
     public function scopeWithSummary(Builder $query): void
     {
@@ -642,6 +672,7 @@ class Event extends Model
             'attendances as walk_in_count' => fn (Builder $query) => $query->walkIn(),
             'reviews',
             'submissions',
+            'lateAttendanceSubmissions',
         ])->withAvg('reviews', 'rating');
     }
 }

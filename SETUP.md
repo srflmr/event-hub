@@ -162,7 +162,7 @@ Use three terminals:
 ```bash
 php artisan serve                               # app at http://localhost:8000
 php artisan queue:work --tries=3 --backoff=10   # sends queued email and notifications
-php artisan schedule:work                       # closes submissions of started events, empties waitlists after the deadline
+php artisan schedule:work                       # closes expired submissions and late attendance, empties waitlists after the deadline
 ```
 
 Emails (verification, password reset and notifications) are sent only while the queue worker runs. Open the app at the `APP_URL` address (`http://localhost:8000`), because the links in emails use it. Mailtrap's free sandbox refuses more than a few emails per second, so a send can fail at first; the worker retries it up to three times, 10 seconds apart. A failed send is recorded in the `failed_jobs` table; retry it with `php artisan queue:retry all`.

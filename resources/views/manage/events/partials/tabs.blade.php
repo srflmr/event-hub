@@ -4,6 +4,7 @@
         'summary' => ['ringkasan', 'Ringkasan', route('manage.events.show', $event)],
         'registrations' => ['pendaftar', 'Pendaftar ('.$event->registered_count.')', route('manage.events.registrations', $event)],
         'attendance' => ['kehadiran', 'Kehadiran ('.($event->attended_count + $event->walk_in_count).')', route('manage.events.attendance', $event)],
+        'late-attendance' => ['kehadiran-susulan', 'Kehadiran susulan ('.$event->late_attendance_submissions_count.')', route('manage.events.late-attendance', $event)],
         'reviews' => ['ulasan', 'Ulasan ('.$event->reviews_count.')', route('manage.events.reviews', $event)],
         'submissions' => ['pengajuan', 'Pengajuan ('.$event->submissions_count.')', route('manage.events.submissions', $event)],
     ];
