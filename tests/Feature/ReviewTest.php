@@ -177,54 +177,46 @@ it('refuses a review when the participant is not recorded as attended', function
     $this->assertDatabaseEmpty('reviews');
 });
 
-it('refuses a review before the period opens and accepts one right at the opening time', function () {
-    $event = reviewableEvent([
-        'starts_at' => '2026-12-06 07:00:00',
-        'ends_at' => '2026-12-06 09:00:00',
-        'registration_closes_at' => '2026-12-05 23:59:00',
-    ]);
-    $registration = Registration::factory()->for($event)->for($this->user)->attended('2026-12-06 07:15:00')->create();
+it('refuses a review while the event is ongoing and accepts one right when it ends', function () {
+    $event = reviewableEvent(['starts_at' => '2026-12-06 09:00:00', 'ends_at' => '2026-12-06 12:00:00', 'registration_closes_at' => '2026-12-05 23:59:00']);
+    Registration::factory()->for($event)->for($this->user)->attended('2026-12-06 09:15:00')->create();
 
     $this->actingAs($this->user)
-        ->from(route('events.show', $event))
         ->post(route('events.review.store', $event), ['rating' => 5])
-        ->assertRedirect(route('events.show', $event))
-        ->assertSessionHas('error', 'Ulasan bisa dikirim mulai Senin, 7 Desember 2026 09.00 WIB.');
-
+        ->assertSessionHas('error', 'Ulasan bisa dikirim mulai Minggu, 6 Desember 2026 12.00 WIB.');
     $this->assertDatabaseEmpty('reviews');
 
-    $this->travelTo(Carbon::parse('2026-12-07 09:00:00'));
-
+    $this->travelTo('2026-12-06 12:00:00');
+    $this->actingAs($this->user)->get(route('events.show', $event))->assertSee('Kirim ulasan');
     $this->actingAs($this->user)
         ->post(route('events.review.store', $event), ['rating' => 5])
-        ->assertRedirect(route('events.show', $event))
         ->assertSessionHas('success', 'Terima kasih, ulasan Anda sudah tersimpan.');
-
-    $this->assertDatabaseHas('reviews', ['attendance_id' => $registration->findAttendance()->id, 'rating' => 5]);
+    $this->assertDatabaseCount('reviews', 1);
 });
 
-it('accepts a review right at the closing time and refuses one second later', function () {
+it('accepts a review until the end of the last day of the period', function () {
     $event = reviewableEvent();
-    $registration = Registration::factory()->for($event)->for($this->user)->attended('2026-11-30 09:15:00')->create();
+    Registration::factory()->for($event)->for($this->user)->attended('2026-11-30 09:15:00')->create();
 
-    $this->travelTo(Carbon::parse('2026-12-08 12:00:01'));
-
+    $this->travelTo('2026-12-08 00:00:00');
     $this->actingAs($this->user)
-        ->from(route('events.show', $event))
         ->post(route('events.review.store', $event), ['rating' => 4])
-        ->assertRedirect(route('events.show', $event))
         ->assertSessionHas('error', 'Masa ulasan sudah berakhir.');
-
     $this->assertDatabaseEmpty('reviews');
 
-    $this->travelTo(Carbon::parse('2026-12-08 12:00:00'));
-
+    $this->travelTo('2026-12-07 23:59:59');
     $this->actingAs($this->user)
         ->post(route('events.review.store', $event), ['rating' => 4])
-        ->assertRedirect(route('events.show', $event))
         ->assertSessionHas('success', 'Terima kasih, ulasan Anda sudah tersimpan.');
+    $this->assertDatabaseCount('reviews', 1);
+});
 
-    $this->assertDatabaseHas('reviews', ['attendance_id' => $registration->findAttendance()->id, 'rating' => 4]);
+it('raises a stored review period of one day to two', function () {
+    $events = collect([1, 2, 31])->map(fn (int $days) => reviewableEvent(['review_period_days' => $days]));
+
+    (require database_path('migrations/2026_12_28_090000_raise_one_day_review_periods_on_events_table.php'))->up();
+
+    expect($events->map(fn (Event $event) => $event->fresh()->review_period_days)->all())->toBe([2, 2, 31]);
 });
 
 it('refuses a second review for the same registration', function () {
@@ -279,23 +271,6 @@ it('limits review submissions to 10 per minute', function () {
     $this->assertDatabaseEmpty('reviews');
 });
 
-it('shows the review pending state on the event detail page', function () {
-    $event = reviewableEvent([
-        'starts_at' => '2026-12-06 07:00:00',
-        'ends_at' => '2026-12-06 09:00:00',
-        'registration_closes_at' => '2026-12-05 23:59:00',
-    ]);
-    Registration::factory()->for($event)->for($this->user)->attended('2026-12-06 07:15:00')->create();
-
-    $this->actingAs($this->user)
-        ->get(route('events.show', $event))
-        ->assertOk()
-        ->assertSee('Kehadiran tercatat')
-        ->assertSee('Ulasan bisa dikirim mulai')
-        ->assertSee('Senin, 7 Desember 2026 09.00 WIB')
-        ->assertDontSee('Kirim ulasan');
-});
-
 it('shows the review form once for inline placement and without duplicate ids while open', function () {
     $event = reviewableEvent();
     Registration::factory()->for($event)->for($this->user)->attended('2026-11-30 09:15:00')->create();
@@ -307,7 +282,7 @@ it('shows the review form once for inline placement and without duplicate ids wh
         ->assertSee('Kirim ulasan')
         ->assertSee('maxlength="1000"', false)
         ->assertSee('Ulasan bisa dikirim sampai')
-        ->assertSee('Selasa, 8 Desember 2026 12.00 WIB');
+        ->assertSee('Senin, 7 Desember 2026 23.59 WIB');
 
     $html = $response->getContent();
     preg_match_all('/\bid="([^"]+)"/', $html, $matches);
@@ -367,7 +342,6 @@ it('keeps the online link visible to attended participants across review states'
         ->assertSee('https://meet.example.com/sesi-review')
         ->assertDontSee('Tautan kegiatan dibagikan kepada peserta terdaftar.');
 })->with([
-    'review pending' => [['starts_at' => '2026-12-06 07:00:00', 'ends_at' => '2026-12-06 09:00:00'], '2026-12-06 07:15:00', false],
     'review open' => [[], '2026-11-30 09:15:00', false],
     'reviewed' => [[], '2026-11-30 09:15:00', true],
     'review closed' => [['starts_at' => '2026-11-20 09:00:00', 'ends_at' => '2026-11-20 12:00:00'], '2026-11-20 09:15:00', false],

@@ -123,11 +123,10 @@ it('gives anonymous reviews only to attendees inside the review window', functio
 
     $reviews->each(function (Review $review) {
         $event = $review->attendance->event;
-        $opensAt = $event->ends_at->copy()->addDay();
 
         expect($review->is_anonymous)->toBeTrue()
-            ->and($review->created_at->gte($opensAt))->toBeTrue()
-            ->and($review->created_at->lte($opensAt->copy()->addDays($event->review_period_days)))->toBeTrue();
+            ->and($review->created_at->gte($event->review_opens_at))->toBeTrue()
+            ->and($review->created_at->lte($event->review_closes_at))->toBeTrue();
     });
 });
 

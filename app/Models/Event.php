@@ -352,22 +352,22 @@ class Event extends Model
     }
 
     /**
-     * Get the time reviews open: 24 hours after the event ends.
+     * Get the time reviews open: when the event ends.
      */
     protected function reviewOpensAt(): Attribute
     {
         return Attribute::make(
-            get: fn (): Carbon => $this->ends_at->copy()->addDay(),
+            get: fn (): Carbon => $this->ends_at->copy(),
         );
     }
 
     /**
-     * Get the time reviews close: the review period after they open.
+     * Get the time reviews close: the end of the last day of the review period. Day 1 is the day after the event ends.
      */
     protected function reviewClosesAt(): Attribute
     {
         return Attribute::make(
-            get: fn (): Carbon => $this->review_opens_at->copy()->addDays($this->review_period_days),
+            get: fn (): Carbon => $this->ends_at->copy()->addDays($this->review_period_days)->endOfDay(),
         );
     }
 

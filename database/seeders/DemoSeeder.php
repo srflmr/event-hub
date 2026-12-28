@@ -578,8 +578,7 @@ class DemoSeeder extends Seeder
             ]);
 
             if ($reviewedIds->contains($participant->id)) {
-                $opensAt = $event->ends_at->copy()->addDay();
-                $reviewedAt = $this->between($opensAt, $opensAt->copy()->addDays($event->review_period_days)->min(now()));
+                $reviewedAt = $this->between($event->review_opens_at, $event->review_closes_at->min(now()));
 
                 Review::factory()->create([
                     'attendance_id' => $attendance->id,

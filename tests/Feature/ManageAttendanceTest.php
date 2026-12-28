@@ -305,7 +305,7 @@ it('lists everyone who is present, latest first', function () {
         ->assertOk()
         ->assertSee('Daftar hadir (5)')
         ->assertSee('<time datetime="2026-12-06T09:10:00+07:00">', false)
-        ->assertSee('Data kehadiran bisa diubah sampai <time datetime="2026-12-14T12:00:00+07:00">Senin, 14 Desember 2026 12.00 WIB</time>.', false)
+        ->assertSee('Data kehadiran bisa diubah sampai <time datetime="2026-12-13T23:59:59+07:00">Minggu, 13 Desember 2026 23.59 WIB</time>.', false)
         ->assertDontSee('Belum Hadir')
         ->assertDontSee('Peserta Antrean')
         ->assertDontSee('Peserta Lain');
@@ -375,8 +375,8 @@ it('says when attendance can be changed', function (string $now, string $note, b
     $form ? $response->assertSee('Tambah peserta tanpa pendaftaran') : $response->assertDontSee('Tambah peserta tanpa pendaftaran');
 })->with([
     'too early' => ['2026-12-16 11:59:59', 'Kehadiran bisa dicatat mulai <time datetime="2026-12-16T12:00:00+07:00">Rabu, 16 Desember 2026 12.00 WIB</time>.', false],
-    'one hour before the start' => ['2026-12-16 12:00:00', 'Data kehadiran bisa diubah sampai <time datetime="2026-12-24T16:00:00+07:00">Kamis, 24 Desember 2026 16.00 WIB</time>.', true],
-    'after the review period' => ['2026-12-24 16:00:01', 'Data kehadiran tidak bisa diubah lagi sejak <time datetime="2026-12-24T16:00:00+07:00">Kamis, 24 Desember 2026 16.00 WIB</time>.', false],
+    'one hour before the start' => ['2026-12-16 12:00:00', 'Data kehadiran bisa diubah sampai <time datetime="2026-12-23T23:59:59+07:00">Rabu, 23 Desember 2026 23.59 WIB</time>.', true],
+    'after the review period' => ['2026-12-24 00:00:00', 'Data kehadiran tidak bisa diubah lagi sejak <time datetime="2026-12-23T23:59:59+07:00">Rabu, 23 Desember 2026 23.59 WIB</time>.', false],
 ]);
 
 it('lets the event organizer and admins cancel a recorded attendance', function (string $actor) {
@@ -437,8 +437,8 @@ it('enforces the cancel attendance time window', function (string $now, ?string 
 })->with([
     'too early' => ['2026-12-16 11:59:59', null, false],
     'during event' => ['2026-12-16 14:00:00', null, true],
-    'when the review period ends' => ['2026-12-24 16:00:00', null, true],
-    'after the review period' => ['2026-12-24 16:00:01', null, false],
+    'when the review period ends' => ['2026-12-23 23:59:59', null, true],
+    'after the review period' => ['2026-12-24 00:00:00', null, false],
     'cancelled event' => ['2026-12-16 14:00:00', '2026-12-16 13:30:00', false],
 ]);
 

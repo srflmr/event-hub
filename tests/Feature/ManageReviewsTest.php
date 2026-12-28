@@ -276,11 +276,11 @@ it('shows the matching empty state when an event has no reviews', function (arra
     ],
     'review period ended' => [
         ['starts_at' => '2026-11-20 09:00:00', 'ends_at' => '2026-11-20 12:00:00', 'registration_closes_at' => '2026-11-19 23:59:00', 'review_period_days' => 7],
-        'Masa ulasan berakhir pada <time datetime="2026-11-28T12:00:00+07:00">Sabtu, 28 November 2026 12.00 WIB</time>.',
+        'Masa ulasan berakhir pada <time datetime="2026-11-27T23:59:59+07:00">Jumat, 27 November 2026 23.59 WIB</time>.',
     ],
     'upcoming event' => [
         ['starts_at' => '2026-12-16 13:00:00', 'ends_at' => '2026-12-16 16:00:00', 'registration_closes_at' => '2026-12-15 23:59:00', 'review_period_days' => 7],
-        'Peserta yang tercatat hadir bisa memberi ulasan mulai <time datetime="2026-12-17T16:00:00+07:00">Kamis, 17 Desember 2026 16.00 WIB</time> sampai <time datetime="2026-12-24T16:00:00+07:00">Kamis, 24 Desember 2026 16.00 WIB</time>.',
+        'Peserta yang tercatat hadir bisa memberi ulasan mulai <time datetime="2026-12-16T16:00:00+07:00">Rabu, 16 Desember 2026 16.00 WIB</time> sampai <time datetime="2026-12-23T23:59:59+07:00">Rabu, 23 Desember 2026 23.59 WIB</time>.',
     ],
 ]);
 

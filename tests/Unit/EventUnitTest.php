@@ -82,11 +82,11 @@ it('formats the schedule', function () {
     expect(unitEvent()->schedule_label)->toBe('Rabu, 16 Desember 2026 13.00–16.00 WIB');
 });
 
-it('opens reviews 24 hours after the end and closes them after the review period', function () {
+it('opens reviews at the end and closes them at the end of the last day', function () {
     $event = unitEvent();
 
-    expect($event->review_opens_at->format('Y-m-d H:i:s'))->toBe('2026-12-17 16:00:00')
-        ->and($event->review_closes_at->format('Y-m-d H:i:s'))->toBe('2026-12-24 16:00:00')
+    expect($event->review_opens_at->format('Y-m-d H:i:s'))->toBe('2026-12-16 16:00:00')
+        ->and($event->review_closes_at->format('Y-m-d H:i:s'))->toBe('2026-12-23 23:59:59')
         ->and($event->ends_at->format('Y-m-d H:i:s'))->toBe('2026-12-16 16:00:00');
 });
 
@@ -216,8 +216,8 @@ it('knows whether the review period has not started or has ended', function (str
     expect($event->reviewPeriodNotStarted())->toBe($notStarted)
         ->and($event->reviewPeriodEnded())->toBe($ended);
 })->with([
-    'one minute before opening' => ['2026-12-17 15:59:00', true, false],
-    'at opening' => ['2026-12-17 16:00:00', false, false],
-    'at closing' => ['2026-12-24 16:00:00', false, false],
-    'one second after closing' => ['2026-12-24 16:00:01', false, true],
+    'one minute before opening' => ['2026-12-16 15:59:00', true, false],
+    'at opening' => ['2026-12-16 16:00:00', false, false],
+    'at closing' => ['2026-12-23 23:59:59', false, false],
+    'one second after closing' => ['2026-12-24 00:00:00', false, true],
 ]);

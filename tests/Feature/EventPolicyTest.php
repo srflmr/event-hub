@@ -129,11 +129,11 @@ it('allows changing attendance from one hour before the start until the review p
 })->with([
     'owner before the window' => ['2026-12-16 11:59:59', null, 'owner', false],
     'owner one hour before the start' => ['2026-12-16 12:00:00', null, 'owner', true],
-    'owner when the review period ends' => ['2026-12-24 16:00:00', null, 'owner', true],
-    'admin when the review period ends' => ['2026-12-24 16:00:00', null, 'admin', true],
+    'owner when the review period ends' => ['2026-12-23 23:59:59', null, 'owner', true],
+    'admin when the review period ends' => ['2026-12-23 23:59:59', null, 'admin', true],
     'other organizer in the window' => ['2026-12-16 14:00:00', null, 'other organizer', false],
     'participant in the window' => ['2026-12-16 14:00:00', null, 'participant', false],
-    'owner after the review period' => ['2026-12-24 16:00:01', null, 'owner', false],
-    'admin after the review period' => ['2026-12-24 16:00:01', null, 'admin', false],
+    'owner after the review period' => ['2026-12-24 00:00:00', null, 'owner', false],
+    'admin after the review period' => ['2026-12-24 00:00:00', null, 'admin', false],
     'owner when cancelled after start' => ['2026-12-16 14:00:00', '2026-12-16 13:30:00', 'owner', false],
 ]);

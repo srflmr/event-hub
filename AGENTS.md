@@ -60,7 +60,7 @@ features over new packages.
   with no spaces: `13.00–16.00 WIB`. Tables show the date and the time on two
   lines. Wrap dates in `<time datetime="...">`.
 - **Forms:** radios for 2–5 options, a select for longer fixed lists
-  (batch year: current year back 7 years; review period: 1–31 days, default 7).
+  (batch year: current year back 7 years; review period: 2–31 days, default 7).
   Normalize input in `prepareForValidation()`: trim, lowercase email, uppercase
   attendance code, contact phone to +62 (Indonesian mobile only). Every
   `maxlength` in Blade matches the `max` rule. Field names in error messages come
@@ -213,7 +213,7 @@ Reuse the existing Blade components and `eh-` classes before adding new ones.
 | Batas pendaftaran | `registration_closes_at` |
 | Bentuk kegiatan: Onsite / Online / Hybrid | `format`: `offline` / `online` / `hybrid` |
 | Terbuka untuk: Umum / Warga kampus / Dosen/Staf / Mahasiswa | `audience`: `public` / `campus` / `staff` / `students` |
-| Masa ulasan; Ulasan dibuka / Ulasan ditutup | `review_period_days`; opens at `ends_at` + 24 h, closes at `ends_at` + 24 h + `review_period_days` days |
+| Masa ulasan; Ulasan dibuka / Ulasan ditutup | `review_period_days`; opens at `ends_at`, closes at 23:59:59 on day `review_period_days` after the day the event ends |
 | Ikut antrean / Tinggalkan antrean | join / leave the waitlist |
 | Kehadiran susulan; Ajukan kehadiran susulan | late attendance (`late_attendance_submissions`) |
 | Hadir tanpa pendaftaran; Tanpa pendaftaran | walk-in attendance (`attendances` without a registration) |

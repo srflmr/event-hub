@@ -59,16 +59,6 @@
             @include('events.partials.walk-in-note')
             @break
 
-        @case('review_pending')
-            <div class="eh-ticket eh-ticket-attended">
-                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
-                <div class="eh-ticket-title">Kehadiran tercatat</div>
-                <div class="eh-ticket-text">Ulasan bisa dikirim mulai <time datetime="{{ $event->review_opens_at->toAtomString() }}">{{ \App\Support\IndonesianDate::longWithTime($event->review_opens_at) }}</time>.</div>
-                <span class="eh-stamp">Hadir</span>
-            </div>
-            @include('events.partials.walk-in-note')
-            @break
-
         @case('review_open')
             <div class="eh-ticket eh-ticket-attended">
                 <i class="bi bi-check-circle-fill" aria-hidden="true"></i>

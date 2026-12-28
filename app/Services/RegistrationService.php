@@ -313,7 +313,7 @@ class RegistrationService
      * The first match wins, in the same order as the checks in register():
      * not_approved, cancelled, registered (before the start), waitlisted (until
      * registration closes), attended (while ongoing),
-     * reviewed, review_pending, review_open, review_closed,
+     * reviewed, review_open, review_closed,
      * attendance_open (while ongoing), not_attended (after the end), closed,
      * guest, not_participant, unverified, not_eligible, full, waitlist, conflict, open.
      * The state waitlist can have conflicts too.
@@ -334,7 +334,6 @@ class RegistrationService
             $registration?->status === 'registered' && ! $event->hasStarted() => 'registered',
             $registration?->status === 'waitlisted' && $event->registrationOpen() => 'waitlisted',
             $attendance?->review()->exists() => 'reviewed',
-            $attendance !== null && $event->reviewPeriodNotStarted() => 'review_pending',
             $attendance !== null && ! $event->reviewPeriodEnded() => 'review_open',
             $attendance !== null => 'review_closed',
             $registration?->status === 'registered' && $event->status === 'ongoing' => 'attendance_open',

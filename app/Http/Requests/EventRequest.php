@@ -80,7 +80,7 @@ class EventRequest extends FormRequest
             'audience' => ['required', Rule::in($event?->registrations()->exists() ? $event->widerAudiences() : array_keys(Event::AUDIENCES))],
             'contact_name' => ['required', 'string', 'max:100'],
             'contact_phone' => ['required', 'string', 'regex:/^\+628\d{7,11}$/'],
-            'review_period_days' => ['required', 'integer', 'between:1,31'],
+            'review_period_days' => ['required', 'integer', 'between:2,31'],
             'waitlist' => ['nullable', 'boolean'],
         ];
     }
