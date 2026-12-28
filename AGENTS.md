@@ -95,6 +95,15 @@ features over new packages.
   and `User::tokenLifetimes()` list what an account may choose. A scope only
   limits a token, so every request still needs a policy check. A new password
   revokes all tokens.
+- **REST API** (`routes/api.php`, `Api\V1` controllers): thin controllers that use
+  the same services, policies and FormRequests as the website. `ApiError` turns
+  exceptions into `message` and `code`, so controllers do not catch refusals. A
+  new reason of a refusal gets its status there. Answer with an API Resource that
+  lists each field. Protect a route with `auth:sanctum` and
+  `EnsureTokenScope:<scope>`, never with `tokenCan()`, because a token with the
+  ability `*` passes that. Public and participant routes hide events without
+  approval with `EnsureEventIsPublished`. Add every endpoint to
+  `API-postman-collection.json` and the table in README.md.
 - **Event submissions:** organizers and team members submit new events, and
   changes, cancellations and deletions of published events, through
   `EventSubmissionService`. Admins apply them directly. `EventService` applies a
