@@ -174,7 +174,8 @@ it('takes someone who is present out of the waitlist without a message', functio
         ->assertSessionHas('recorded');
 
     $this->assertDatabaseMissing('registrations', ['user_id' => $this->user->id]);
-    expect($next->waitlistNumber())->toBe(1);
+    expect($next->waitlistNumber())->toBe(1)
+        ->and(AuditLog::sole()->details['left_waitlist'])->toBeTrue();
     Notification::assertNothingSent();
 });
 

@@ -154,7 +154,11 @@ class AttendanceService
             // Someone who is already present needs no seat, so the waitlist moves on without a message.
             $registration?->delete();
 
-            return $this->record($actor, (new Attendance(['event_id' => $event->id, 'user_id' => $user->id]))->setRelation('user', $user));
+            return $this->record(
+                $actor,
+                (new Attendance(['event_id' => $event->id, 'user_id' => $user->id]))->setRelation('user', $user),
+                details: $registration === null ? [] : ['left_waitlist' => true],
+            );
         });
     }
 
@@ -377,11 +381,13 @@ class AttendanceService
 
     /**
      * Save an attendance recorded by a manager.
+     *
+     * @param  array<string, mixed>  $details  extra details for the audit log
      */
-    private function record(User $actor, Attendance $attendance, string $source = 'manual'): Attendance
+    private function record(User $actor, Attendance $attendance, string $source = 'manual', array $details = []): Attendance
     {
         $attendance->forceFill(['source' => $source, 'recorded_by' => $actor->id, 'attended_at' => now()])->save();
-        $this->audit->record($actor, 'attendance.created', $attendance, $this->auditDetails($attendance));
+        $this->audit->record($actor, 'attendance.created', $attendance, [...$this->auditDetails($attendance), ...$details]);
 
         return $attendance;
     }
