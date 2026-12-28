@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
@@ -187,6 +188,21 @@ class Event extends Model
     public function reviews(): HasManyThrough
     {
         return $this->hasManyThrough(Review::class, Attendance::class);
+    }
+
+    /**
+     * Get the number of reviews per rating, from 5 to 1.
+     *
+     * @return SupportCollection<int, int>
+     */
+    public function ratingDistribution(): SupportCollection
+    {
+        $counts = Review::whereIn('attendance_id', $this->attendances()->select('id'))
+            ->selectRaw('rating, count(*) as total')
+            ->groupBy('rating')
+            ->pluck('total', 'rating');
+
+        return collect([5, 4, 3, 2, 1])->mapWithKeys(fn (int $rating) => [$rating => (int) ($counts[$rating] ?? 0)]);
     }
 
     /**
@@ -629,6 +645,35 @@ class Event extends Model
         }
 
         return $code;
+    }
+
+    /**
+     * Search and filter a list of managed events, with everything ManagedEventResource shows of each.
+     *
+     * @param  array<string, mixed>  $filters  validated search and status
+     */
+    public function scopeFilterForManagers(Builder $query, array $filters): void
+    {
+        $query
+            ->withSummary()
+            ->with(['organizer:id,name', 'publicationSubmission'])
+            ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->where('title', 'like', "%{$search}%"))
+            ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->status($status))
+            ->currentFirst()
+            ->orderBy('id');
+    }
+
+    /**
+     * Put events that have not ended first, soonest first, and then the ended ones, newest first.
+     */
+    public function scopeCurrentFirst(Builder $query): void
+    {
+        $now = Carbon::now();
+
+        $query
+            ->orderByRaw('ends_at <= ?', [$now])
+            ->orderByRaw('CASE WHEN ends_at > ? THEN starts_at END ASC', [$now])
+            ->orderByDesc('starts_at');
     }
 
     /**

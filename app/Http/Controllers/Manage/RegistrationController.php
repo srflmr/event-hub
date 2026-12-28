@@ -24,23 +24,7 @@ class RegistrationController extends Controller
         $event = Event::withSummary()->with('organizer')->findOrFail($event->id);
         $notice = $event->managementNotice($event->registered_count + $event->waitlisted_count > 0, $request->user()->role === 'admin');
 
-        $registrations = $event->registrations()
-            ->withWaitlistNumber()
-            // participant_type_label also reads the role.
-            ->with('user:id,name,email,nim,role,participant_type')
-            ->when($filters['search'] ?? null, function ($query, string $search) {
-                // Grouped so the OR never escapes the link between registration and user.
-                $query->whereHas('user', fn ($query) => $query->where(fn ($query) => $query
-                    ->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('nim', 'like', "%{$search}%")));
-            })
-            // The enum lists registered before waitlisted.
-            ->orderBy('status')
-            ->orderBy('created_at')
-            ->orderBy('id')
-            ->paginate(15)
-            ->withQueryString();
+        $registrations = $event->registrations()->forManagers($filters['search'] ?? null)->paginate(15)->withQueryString();
 
         return view('manage.registrations.index', compact('event', 'notice', 'registrations', 'filters'));
     }

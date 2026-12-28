@@ -9,12 +9,10 @@ use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Services\AttendanceService;
-use App\Services\AuditLogService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -23,10 +21,7 @@ class AttendanceController extends Controller
     /** Registered participants found by one search. More would need a page of their own. */
     private const int SEARCH_LIMIT = 10;
 
-    public function __construct(
-        private readonly AuditLogService $audit,
-        private readonly AttendanceService $attendance,
-    ) {}
+    public function __construct(private readonly AttendanceService $attendance) {}
 
     /**
      * Show the Kehadiran tab of Kelola kegiatan.
@@ -105,17 +100,7 @@ class AttendanceController extends Controller
     {
         Gate::authorize('regenerateAttendanceCode', $event);
 
-        $hadCode = $event->attendance_code !== null;
-
-        do {
-            $code = Event::generateAttendanceCode();
-        } while ($code === $event->attendance_code);
-
-        DB::transaction(function () use ($request, $event, $code, $hadCode): void {
-            $event->forceFill(['attendance_code' => $code])->save();
-            // The code itself stays out of the log.
-            $this->audit->record($request->user(), $hadCode ? 'event.attendance_code_replaced' : 'event.attendance_code_created', $event);
-        });
+        $hadCode = $this->attendance->replaceCode($request->user(), $event);
 
         return redirect()
             ->route('manage.events.attendance', $event)

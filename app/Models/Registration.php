@@ -93,6 +93,28 @@ class Registration extends Model
     }
 
     /**
+     * Search by name, email or NIM and list the registered participants before the waitlist, for the managers.
+     */
+    public function scopeForManagers(Builder $query, ?string $search): void
+    {
+        $query
+            ->withWaitlistNumber()
+            // participant_type_label also reads the role.
+            ->with('user:id,name,email,nim,role,participant_type')
+            ->when($search, function (Builder $query, string $search): void {
+                // Grouped so the OR never escapes the link between registration and user.
+                $query->whereHas('user', fn (Builder $query) => $query->where(fn (Builder $query) => $query
+                    ->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('nim', 'like', "%{$search}%")));
+            })
+            // The enum lists registered before waitlisted.
+            ->orderBy('status')
+            ->orderBy('created_at')
+            ->orderBy('id');
+    }
+
+    /**
      * Keep only the waitlist, first come first served. Rows are added under the
      * event lock, so their ids follow the order in which people joined.
      */

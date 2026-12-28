@@ -208,6 +208,18 @@ it('stops an approval when the content changed after the admin opened it', funct
     expect($event->fresh()->approved_at)->toBeNull();
 });
 
+it('stops an approval when a newer submission took over a part of the changes', function () {
+    $submission = waitingSubmission($this->event, 'update', ['quota' => ['old' => 40, 'new' => 60], 'location' => ['old' => $this->event->location, 'new' => 'Aula Baru']]);
+    $form = approveForm($submission);
+    $submission->update(['changes' => ['quota' => ['old' => 40, 'new' => 60]]]);
+
+    $this->actingAs($this->admin)
+        ->post(route('admin.event-submissions.approve', $this->event), $form)
+        ->assertSessionHas('error', 'Isi pengajuan baru saja berubah. Periksa kembali sebelum menyetujui.');
+
+    expect($this->event->fresh()->quota)->toBe(40);
+});
+
 it('refuses to decide twice', function () {
     $submission = waitingSubmission($this->event, 'update', ['quota' => ['old' => 40, 'new' => 60]]);
     $form = approveForm($submission);
