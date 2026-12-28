@@ -3,6 +3,7 @@
 use App\Services\AttendanceService;
 use App\Services\EventSubmissionService;
 use App\Services\RegistrationService;
+use App\Services\ReminderService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 
@@ -21,3 +22,8 @@ Artisan::command('waitlists:empty-expired', function (RegistrationService $servi
 Artisan::command('late-attendance:close-expired', function (AttendanceService $service) {
     $this->info('Closed late attendance submissions: '.$service->closeExpiredLate());
 })->purpose('Close the late attendance submissions nobody decided on before the review period ended')->everyMinute()->withoutOverlapping();
+
+Artisan::command('reminders:send', function (ReminderService $service) {
+    $this->info('Event reminders: '.$service->remindParticipants());
+    $this->info('Late attendance reminders: '.$service->remindManagers());
+})->purpose('Send the reminders that are due')->everyMinute()->withoutOverlapping();

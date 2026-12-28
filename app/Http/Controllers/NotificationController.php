@@ -28,6 +28,10 @@ class NotificationController extends Controller
         $notification = $request->user()->notifications()->findOrFail($notification);
         $notification->markAsRead();
 
+        if (! NotificationLink::allows($request->user(), $notification)) {
+            return redirect()->route('notifications.index')->with('error', 'Anda tidak punya akses lagi ke halaman ini.');
+        }
+
         $link = NotificationLink::for($notification);
 
         if ($link !== null) {

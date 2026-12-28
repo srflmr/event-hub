@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Event;
+use App\Models\EventSubmission;
 use App\Models\TeamMember;
 use App\Models\User;
 use App\Notifications\AccountCreated;
@@ -11,6 +12,7 @@ use App\Notifications\EventSubmissionOvertaken;
 use App\Notifications\EventSubmissionsClosed;
 use App\Notifications\EventSubmitted;
 use App\Notifications\LateAttendanceDecided;
+use App\Notifications\LateAttendanceReminder;
 use App\Notifications\LateAttendanceSubmitted;
 use App\Notifications\RegistrationConfirmed;
 use App\Notifications\RegistrationReceived;
@@ -81,9 +83,16 @@ it('sends guests to the login page', function () {
 
 it('marks a notification as read and opens its page', function (string $type, string $route) {
     $event = Event::factory()->create();
-    $notification = storedNotification($this->user, $type, ['event_id' => $event->id, 'message' => 'Pesan']);
+    $user = match (Str::before($route, '.')) {
+        'manage' => $event->organizer,
+        'admin' => User::factory()->admin()->create(),
+        default => $this->user,
+    };
+    EventSubmission::factory()->for($event)->create();
+    $notification = storedNotification($user, $type, ['event_id' => $event->id, 'message' => 'Pesan']);
 
-    $this->actingAs($this->user)->put(route('notifications.open', $notification->id))->assertRedirect(route($route, $event));
+    $this->actingAs($user)->put(route('notifications.open', $notification->id))->assertRedirect(route($route, $event));
+    $this->get(route($route, $event))->assertOk();
 
     expect($notification->fresh()->read_at)->not->toBeNull();
 })->with([
@@ -96,6 +105,7 @@ it('marks a notification as read and opens its page', function (string $type, st
     [ReviewDeleted::class, 'events.show'],
     [RegistrationReceived::class, 'manage.events.registrations'],
     [LateAttendanceSubmitted::class, 'manage.events.late-attendance'],
+    [LateAttendanceReminder::class, 'manage.events.late-attendance'],
     [ReviewReceived::class, 'manage.events.reviews'],
     [EventSubmissionDecided::class, 'manage.events.show'],
     [EventSubmissionOvertaken::class, 'manage.events.submissions'],
@@ -121,6 +131,21 @@ it('stays on the list when there is no page to open', function (array $data, ?st
 })->with([
     'no event' => [['message' => 'Akun Anda dibuat oleh admin Event Hub.'], null],
     'deleted event' => [['event_id' => 999, 'message' => 'Kegiatan baru: Seminar'], 'Kegiatan ini sudah tidak ada.'],
+]);
+
+it('stays on the list when the user can no longer open the page', function (string $type, bool $approved) {
+    $event = Event::factory()->create();
+    $event->forceFill(['approved_at' => $approved ? now() : null])->save();
+    $notification = storedNotification($this->user, $type, ['event_id' => $event->id, 'message' => 'Pesan']);
+
+    $this->actingAs($this->user)->put(route('notifications.open', $notification->id))
+        ->assertRedirect(route('notifications.index'))
+        ->assertSessionHas('error', 'Anda tidak punya akses lagi ke halaman ini.');
+    expect($notification->fresh()->read_at)->not->toBeNull();
+})->with([
+    'left the team' => [RegistrationReceived::class, true],
+    'not an admin' => [EventSubmitted::class, true],
+    'event without approval' => [EventPublished::class, false],
 ]);
 
 it('does not open or read a notification of someone else', function () {
