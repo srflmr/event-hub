@@ -116,18 +116,16 @@ it('has no overlapping registrations per participant', function () {
     });
 });
 
-it('gives anonymous reviews only to attendees inside the review window', function () {
+it('seeds reviews with and without a name, only from attendees inside the review window', function () {
     $reviews = Review::with('attendance.event')->get();
 
-    expect($reviews)->not->toBeEmpty();
+    expect($reviews->countBy(fn (Review $review) => $review->is_anonymous ? 'anonymous' : 'named')->all())->toEqual(['named' => 4, 'anonymous' => 2]);
 
     $reviews->each(function (Review $review) {
         $event = $review->attendance->event;
-        $opensAt = $event->ends_at->copy()->addDay();
 
-        expect($review->is_anonymous)->toBeTrue()
-            ->and($review->created_at->gte($opensAt))->toBeTrue()
-            ->and($review->created_at->lte($opensAt->copy()->addDays($event->review_period_days)))->toBeTrue();
+        expect($review->created_at->gte($event->review_opens_at))->toBeTrue()
+            ->and($review->created_at->lte($event->review_closes_at))->toBeTrue();
     });
 });
 
@@ -211,6 +209,21 @@ it('seeds late attendance that waits, was rejected and can still be submitted', 
     $event = Event::where('title', 'Bincang Alumni: Karier di Bidang Teknologi')->firstOrFail();
 
     $this->actingAs($budi)->get(route('events.late-attendance.show', $event))->assertOk()->assertSee('Bukti kehadiran');
+});
+
+it('seeds a review Budi can still change and reviews an admin can delete', function () {
+    $budi = User::where('email', 'budi.santoso@student.dummyuniversity.ac.id')->firstOrFail();
+    $admin = User::where('role', 'admin')->sole();
+    $open = Event::where('title', 'Kompetisi Desain Poster')->firstOrFail();
+    $ended = Event::where('title', 'Workshop Public Speaking')->firstOrFail();
+
+    $this->actingAs($budi)->get(route('events.show', $open))->assertSee('Ubah ulasan');
+    $this->actingAs($admin)->get(route('manage.events.reviews', $open))->assertSee('Budi Santoso, <time', false)->assertDontSee('delete-review-');
+    $this->actingAs($admin)->get(route('manage.events.reviews', $ended))
+        ->assertSee('Hendra Gunawan, <time', false)
+        ->assertSee('Anonim, <time', false)
+        ->assertDontSee('Agus Wijaya')
+        ->assertSee('delete-review-');
 });
 
 it('seeds a participant who has not verified the email', function () {

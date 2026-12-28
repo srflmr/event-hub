@@ -184,8 +184,8 @@ it('shows every detail row of an onsite event', function () {
         ->assertOk()
         ->assertSee('<a href="tel:+6281322221111">0813-2222-1111</a>', false)
         ->assertSee('<time datetime="2026-12-15T23:59:00+07:00">', false)
-        ->assertSee('<time datetime="2026-12-17T16:00:00+07:00">', false)
-        ->assertSee('<time datetime="2026-12-24T16:00:00+07:00">', false);
+        ->assertSee('<time datetime="2026-12-16T16:00:00+07:00">', false)
+        ->assertSee('<time datetime="2026-12-23T23:59:59+07:00">', false);
 
     expect(showDetails($response))->toBe([
         'Kategori' => 'Seminar',
@@ -194,8 +194,8 @@ it('shows every detail row of an onsite event', function () {
         'Batas pendaftaran' => 'Selasa, 15 Desember 2026 23.59 WIB',
         'Kontak panitia' => 'Rina Kusuma 0813-2222-1111',
         'Masa ulasan' => '7 hari',
-        'Ulasan dibuka' => 'Kamis, 17 Desember 2026 16.00 WIB',
-        'Ulasan ditutup' => 'Kamis, 24 Desember 2026 16.00 WIB',
+        'Ulasan dibuka' => 'Rabu, 16 Desember 2026 16.00 WIB',
+        'Ulasan ditutup' => 'Rabu, 23 Desember 2026 23.59 WIB',
     ]);
 });
 

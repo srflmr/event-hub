@@ -305,7 +305,7 @@ it('shows the review action of each row in Riwayat', function (string $startsAt,
 })->with([
     'cancelled' => ['2026-12-01 13:00:00', ['cancelled_at' => '2026-11-30 10:00:00'], ['attended_at' => '2026-12-01 13:30:00'], false, '–'],
     'not attended' => ['2026-12-01 13:00:00', [], [], false, '–'],
-    'before reviews open' => ['2026-12-06 06:00:00', [], ['attended_at' => '2026-12-06 06:30:00'], false, '–'],
+    'just finished' => ['2026-12-06 06:00:00', [], ['attended_at' => '2026-12-06 06:30:00'], false, 'Beri ulasan Beri ulasan'],
     'reviews open' => ['2026-12-02 13:00:00', [], ['attended_at' => '2026-12-02 13:30:00'], false, 'Beri ulasan Beri ulasan'],
     'reviewed while open' => ['2026-12-02 13:00:00', [], ['attended_at' => '2026-12-02 13:30:00'], true, 'Ulasan terkirim'],
     'reviews closed' => ['2026-11-20 13:00:00', [], ['attended_at' => '2026-11-20 13:30:00'], false, 'Masa ulasan berakhir'],

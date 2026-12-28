@@ -64,8 +64,8 @@
                                             <i class="bi {{ $i <= $review->rating ? 'bi-star-fill' : 'bi-star' }}" aria-hidden="true"></i>
                                         @endfor
                                     </span>
-                                    <span class="small text-body-secondary">Anonim, <time datetime="{{ $review->created_at->toAtomString() }}">{{ \App\Support\IndonesianDate::short($review->created_at) }}</time></span>
-                                    @can('delete', $review)
+                                    <span class="small text-body-secondary">{{ $review->is_anonymous ? 'Anonim' : $review->reviewer_name }}, <time datetime="{{ $review->created_at->toAtomString() }}">{{ \App\Support\IndonesianDate::short($review->created_at) }}</time></span>
+                                    @can('delete', [$review, $event])
                                         <button type="button" class="btn btn-sm btn-outline-danger ms-auto" data-bs-toggle="modal"
                                             data-bs-target="#delete-review-{{ $review->id }}">Hapus</button>
                                     @endcan
@@ -79,7 +79,7 @@
                 </section>
                 <div class="mt-4">{{ $reviews->onEachSide(1)->links() }}</div>
                 @foreach ($reviews as $review)
-                    @can('delete', $review)
+                    @can('delete', [$review, $event])
                         @include('manage.reviews.partials.delete-modal', ['event' => $event, 'review' => $review])
                     @endcan
                 @endforeach

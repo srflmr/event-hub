@@ -390,7 +390,7 @@ class DemoSeeder extends Seeder
             'audience' => 'public',
             'attendance_code' => Event::generateAttendanceCode(),
         ]);
-        $this->register($securitySeminar, [$budi, $siti, $rina, $andi, $maya], attended: [$budi, $siti, $rina, $andi], reviewed: [$budi, $rina, $andi]);
+        $this->register($securitySeminar, [$budi, $siti, $rina, $andi, $maya], attended: [$budi, $siti, $rina, $andi], reviewed: [$budi, $rina, $andi], anonymous: [$rina]);
 
         $publicSpeaking = $this->event($bem, -10, 13, 3, [
             'title' => 'Workshop Public Speaking',
@@ -403,7 +403,7 @@ class DemoSeeder extends Seeder
             'audience' => 'campus',
             'attendance_code' => Event::generateAttendanceCode(),
         ]);
-        $this->register($publicSpeaking, [$budi, $agus, $nadia, $rina, $hendra], attended: [$agus, $rina, $hendra], reviewed: [$agus, $hendra]);
+        $this->register($publicSpeaking, [$budi, $agus, $nadia, $rina, $hendra], attended: [$agus, $rina, $hendra], reviewed: [$agus, $hendra], anonymous: [$agus]);
 
         $posterContest = $this->event($hmif, -5, 13, 3, [
             'title' => 'Kompetisi Desain Poster',
@@ -546,8 +546,9 @@ class DemoSeeder extends Seeder
      * @param  array<int, User>  $participants
      * @param  array<int, User>  $attended
      * @param  array<int, User>  $reviewed
+     * @param  array<int, User>  $anonymous  reviewers who hide their name
      */
-    private function register(Event $event, array $participants, array $attended = [], array $reviewed = []): void
+    private function register(Event $event, array $participants, array $attended = [], array $reviewed = [], array $anonymous = []): void
     {
         $attendedIds = collect($attended)->pluck('id');
         $reviewedIds = collect($reviewed)->pluck('id');
@@ -578,12 +579,11 @@ class DemoSeeder extends Seeder
             ]);
 
             if ($reviewedIds->contains($participant->id)) {
-                $opensAt = $event->ends_at->copy()->addDay();
-                $reviewedAt = $this->between($opensAt, $opensAt->copy()->addDays($event->review_period_days)->min(now()));
+                $reviewedAt = $this->between($event->review_opens_at, $event->review_closes_at->min(now()));
 
                 Review::factory()->create([
                     'attendance_id' => $attendance->id,
-                    'is_anonymous' => true,
+                    'is_anonymous' => collect($anonymous)->contains($participant),
                     'created_at' => $reviewedAt,
                     'updated_at' => $reviewedAt,
                 ]);

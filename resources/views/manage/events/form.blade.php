@@ -246,11 +246,11 @@
                                 <x-form.label for="review_period_days">Masa ulasan <span aria-hidden="true">*</span></x-form.label>
                                 <select id="review_period_days" name="review_period_days" required aria-describedby="review_period_days-help"
                                     @class(['form-select', 'is-invalid' => $errors->has('review_period_days')])>
-                                    @foreach (range(1, 31) as $days)
+                                    @foreach (range(2, 31) as $days)
                                         <option value="{{ $days }}" @selected((int) old('review_period_days', $event->review_period_days) === $days)>{{ $days }} hari</option>
                                     @endforeach
                                 </select>
-                                <div id="review_period_days-help" class="form-text">Pilihan 1–31 hari. Ulasan dibuka 24 jam setelah kegiatan selesai.</div>
+                                <div id="review_period_days-help" class="form-text">2–31 hari setelah kegiatan selesai, ditutup pukul 23.59 WIB.</div>
                                 <x-form.error name="review_period_days" />
                             </x-form.group>
                         </div>

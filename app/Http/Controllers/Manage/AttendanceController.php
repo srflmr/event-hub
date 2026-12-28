@@ -45,7 +45,8 @@ class AttendanceController extends Controller
             ->select('attendances.*')
             ->withIsRegistered()
             // Only whether a review exists. Its rating and text stay out of this page.
-            ->withExists('review')
+            // Only an admin is told who wrote a review, because it can be an anonymous one.
+            ->when($request->user()->role === 'admin', fn (Builder $query) => $query->withExists('review'))
             ->with(['user:id,name,email,role,participant_type', 'recorder:id,name'])
             ->latest('attended_at')
             ->latest('id')

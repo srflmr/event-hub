@@ -312,7 +312,7 @@ it('rejects invalid event data', function (Closure $overrides, string $field) {
     'http link' => [fn () => ['format' => 'online', 'online_url' => 'http://meet.example.com/abc'], 'online_url'],
     'quota 0' => [fn () => ['quota' => '0'], 'quota'],
     'quota 1001' => [fn () => ['quota' => '1001'], 'quota'],
-    'review period 0' => [fn () => ['review_period_days' => '0'], 'review_period_days'],
+    'review period 1' => [fn () => ['review_period_days' => '1'], 'review_period_days'],
     'review period 32' => [fn () => ['review_period_days' => '32'], 'review_period_days'],
     'landline phone' => [fn () => ['contact_phone' => '021-555-1234'], 'contact_phone'],
     'poster as PDF' => [fn () => ['poster' => UploadedFile::fake()->create('poster.pdf', 100, 'application/pdf')], 'poster'],

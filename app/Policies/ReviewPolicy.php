@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Models\Attendance;
+use App\Models\Event;
 use App\Models\Review;
 use App\Models\User;
 
@@ -18,11 +19,12 @@ class ReviewPolicy
     }
 
     /**
-     * Only admins delete reviews, for example abusive ones. Organizers cannot,
-     * so they cannot remove reviews they dislike about their own events.
+     * Only admins delete reviews of others, for example abusive ones, once the
+     * reviewer can no longer change them. Organizers cannot, so they cannot
+     * remove reviews they dislike about their own events.
      */
-    public function delete(User $user, Review $review): bool
+    public function delete(User $user, Review $review, Event $event): bool
     {
-        return $user->role === 'admin';
+        return $user->role === 'admin' && $event->reviewPeriodEnded();
     }
 }

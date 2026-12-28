@@ -85,7 +85,7 @@
                                 @endif
                             </td>
                             @if ($tab === 'riwayat')
-                                {{-- Links to the review form on the event detail page or to late attendance; "–" covers cancelled events, attendance that can no longer be submitted and the day before reviews open. --}}
+                                {{-- Links to the review form on the event detail page or to late attendance; "–" covers cancelled events and attendance that can no longer be submitted. --}}
                                 <td data-label="Aksi" class="eh-col-fit">
                                     @if (! $cancelled && $event->attended_at === null && $event->late_status !== null)
                                         <a class="btn btn-sm btn-outline-primary" href="{{ route('events.late-attendance.show', $event) }}">Lihat pengajuan</a>
@@ -95,8 +95,6 @@
                                         <span class="eh-table-empty">–</span>
                                     @elseif ($event->review_id !== null)
                                         <span class="small text-body-secondary">Ulasan terkirim</span>
-                                    @elseif ($event->reviewPeriodNotStarted())
-                                        <span class="eh-table-empty">–</span>
                                     @elseif ($event->reviewPeriodEnded())
                                         <span class="small text-body-secondary">Masa ulasan berakhir</span>
                                     @else

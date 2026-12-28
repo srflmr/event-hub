@@ -59,16 +59,6 @@
             @include('events.partials.walk-in-note')
             @break
 
-        @case('review_pending')
-            <div class="eh-ticket eh-ticket-attended">
-                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
-                <div class="eh-ticket-title">Kehadiran tercatat</div>
-                <div class="eh-ticket-text">Ulasan bisa dikirim mulai <time datetime="{{ $event->review_opens_at->toAtomString() }}">{{ \App\Support\IndonesianDate::longWithTime($event->review_opens_at) }}</time>.</div>
-                <span class="eh-stamp">Hadir</span>
-            </div>
-            @include('events.partials.walk-in-note')
-            @break
-
         @case('review_open')
             <div class="eh-ticket eh-ticket-attended">
                 <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
@@ -77,31 +67,7 @@
                 <span class="eh-stamp">Hadir</span>
             </div>
             @include('events.partials.walk-in-note')
-            <form method="POST" action="{{ route('events.review.store', $event) }}" class="eh-review-form mt-3" id="{{ $placement === 'inline' ? 'ulasan' : 'ulasan-atas' }}">
-                @csrf
-                <h3 class="h6 fw-semibold mb-2">Beri ulasan</h3>
-                <fieldset class="mb-3">
-                    <legend class="visually-hidden">Rating</legend>
-                    <div class="eh-rating-input">
-                        @for ($i = 1; $i <= 5; $i++)
-                            <input type="radio" class="visually-hidden" name="rating" value="{{ $i }}"
-                                id="review-rating-{{ $placement }}-{{ $i }}" @checked((int) old('rating') === $i) required>
-                            <label for="review-rating-{{ $placement }}-{{ $i }}">
-                                <i class="bi bi-star" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i>
-                                <span class="visually-hidden">{{ $i }} bintang</span>
-                            </label>
-                        @endfor
-                    </div>
-                    <x-form.error name="rating" class="d-block" />
-                </fieldset>
-                <x-form.label for="review-comment-{{ $placement }}">Komentar (opsional)</x-form.label>
-                <textarea id="review-comment-{{ $placement }}" name="comment" rows="3" maxlength="1000"
-                    placeholder="Tulis tanggapan Anda tentang kegiatan ini" aria-describedby="review-help-{{ $placement }}"
-                    @class(['form-control', 'is-invalid' => $errors->has('comment')])>{{ old('comment') }}</textarea>
-                <x-form.error name="comment" />
-                <button type="submit" class="btn btn-primary mt-3">Kirim ulasan</button>
-                <p id="review-help-{{ $placement }}" class="text-body-secondary small mt-2 mb-0">Ulasan anonim, sekali per pendaftaran, dan tidak bisa diubah. Pengiriman ulasan dibatasi 10 kali per menit.</p>
-            </form>
+            @include('events.partials.review-form', ['review' => null, 'anchor' => $placement === 'inline' ? 'ulasan' : 'ulasan-atas'])
             @break
 
         @case('reviewed')
@@ -112,10 +78,11 @@
                 <span class="eh-stamp">Hadir</span>
             </div>
             @include('events.partials.walk-in-note')
-            <div class="alert alert-success d-flex gap-2 mt-3 mb-0" role="status">
-                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
-                <div>Terima kasih, ulasan Anda sudah tersimpan.</div>
-            </div>
+            @if ($editingReview)
+                @include('events.partials.review-form', ['review' => $action['review'], 'anchor' => $placement === 'inline' ? 'ulasan' : 'ulasan-atas'])
+            @else
+                @include('events.partials.sent-review', ['review' => $action['review'], 'anchor' => $placement === 'inline' ? 'ulasan' : 'ulasan-atas'])
+            @endif
             @break
 
         @case('review_closed')
@@ -140,7 +107,7 @@
                 <p class="d-flex flex-wrap align-items-center gap-2 mt-3 mb-0">Kehadiran susulan <x-status-label :tone="$late['tone']">{{ $late['text'] }}</x-status-label></p>
                 <a class="btn btn-outline-primary mt-3" href="{{ route('events.late-attendance.show', $event) }}">Lihat pengajuan</a>
             @elseif ($event->lateAttendanceOpen())
-                <a class="btn btn-primary mt-3" href="{{ route('events.late-attendance.show', $event) }}">Ajukan kehadiran susulan</a>
+                <a class="btn btn-outline-primary mt-3" href="{{ route('events.late-attendance.show', $event) }}">Ajukan kehadiran susulan</a>
                 <p class="text-body-secondary small mt-2 mb-0">Batas pengajuan <time datetime="{{ $event->late_attendance_closes_at->toAtomString() }}">{{ \App\Support\IndonesianDate::longWithTime($event->late_attendance_closes_at) }}</time></p>
             @endif
             @break
