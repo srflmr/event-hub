@@ -956,7 +956,7 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{base_url}}/api/v1/manage/events/{{ongoing_event_id}}/registrations",
+                            "raw": "{{base_url}}/api/v1/manage/events/{{ongoing_event_id}}/registrations?search=budi",
                             "host": [
                                 "{{base_url}}"
                             ],
@@ -972,12 +972,11 @@
                                 {
                                     "key": "search",
                                     "value": "budi",
-                                    "description": "Name, email or NIM",
-                                    "disabled": true
+                                    "description": "Name, email or NIM"
                                 }
                             ]
                         },
-                        "description": "Registered participants and the waitlist. Saves the first registration as `registration_id`."
+                        "description": "Registered participants and the waitlist. Saves the first registration found as `registration_id`. In the demo data Budi Santoso is registered but not recorded as present yet."
                     }
                 },
                 {
