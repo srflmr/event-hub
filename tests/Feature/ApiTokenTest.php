@@ -52,7 +52,7 @@ it('creates a token, stores only its hash and shows it once', function () {
     $token = PersonalAccessToken::sole();
     $response = $this->actingAs($this->user)->get(route('api-tokens.index'))
         ->assertSee('Token dibuat. Salin sekarang, token ini tidak akan ditampilkan lagi.')
-        ->assertSeeInOrder(['Postman demo', '2 Des 2026', '21.10 WIB', '9 Des 2026', '21.10 WIB', 'Belum pernah', 'Cabut']);
+        ->assertSeeInOrder(['Token aktif', 'Postman demo', 'Peserta', '2 Des 2026', '21.10 WIB', '9 Des 2026', '21.10 WIB', 'Belum pernah', 'Cabut']);
     $plainText = $response->viewData('newToken');
 
     expect($plainText)->toStartWith($token->id.'|eventhub_')
@@ -101,6 +101,12 @@ it('offers the scopes and lifetimes the account may use', function (string $acco
     ['organizer', ['manager'], [7, 30, 90, 365]],
     ['admin', ['admin'], [7, 30, 90]],
 ]);
+
+it('shows the scope of a token, also after the user left the team', function () {
+    $this->user->createToken('Skrip kegiatan', ['manager'], now()->addDay());
+
+    $this->actingAs($this->user)->get(route('api-tokens.index'))->assertSeeInOrder(['Token aktif', 'Skrip kegiatan', 'Pengelola', '2 Des 2026']);
+});
 
 it('asks for the password and a name', function () {
     $this->actingAs($this->user)

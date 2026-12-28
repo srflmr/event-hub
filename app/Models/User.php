@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
@@ -37,6 +38,15 @@ class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
+
+    /**
+     * Every scope of an API token, with its label.
+     */
+    public const array TOKEN_SCOPES = [
+        'participant' => 'Peserta',
+        'manager' => 'Pengelola',
+        'admin' => 'Admin',
+    ];
 
     /**
      * The participant types with their label.
@@ -199,11 +209,13 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function tokenScopes(): array
     {
-        return match ($this->role) {
-            'admin' => ['admin' => 'Admin'],
-            'organizer' => ['manager' => 'Pengelola'],
-            default => ['participant' => 'Peserta', ...($this->activeTeams->isNotEmpty() ? ['manager' => 'Pengelola'] : [])],
+        $scopes = match ($this->role) {
+            'admin' => ['admin'],
+            'organizer' => ['manager'],
+            default => $this->activeTeams->isNotEmpty() ? ['participant', 'manager'] : ['participant'],
         };
+
+        return Arr::only(self::TOKEN_SCOPES, $scopes);
     }
 
     /**
