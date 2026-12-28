@@ -80,6 +80,15 @@ it('refuses a token with another scope', function (string $method, string $path)
     }
 })->with(participantEndpoints());
 
+it('answers a token with another scope the same way whether the event exists or not', function (string $method, string $path) {
+    $this->event->forceFill(['approved_at' => null])->save();
+
+    foreach ([$this->event->id, 999999] as $id) {
+        asParticipant($this->user, $method, str_replace('{event}', (string) $id, $path), scopes: ['manager'])->assertForbidden()
+            ->assertExactJson(['message' => 'Cakupan token ini tidak sesuai.', 'code' => 'wrong_scope']);
+    }
+})->with(array_slice(participantEndpoints(), 1));
+
 it('gives organizers and admins no access, whatever their token says', function (string $method, string $path) {
     $path = str_replace('{event}', (string) $this->event->id, $path);
 
