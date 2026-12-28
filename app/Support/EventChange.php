@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Event;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -45,6 +46,31 @@ final class EventChange
     ];
 
     private const DATES = ['starts_at', 'ends_at', 'registration_closes_at'];
+
+    /**
+     * Get the changes for the API: times as ISO 8601 and a poster as its address.
+     *
+     * @param  array<string, array{old: mixed, new: mixed}>  $changes
+     * @return array<string, array{old: mixed, new: mixed}>
+     */
+    public static function forApi(array $changes): array
+    {
+        $values = [];
+
+        foreach (self::fields($changes) as $field) {
+            foreach (['old', 'new'] as $side) {
+                $value = $changes[$field][$side];
+                $values[$field][$side] = match (true) {
+                    $value === null => null,
+                    in_array($field, self::DATES, true) => Carbon::parse($value)->toAtomString(),
+                    $field === 'poster' => Storage::disk('public')->url($value),
+                    default => $value,
+                };
+            }
+        }
+
+        return $values;
+    }
 
     /**
      * Get one short line per changed field, such as "Kuota: 40 → 60".

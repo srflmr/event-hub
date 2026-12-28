@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\EventController as AdminEventController;
+use App\Http\Controllers\Api\V1\Admin\EventSubmissionController as AdminEventSubmissionController;
+use App\Http\Controllers\Api\V1\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Api\V1\EventController;
 use App\Http\Controllers\Api\V1\Manage\AttendanceController as ManageAttendanceController;
 use App\Http\Controllers\Api\V1\Manage\EventController as ManageEventController;
@@ -12,6 +15,7 @@ use App\Http\Controllers\Api\V1\WaitlistController;
 use App\Http\Middleware\EnsureEventIsPublished;
 use App\Http\Middleware\EnsureManagesEvent;
 use App\Http\Middleware\EnsureTokenScope;
+use App\Models\EventSubmission;
 use Illuminate\Support\Facades\Route;
 
 // Laravel adds the /api prefix.
@@ -70,6 +74,26 @@ Route::prefix('v1')
                             ->whereNumber('registration')
                             ->name('attendance.store');
                     });
+                });
+            });
+
+        // The policy checks the account itself. A scope alone gives nobody the rights of an admin.
+        Route::middleware(['auth:sanctum', EnsureTokenScope::class.':admin', 'can:viewAny,'.EventSubmission::class])
+            ->prefix('admin')
+            ->name('admin.')
+            ->group(function () {
+                Route::get('/events', [AdminEventController::class, 'index'])->name('events.index');
+                Route::prefix('events/{event}')->whereNumber('event')->name('events.')->scopeBindings()->group(function () {
+                    Route::get('/', [AdminEventController::class, 'show'])->name('show');
+                    Route::get('/reviews', [AdminReviewController::class, 'index'])->name('reviews.index');
+                    Route::delete('/reviews/{review}', [AdminReviewController::class, 'destroy'])->whereNumber('review')->name('reviews.destroy');
+                });
+
+                Route::get('/event-submissions', [AdminEventSubmissionController::class, 'index'])->name('event-submissions.index');
+                Route::prefix('event-submissions/{submission}')->whereNumber('submission')->name('event-submissions.')->group(function () {
+                    Route::get('/', [AdminEventSubmissionController::class, 'show'])->name('show');
+                    Route::post('/approve', [AdminEventSubmissionController::class, 'approve'])->name('approve');
+                    Route::post('/reject', [AdminEventSubmissionController::class, 'reject'])->name('reject');
                 });
             });
     });

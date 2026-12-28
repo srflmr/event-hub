@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Exceptions\AttendanceRefused;
 use App\Exceptions\RegistrationRefused;
 use App\Exceptions\ReviewRefused;
+use App\Exceptions\SubmissionRefused;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
@@ -20,6 +21,11 @@ class ApiError
 {
     public static function render(Throwable $e): JsonResponse
     {
+        // A refusal is also a ValidationException, so it comes first.
+        if ($e instanceof SubmissionRefused) {
+            return self::response(409, $e->reason, $e->getMessage());
+        }
+
         if ($e instanceof ValidationException) {
             return self::response(422, 'validation_failed', 'Data yang dikirim tidak valid.', ['errors' => $e->errors()]);
         }
