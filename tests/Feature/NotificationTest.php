@@ -11,6 +11,7 @@ use App\Notifications\EventSubmissionOvertaken;
 use App\Notifications\EventSubmissionsClosed;
 use App\Notifications\EventSubmitted;
 use App\Notifications\LateAttendanceDecided;
+use App\Notifications\LateAttendanceReminder;
 use App\Notifications\LateAttendanceSubmitted;
 use App\Notifications\RegistrationConfirmed;
 use App\Notifications\RegistrationReceived;
@@ -96,6 +97,7 @@ it('marks a notification as read and opens its page', function (string $type, st
     [ReviewDeleted::class, 'events.show'],
     [RegistrationReceived::class, 'manage.events.registrations'],
     [LateAttendanceSubmitted::class, 'manage.events.late-attendance'],
+    [LateAttendanceReminder::class, 'manage.events.late-attendance'],
     [ReviewReceived::class, 'manage.events.reviews'],
     [EventSubmissionDecided::class, 'manage.events.show'],
     [EventSubmissionOvertaken::class, 'manage.events.submissions'],

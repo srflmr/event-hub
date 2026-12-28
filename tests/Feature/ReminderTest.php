@@ -1,9 +1,12 @@
 <?php
 
 use App\Models\Event;
+use App\Models\LateAttendanceSubmission;
 use App\Models\Registration;
+use App\Models\TeamMember;
 use App\Models\User;
 use App\Notifications\EventReminder;
+use App\Notifications\LateAttendanceReminder;
 use App\Services\EventService;
 use App\Services\ReminderService;
 use Illuminate\Console\Scheduling\Schedule;
@@ -36,7 +39,10 @@ it('runs every minute', function () {
     $scheduled = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains($event->command, 'reminders:send'));
 
     expect($scheduled?->expression)->toBe('* * * * *');
-    $this->artisan('reminders:send')->expectsOutput('Event reminders: 0')->assertSuccessful();
+    $this->artisan('reminders:send')
+        ->expectsOutput('Event reminders: 0')
+        ->expectsOutput('Late attendance reminders: 0')
+        ->assertSuccessful();
 });
 
 it('reminds a participant once 24 hours and once 1 hour before the start', function () {
@@ -160,4 +166,47 @@ it('builds the reminder email', function (string $format, ?string $location, arr
 })->with([
     'onsite' => ['offline', 'Aula *Utama*', ['Aula *Utama*'], ['Tautan kegiatan']],
     'online' => ['online', null, ['Online', 'Tautan kegiatan ada di halaman detail kegiatan.'], []],
+]);
+
+it('reminds the managers once, 24 hours before the review period ends', function () {
+    $this->event->forceFill(['review_period_days' => 7])->save();
+    $member = TeamMember::factory()->for($this->event->organizer, 'organizer')->create(['accepted_at' => now()])->member;
+    LateAttendanceSubmission::factory()->for($this->registration)->create();
+    LateAttendanceSubmission::factory()->for(Registration::factory()->for($this->event)->create())->create();
+    LateAttendanceSubmission::factory()->for(Registration::factory()->for($this->event)->create())->create(['status' => 'rejected']);
+    $service = app(ReminderService::class);
+
+    $this->travelTo('2026-12-22 23:59:58');
+    expect($service->remindManagers())->toBe(0);
+
+    $this->travelTo('2026-12-23 00:00:00');
+    expect($service->remindManagers())->toBe(1)->and($service->remindManagers())->toBe(0);
+
+    foreach ([$this->event->organizer, $member] as $manager) {
+        Notification::assertSentToTimes($manager, LateAttendanceReminder::class, 1);
+    }
+
+    Notification::assertSentTo($member, function (LateAttendanceReminder $reminder) use ($member) {
+        expect($reminder->toArray($member)['message'])->toBe('Pengajuan kehadiran susulan belum diputuskan: Seminar Karier')
+            ->and((string) $reminder->toMail($member)->render())->toContain(
+                'Ada 2 pengajuan kehadiran susulan yang belum diputuskan untuk kegiatan berikut.',
+                'Putuskan sebelum masa ulasan berakhir pada Rabu, 23 Desember 2026 23.59 WIB.',
+                route('manage.events.late-attendance', $this->event),
+            );
+
+        return true;
+    });
+    Notification::assertNotSentTo($this->registration->user, LateAttendanceReminder::class);
+});
+
+it('does not remind the managers when nothing waits or the review period ended', function (string $status, string $now) {
+    $this->event->forceFill(['review_period_days' => 7])->save();
+    LateAttendanceSubmission::factory()->for($this->registration)->create(['status' => $status]);
+
+    $this->travelTo($now);
+    expect(app(ReminderService::class)->remindManagers())->toBe(0);
+    Notification::assertNothingSent();
+})->with([
+    'decided' => ['approved', '2026-12-23 08:00:00'],
+    'review period ended' => ['pending', '2026-12-24 00:00:00'],
 ]);

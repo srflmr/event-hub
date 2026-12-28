@@ -7,6 +7,7 @@ use App\Notifications\EventSubmissionDecided;
 use App\Notifications\EventSubmissionOvertaken;
 use App\Notifications\EventSubmissionsClosed;
 use App\Notifications\EventSubmitted;
+use App\Notifications\LateAttendanceReminder;
 use App\Notifications\LateAttendanceSubmitted;
 use App\Notifications\RegistrationReceived;
 use App\Notifications\ReviewReceived;
@@ -42,7 +43,7 @@ final class NotificationLink
 
         return route(match ($notification->type) {
             RegistrationReceived::class => 'manage.events.registrations',
-            LateAttendanceSubmitted::class => 'manage.events.late-attendance',
+            LateAttendanceSubmitted::class, LateAttendanceReminder::class => 'manage.events.late-attendance',
             ReviewReceived::class => 'manage.events.reviews',
             EventSubmissionDecided::class => 'manage.events.show',
             EventSubmissionOvertaken::class, EventSubmissionsClosed::class => 'manage.events.submissions',

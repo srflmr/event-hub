@@ -25,4 +25,5 @@ Artisan::command('late-attendance:close-expired', function (AttendanceService $s
 
 Artisan::command('reminders:send', function (ReminderService $service) {
     $this->info('Event reminders: '.$service->remindParticipants());
+    $this->info('Late attendance reminders: '.$service->remindManagers());
 })->purpose('Send the reminders that are due')->everyMinute()->withoutOverlapping();
