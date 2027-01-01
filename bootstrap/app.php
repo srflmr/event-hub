@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureTokenScope;
 use App\Http\Middleware\LimitApiRequests;
 use App\Support\ApiError;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(append: [EnsureAccountIsActive::class]);
         $middleware->api(prepend: [LimitApiRequests::class]);
         // Before the event in the address is looked up, so a token with another scope cannot find out which events exist.
         $middleware->appendToPriorityList(after: AuthenticatesRequests::class, append: EnsureTokenScope::class);

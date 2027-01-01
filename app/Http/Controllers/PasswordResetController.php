@@ -35,7 +35,8 @@ class PasswordResetController extends Controller
         ]);
 
         // The broker status is ignored on purpose, so every outcome looks the same.
-        Password::sendResetLink(['email' => Str::lower(trim($validated['email']))]);
+        // A deactivated account counts as not found.
+        Password::sendResetLink(['email' => Str::lower(trim($validated['email'])), 'deactivated_at' => null]);
 
         return back()->with('success', 'Tautan untuk membuat kata sandi baru dikirim ke email Anda.');
     }
@@ -64,7 +65,8 @@ class PasswordResetController extends Controller
 
         $validated['email'] = Str::lower(trim($validated['email']));
 
-        $status = Password::reset($validated, function (User $user, string $password) {
+        // A link sent before the deactivation stops working too.
+        $status = Password::reset([...$validated, 'deactivated_at' => null], function (User $user, string $password) {
             DB::transaction(function () use ($user, $password): void {
                 $user->forceFill([
                     'password' => $password,
