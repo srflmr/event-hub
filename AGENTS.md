@@ -96,6 +96,10 @@ features over new packages.
   and `User::tokenLifetimes()` list what an account may choose. A scope only
   limits a token, so every request still needs a policy check. A new password
   revokes all tokens.
+- **Audience:** `audience` and the `target_*` columns (`Event::AUDIENCE_FIELDS`) are
+  one field for users, "Terbuka untuk". A submission always holds all of them or
+  none, and only students can have limits. Show `audience_label` and check with
+  `User::isEligibleFor()` or `User::eligibleFor()`, which must give the same answer.
 - **Deactivated accounts** have `deactivated_at`. Only `AccountService` sets it. It
   withdraws registrations with `RegistrationService::withdraw()`.
   `EnsureAccountIsActive` ends their sessions, and `SkipInactiveAccounts` stops

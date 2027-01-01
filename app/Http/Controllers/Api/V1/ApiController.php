@@ -31,7 +31,7 @@ abstract class ApiController extends Controller
      */
     protected function created(Request $request, Event $event): JsonResponse
     {
-        return (new MyEventResource(Event::ofParticipant($request->user())->findOrFail($event->id)))
+        return (new MyEventResource(Event::ofParticipant($request->user())->with(Event::AUDIENCE_RELATIONS)->findOrFail($event->id)))
             ->response()
             ->setStatusCode(201);
     }

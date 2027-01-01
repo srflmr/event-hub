@@ -218,6 +218,49 @@
                                 @endif
                                 <x-form.error name="audience" class="d-block" />
                             </fieldset>
+
+                            @php($target = old('target', match (true) {
+                                $event->target_study_program_id !== null => 'program-'.$event->target_study_program_id,
+                                $event->target_faculty_id !== null => 'faculty-'.$event->target_faculty_id,
+                                default => '',
+                            }))
+                            {{-- audience.js shows this only for Mahasiswa --}}
+                            <div id="audience-limits" class="mt-3">
+                                <div class="row g-3">
+                                    <div class="col-sm-7">
+                                        <x-form.label for="target">Fakultas atau program studi</x-form.label>
+                                        <select id="target" name="target"
+                                            @class(['form-select', 'is-invalid' => $errors->hasAny(['target_faculty_id', 'target_study_program_id'])])>
+                                            <option value="">Semua fakultas</option>
+                                            @foreach ($faculties as $faculty)
+                                                <optgroup label="{{ $faculty['name'] }}">
+                                                    <option value="faculty-{{ $faculty['id'] }}" @selected($target === 'faculty-'.$faculty['id'])
+                                                        @disabled($limits !== null && ! in_array($faculty['id'], $limits['faculties'], true))>{{ $faculty['name'] }} (semua prodi)</option>
+                                                    @foreach ($faculty['study_programs'] as $studyProgram)
+                                                        <option value="program-{{ $studyProgram['id'] }}" @selected($target === 'program-'.$studyProgram['id'])
+                                                            @disabled($limits !== null && ! in_array($studyProgram['id'], $limits['study_programs'], true))>{{ $studyProgram['name'] }}</option>
+                                                    @endforeach
+                                                </optgroup>
+                                            @endforeach
+                                        </select>
+                                        <x-form.error name="target_faculty_id" />
+                                        <x-form.error name="target_study_program_id" />
+                                    </div>
+                                    <div class="col-sm-5">
+                                        <x-form.label for="target_batch_year">Angkatan</x-form.label>
+                                        <select id="target_batch_year" name="target_batch_year"
+                                            @class(['form-select', 'is-invalid' => $errors->has('target_batch_year')])>
+                                            <option value="">Semua angkatan</option>
+                                            @foreach ($event->batchYearOptions() as $year)
+                                                <option value="{{ $year }}" @selected((string) old('target_batch_year', $event->target_batch_year) === (string) $year)
+                                                    @disabled($limits !== null && ! in_array($year, $limits['batch_years'], true))>{{ $year }}</option>
+                                            @endforeach
+                                        </select>
+                                        <x-form.error name="target_batch_year" />
+                                    </div>
+                                </div>
+                                <noscript><p class="form-text mb-0">Hanya berlaku untuk pilihan Mahasiswa.</p></noscript>
+                            </div>
                         </div>
                     </section>
 
@@ -310,4 +353,5 @@
 
 @section('scripts')
     <script src="{{ asset('js/upload.js') }}" defer></script>
+    <script src="{{ asset('js/audience.js') }}" defer></script>
 @endsection

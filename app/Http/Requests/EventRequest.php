@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Event;
 use App\Support\PhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class EventRequest extends FormRequest
@@ -18,12 +19,23 @@ class EventRequest extends FormRequest
     }
 
     /**
-     * Store the contact phone as +62 and line breaks as \n before they are validated.
+     * Store the contact phone as +62 and line breaks as \n before they are validated, and read the choice of a faculty or study program.
      */
     protected function prepareForValidation(): void
     {
         if (is_string($this->input('contact_phone'))) {
             $this->merge(['contact_phone' => PhoneNumber::normalize(trim($this->input('contact_phone')))]);
+        }
+
+        // One select holds both, such as faculty-2 or program-5. Anything else ends in the faculty, whose rule refuses it.
+        if ($this->exists('target')) {
+            $target = (string) $this->string('target');
+            $program = Str::startsWith($target, 'program-') ? Str::after($target, 'program-') : null;
+
+            $this->merge([
+                'target_study_program_id' => $program,
+                'target_faculty_id' => $program !== null || $target === '' ? null : Str::after($target, 'faculty-'),
+            ]);
         }
 
         foreach (['description', 'requirements'] as $field) {
@@ -61,6 +73,7 @@ class EventRequest extends FormRequest
     {
         // The registration deadline of a published event may be over, so it stays valid as long as it is not changed.
         $checkCloses = $event?->approved_at === null || $closesChanged;
+        $limits = $event?->registrations()->exists() ? $event->widerLimits() : null;
         $minQuota = max(1, $event?->registrations()->where('status', 'registered')->count() ?? 0);
 
         return [
@@ -77,7 +90,10 @@ class EventRequest extends FormRequest
             'location' => ['nullable', 'required_if:format,offline,hybrid', 'string', 'max:200'],
             'online_url' => ['nullable', 'required_if:format,online,hybrid', 'url:https', 'max:500'],
             'quota' => ['required', 'integer', 'min:'.$minQuota, 'max:1000'],
-            'audience' => ['required', Rule::in($event?->registrations()->exists() ? $event->widerAudiences() : array_keys(Event::AUDIENCES))],
+            'audience' => ['required', Rule::in($limits === null ? array_keys(Event::AUDIENCES) : $event->widerAudiences())],
+            'target_faculty_id' => ['exclude_unless:audience,students', 'nullable', 'integer', $limits === null ? Rule::exists('faculties', 'id') : Rule::in($limits['faculties'])],
+            'target_study_program_id' => ['exclude_unless:audience,students', 'nullable', 'integer', $limits === null ? Rule::exists('study_programs', 'id') : Rule::in($limits['study_programs'])],
+            'target_batch_year' => ['exclude_unless:audience,students', 'nullable', 'integer', Rule::in($limits['batch_years'] ?? ($event ?? new Event)->batchYearOptions())],
             'contact_name' => ['required', 'string', 'max:100'],
             'contact_phone' => ['required', 'string', 'regex:/^\+628\d{7,11}$/'],
             'review_period_days' => ['required', 'integer', 'between:2,31'],
@@ -114,7 +130,9 @@ class EventRequest extends FormRequest
 
         if ($event !== null) {
             if ($event->registrations()->exists()) {
-                $messages['audience.in'] = 'Terbuka untuk hanya bisa diperluas, karena sudah ada pendaftar atau antrean.';
+                foreach (Event::AUDIENCE_FIELDS as $field) {
+                    $messages[$field.'.in'] = 'Terbuka untuk hanya bisa diperluas, karena sudah ada pendaftar atau antrean.';
+                }
             }
 
             if ($event->registrations()->where('status', 'registered')->exists()) {
@@ -146,6 +164,9 @@ class EventRequest extends FormRequest
             'online_url' => 'tautan online',
             'quota' => 'kuota',
             'audience' => 'Terbuka untuk',
+            'target_faculty_id' => 'fakultas',
+            'target_study_program_id' => 'program studi',
+            'target_batch_year' => 'angkatan',
             'contact_name' => 'nama kontak',
             'contact_phone' => 'nomor kontak',
             'review_period_days' => 'masa ulasan',
@@ -168,10 +189,10 @@ class EventRequest extends FormRequest
             $data['waitlist_status'] = $this->boolean('waitlist') ? 'open' : 'off';
         }
 
-        // The detailed audience fields are not built yet, so they stay empty.
-        $data['target_faculty_id'] = null;
-        $data['target_study_program_id'] = null;
-        $data['target_batch_year'] = null;
+        // Only students have a faculty, study program and batch year.
+        if ($data['audience'] !== 'students') {
+            $data = [...$data, 'target_faculty_id' => null, 'target_study_program_id' => null, 'target_batch_year' => null];
+        }
 
         return $data;
     }

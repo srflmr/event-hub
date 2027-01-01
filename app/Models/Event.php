@@ -66,6 +66,16 @@ class Event extends Model
     ];
 
     /**
+     * The columns behind "Terbuka untuk". They always change together, because the limits only mean something for students.
+     */
+    public const AUDIENCE_FIELDS = ['audience', 'target_faculty_id', 'target_study_program_id', 'target_batch_year'];
+
+    /**
+     * The relations that audience_label reads, for eager loading in lists.
+     */
+    public const AUDIENCE_RELATIONS = ['targetFaculty:id,name', 'targetStudyProgram:id,faculty_id,name'];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -80,6 +90,8 @@ class Event extends Model
             'approved_at' => 'datetime',
             'late_attendance_reminder_sent_at' => 'datetime',
             'quota' => 'integer',
+            'target_faculty_id' => 'integer',
+            'target_study_program_id' => 'integer',
             'target_batch_year' => 'integer',
             'review_period_days' => 'integer',
         ];
@@ -321,12 +333,17 @@ class Event extends Model
     }
 
     /**
-     * Get the audience (Terbuka untuk) as shown in the interface.
+     * Get the audience (Terbuka untuk) as shown in the interface, such as "Mahasiswa Informatika angkatan 2024".
      */
     protected function audienceLabel(): Attribute
     {
         return Attribute::make(
-            get: fn (): ?string => self::AUDIENCES[$this->audience] ?? null,
+            get: fn (): ?string => $this->audience !== 'students' ? self::AUDIENCES[$this->audience] ?? null : implode(' ', array_filter([
+                self::AUDIENCES['students'],
+                $this->target_faculty_id === null ? null : $this->targetFaculty?->name,
+                $this->target_study_program_id === null ? null : $this->targetStudyProgram?->name,
+                $this->target_batch_year === null ? null : 'angkatan '.$this->target_batch_year,
+            ])),
         );
     }
 
@@ -346,6 +363,32 @@ class Event extends Model
     }
 
     /**
+     * Get the limits for students that an event with registrations may still get. Having no limit is always possible.
+     *
+     * @return array{faculties: list<int>, study_programs: list<int>, batch_years: list<int>}
+     */
+    public function widerLimits(): array
+    {
+        $program = $this->target_study_program_id === null ? null : $this->targetStudyProgram;
+
+        return [
+            'faculties' => array_values(array_filter([$this->target_faculty_id ?? $program?->faculty_id])),
+            'study_programs' => array_values(array_filter([$program?->id])),
+            'batch_years' => array_values(array_filter([$this->target_batch_year])),
+        ];
+    }
+
+    /**
+     * Get the batch years the event may be limited to, newest first. A saved year that has left the list stays a choice.
+     *
+     * @return list<int>
+     */
+    public function batchYearOptions(): array
+    {
+        return array_values(array_unique(array_filter([...User::batchYearOptions(now()->year), $this->target_batch_year])));
+    }
+
+    /**
      * Get the message for participants who may not register.
      */
     protected function audienceRefusal(): Attribute
@@ -354,7 +397,7 @@ class Event extends Model
             get: fn (): string => match ($this->audience) {
                 'campus' => 'Kegiatan ini khusus warga kampus.',
                 'staff' => 'Kegiatan ini khusus dosen dan staf.',
-                'students' => 'Kegiatan ini khusus mahasiswa.',
+                'students' => 'Kegiatan ini khusus '.lcfirst($this->audience_label).'.',
                 default => 'Akun Anda tidak bisa mendaftar kegiatan ini.',
             },
         );
@@ -658,7 +701,7 @@ class Event extends Model
     {
         $query
             ->withSummary()
-            ->with(['organizer:id,name', 'publicationSubmission'])
+            ->with(['organizer:id,name', 'publicationSubmission', ...self::AUDIENCE_RELATIONS])
             ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->where('title', 'like', SearchTerm::contains($search)))
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->status($status))
             ->currentFirst()

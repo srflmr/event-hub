@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\EventRequest;
 use App\Models\Attendance;
 use App\Models\Event;
+use App\Models\Faculty;
 use App\Models\Registration;
 use App\Models\Review;
 use App\Models\User;
@@ -103,6 +104,8 @@ class EventController extends Controller
             'owner' => $this->organizerFor($request),
             'registeredCount' => 0,
             'audiences' => array_keys(Event::AUDIENCES),
+            'limits' => null,
+            'faculties' => Faculty::studyProgramOptions(),
             'waitingChanges' => 0,
         ]);
     }
@@ -179,9 +182,13 @@ class EventController extends Controller
     {
         Gate::authorize('update', $event);
 
+        $occupied = $event->registrations()->exists();
+
         return view('manage.events.form', [
             'event' => $event,
-            'audiences' => $event->registrations()->exists() ? $event->widerAudiences() : array_keys(Event::AUDIENCES),
+            'audiences' => $occupied ? $event->widerAudiences() : array_keys(Event::AUDIENCES),
+            'limits' => $occupied ? $event->widerLimits() : null,
+            'faculties' => Faculty::studyProgramOptions(),
             'registeredCount' => $event->registrations()->where('status', 'registered')->count(),
             // Only a direct change of an admin needs the warning. Organizers see their submissions in the Pengajuan tab.
             'waitingChanges' => $request->user()->role === 'admin'

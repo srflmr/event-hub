@@ -24,6 +24,7 @@ class RegistrationController extends ApiController
         Gate::authorize('viewAny', Registration::class);
 
         return MyEventResource::collection(Event::ofParticipant($request->user())
+            ->with(Event::AUDIENCE_RELATIONS)
             ->orderByDesc('starts_at')
             ->orderByDesc('id')
             ->paginate($this->perPage($request))

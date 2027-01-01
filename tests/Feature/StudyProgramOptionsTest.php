@@ -13,10 +13,10 @@ it('groups study programs by faculty, both sorted by name', function () {
     $manajemen = StudyProgram::factory()->for($ekonomi)->create(['name' => 'Manajemen']);
 
     expect(Faculty::studyProgramOptions())->toBe([
-        ['name' => 'Fakultas Ekonomi', 'study_programs' => [
+        ['id' => $manajemen->faculty_id, 'name' => 'Fakultas Ekonomi', 'study_programs' => [
             ['id' => $manajemen->id, 'name' => 'Manajemen'],
         ]],
-        ['name' => 'Fakultas Teknik', 'study_programs' => [
+        ['id' => $informatika->faculty_id, 'name' => 'Fakultas Teknik', 'study_programs' => [
             ['id' => $informatika->id, 'name' => 'Informatika'],
             ['id' => $sistemInformasi->id, 'name' => 'Sistem Informasi'],
         ]],

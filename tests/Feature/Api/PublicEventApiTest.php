@@ -41,6 +41,7 @@ it('lists upcoming approved events without a token', function () {
         'format' => 'hybrid',
         'location' => $event->location,
         'audience' => $event->audience,
+        'audience_label' => $event->audience_label,
         'organizer' => ['id' => $event->organizer_id, 'name' => $event->organizer->name],
         'status' => 'upcoming',
         'starts_at' => '2026-12-16T13:00:00+07:00',

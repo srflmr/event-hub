@@ -20,8 +20,9 @@ Core features:
 Additional features:
 
 - Admins can deactivate an account and activate it again, without deleting its data.
+- Events for students can be limited to one faculty or study program, and to one batch year. The data comes from the profile, which students fill in themselves.
 
-Planned next: detailed audience (faculty, study program, intake year) and CSV export of registered participants.
+Planned next: CSV export of registered participants.
 
 The account menu and the confirmation dialogs use Bootstrap, so logging out, cancelling and deleting need JavaScript in the browser.
 
@@ -65,6 +66,8 @@ The API is at `/api/v1` and answers in JSON.
 Create a token on the page Token API in the account menu and send it as `Authorization: Bearer <token>`. Each token can send 60 requests to read and 20 requests to change data per minute. Without a token the limits count per IP address.
 
 A change of a published event gives status 202, because it waits for an admin. To approve a submission, an admin sends back the `version` from `GET /admin/event-submissions/{id}`. When the submission changed in the meantime, the answer is 409 and nothing is approved.
+
+A poster, and the faculty, study program and batch year of an event for students, can only be set on the website. `audience_label` shows these limits.
 
 An error has a message in Indonesian and a stable `code`, such as `{"message": "Kuota kegiatan sudah penuh.", "code": "full"}`.
 

@@ -28,6 +28,7 @@ class EventResource extends JsonResource
             'format' => $this->format,
             'location' => $this->location,
             'audience' => $this->audience,
+            'audience_label' => $this->audience_label,
             'requirements' => $this->whenHas('requirements'),
             'contact_name' => $this->whenHas('contact_name'),
             'contact_phone' => $this->whenHas('contact_phone'),

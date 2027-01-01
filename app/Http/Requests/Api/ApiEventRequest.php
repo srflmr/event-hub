@@ -6,7 +6,9 @@ use App\Http\Requests\EventRequest;
 use Illuminate\Support\Carbon;
 
 /**
- * The event form as JSON. The rules are the same, but times may have an offset and there is no poster.
+ * The event form as JSON. The rules are the same, but times may have an offset.
+ *
+ * The poster and the faculty, study program and batch year are set on the website. They stay as they are.
  */
 class ApiEventRequest extends EventRequest
 {
@@ -34,7 +36,7 @@ class ApiEventRequest extends EventRequest
     public function rules(): array
     {
         $rules = parent::rules();
-        unset($rules['poster'], $rules['remove_poster']);
+        unset($rules['poster'], $rules['remove_poster'], $rules['target_faculty_id'], $rules['target_study_program_id'], $rules['target_batch_year']);
 
         foreach (self::DATES as $field) {
             $rules[$field] = ['bail', 'required', 'date_format:Y-m-d\TH:i', ...$rules[$field]];
