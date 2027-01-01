@@ -17,7 +17,7 @@ function showSummary(TestResponse $response): array
 {
     preg_match_all('/eh-summary-label">(.*?)<\/div>\s*<div class="eh-summary-value">(.*?)<\/div>/s', $response->getContent(), $matches);
 
-    return array_combine($matches[1], array_map('trim', $matches[2]));
+    return array_combine($matches[1], array_map(fn (string $value): string => trim(strip_tags($value)), $matches[2]));
 }
 
 /**
@@ -156,9 +156,9 @@ it('shows dashes for figures that are not meaningful yet', function (string $now
     expect(showSummary($response))->toBe([
         'Pendaftar' => '1 / 30',
         'Antrean' => '0',
-        'Hadir (terdaftar)' => '–',
-        'Hadir (tanpa pendaftaran)' => '–',
-        'Rata-rata rating' => '–',
+        'Hadir (terdaftar)' => '–Tidak ada data',
+        'Hadir (tanpa pendaftaran)' => '–Tidak ada data',
+        'Rata-rata rating' => '–Tidak ada data',
     ]);
 })->with([
     'upcoming' => ['2026-12-06 10:00:00', []],
@@ -172,7 +172,7 @@ it('shows a dash for the rating of a finished event without reviews', function (
 
     $response = $this->actingAs($organizer)->get(route('manage.events.show', $event))->assertOk();
 
-    expect(showSummary($response)['Rata-rata rating'])->toBe('–');
+    expect(showSummary($response)['Rata-rata rating'])->toBe('–Tidak ada data');
 });
 
 it('shows every detail row of an onsite event', function () {

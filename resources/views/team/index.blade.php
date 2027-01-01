@@ -69,7 +69,7 @@
                                     @if ($date !== null)
                                         <time datetime="{{ $date->toAtomString() }}"><span class="eh-date">{{ \App\Support\IndonesianDate::short($date) }}</span> <span class="eh-time">{{ \App\Support\IndonesianDate::time($date) }}</span></time>
                                     @else
-                                        –
+                                        <x-optional-value />
                                     @endif
                                 </td>
                             @endforeach

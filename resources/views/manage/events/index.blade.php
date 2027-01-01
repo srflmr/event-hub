@@ -52,7 +52,7 @@
         </div>
         <div class="eh-summary-item">
             <div class="eh-summary-label">Rata-rata rating</div>
-            <div class="eh-summary-value">{{ $summary['rating'] ? $summary['rating'].' / 5' : '–' }}</div>
+            <div class="eh-summary-value"><x-optional-value :value="$summary['rating'] ? $summary['rating'].' / 5' : null" /></div>
         </div>
     </section>
 
@@ -189,12 +189,12 @@
                             <td data-label="Antrean" class="eh-num eh-col-fit">{{ $event->waitlisted_count }}</td>
                             @if ($all)
                                 {{-- Admins see one attendance total: registered plus walk-in --}}
-                                <td data-label="Hadir" class="eh-num eh-col-fit">{{ $attendanceOpened ? $event->attended_count + $event->walk_in_count : '–' }}</td>
+                                <td data-label="Hadir" class="eh-num eh-col-fit"><x-optional-value :value="$attendanceOpened ? $event->attended_count + $event->walk_in_count : null" /></td>
                             @else
-                                <td data-label="Hadir" class="eh-num eh-col-fit">{{ $attendanceOpened ? $event->attended_count : '–' }}</td>
-                                <td data-label="Tanpa pendaftaran" class="eh-num eh-col-fit">{{ $attendanceOpened ? $event->walk_in_count : '–' }}</td>
+                                <td data-label="Hadir" class="eh-num eh-col-fit"><x-optional-value :value="$attendanceOpened ? $event->attended_count : null" /></td>
+                                <td data-label="Tanpa pendaftaran" class="eh-num eh-col-fit"><x-optional-value :value="$attendanceOpened ? $event->walk_in_count : null" /></td>
                             @endif
-                            <td data-label="Rating" class="eh-num eh-col-fit">{{ $rating ?? '–' }}</td>
+                            <td data-label="Rating" class="eh-num eh-col-fit"><x-optional-value :value="$rating" /></td>
                             <td class="eh-col-fit">
                                 <div class="eh-table-actions">
                                     <a class="btn btn-sm btn-outline-primary" href="{{ route('manage.events.show', $event) }}">Kelola</a>

@@ -52,7 +52,7 @@
                                             data-bs-target="#reject-late-{{ $submission->id }}">Tolak</button>
                                     </div>
                                 @else
-                                    <span class="small text-body-secondary text-break">{{ $submission->decision_note ?? '–' }}</span>
+                                    <span class="small text-body-secondary text-break"><x-optional-value :value="$submission->decision_note" /></span>
                                 @endif
                             </td>
                         </tr>

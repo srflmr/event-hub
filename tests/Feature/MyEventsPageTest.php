@@ -75,8 +75,8 @@ it('shows upcoming and ongoing events by default, soonest first', function () {
 
     expect(myEventRows($response))->toBe([
         'Workshop Fotografi' => ['Waktu' => '6 Des 2026 09.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => 'Hadir'],
-        'Seminar Karier' => ['Waktu' => '16 Des 2026 13.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => '–'],
-        'Lomba Poster' => ['Waktu' => '20 Des 2026 08.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => '–'],
+        'Seminar Karier' => ['Waktu' => '16 Des 2026 13.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => '–Tidak ada data'],
+        'Lomba Poster' => ['Waktu' => '20 Des 2026 08.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => '–Tidak ada data'],
     ]);
 });
 
@@ -93,10 +93,10 @@ it('shows finished and cancelled events in Riwayat, newest first', function () {
 
     // Beri ulasan appears twice because each width has its own link
     expect(myEventRows($response))->toBe([
-        'Cancelled' => ['Waktu' => '17 Des 2026 13.00 WIB', 'Status' => 'Kegiatan dibatalkan', 'Kehadiran' => '–', 'Aksi' => '–'],
+        'Cancelled' => ['Waktu' => '17 Des 2026 13.00 WIB', 'Status' => 'Kegiatan dibatalkan', 'Kehadiran' => '–Tidak ada data', 'Aksi' => '–Tidak ada data'],
         'Ends now' => ['Waktu' => '6 Des 2026 07.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => 'Belum tercatat', 'Aksi' => 'Ajukan kehadiran susulan'],
         'Attended' => ['Waktu' => '2 Des 2026 13.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => 'Hadir', 'Aksi' => 'Beri ulasan Beri ulasan'],
-        'Not attended' => ['Waktu' => '1 Des 2026 13.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => 'Belum tercatat', 'Aksi' => '–'],
+        'Not attended' => ['Waktu' => '1 Des 2026 13.00 WIB', 'Status' => 'Terdaftar', 'Kehadiran' => 'Belum tercatat', 'Aksi' => '–Tidak ada data'],
     ]);
 });
 
@@ -134,8 +134,8 @@ it('shows the open waitlists with the place of the participant in the Antrean ta
     $response = $this->actingAs($this->user)->get(route('my-events.index', ['tab' => 'antrean']))->assertSee('Antrean (2)');
 
     expect(myEventRows($response))->toBe([
-        'Sooner' => ['Waktu' => '10 Des 2026 13.00 WIB', 'Status' => 'Antrean nomor 1', 'Kehadiran' => '–'],
-        'Full' => ['Waktu' => '16 Des 2026 13.00 WIB', 'Status' => 'Antrean nomor 2', 'Kehadiran' => '–'],
+        'Sooner' => ['Waktu' => '10 Des 2026 13.00 WIB', 'Status' => 'Antrean nomor 1', 'Kehadiran' => '–Tidak ada data'],
+        'Full' => ['Waktu' => '16 Des 2026 13.00 WIB', 'Status' => 'Antrean nomor 2', 'Kehadiran' => '–Tidak ada data'],
     ]);
 });
 
@@ -279,11 +279,11 @@ it('shows the attendance status in the Kehadiran cell on each tab', function (st
 })->with([
     'Terdaftar' => ['terdaftar', [
         'Ongoing Attended' => 'Hadir',
-        'Ongoing Not Attended' => '–',
-        'Upcoming Event' => '–',
+        'Ongoing Not Attended' => '–Tidak ada data',
+        'Upcoming Event' => '–Tidak ada data',
     ]],
     'Riwayat' => ['riwayat', [
-        'Cancelled With Timestamp' => '–',
+        'Cancelled With Timestamp' => '–Tidak ada data',
         'Finished Attended' => 'Hadir',
         'Finished Not Attended' => 'Belum tercatat',
     ]],
@@ -303,8 +303,8 @@ it('shows the review action of each row in Riwayat', function (string $startsAt,
     expect(myEventRows($response)['Target Event']['Aksi'])->toBe($expectedAction);
     // Beri ulasan appears twice because each width has its own link
 })->with([
-    'cancelled' => ['2026-12-01 13:00:00', ['cancelled_at' => '2026-11-30 10:00:00'], ['attended_at' => '2026-12-01 13:30:00'], false, '–'],
-    'not attended' => ['2026-12-01 13:00:00', [], [], false, '–'],
+    'cancelled' => ['2026-12-01 13:00:00', ['cancelled_at' => '2026-11-30 10:00:00'], ['attended_at' => '2026-12-01 13:30:00'], false, '–Tidak ada data'],
+    'not attended' => ['2026-12-01 13:00:00', [], [], false, '–Tidak ada data'],
     'just finished' => ['2026-12-06 06:00:00', [], ['attended_at' => '2026-12-06 06:30:00'], false, 'Beri ulasan Beri ulasan'],
     'reviews open' => ['2026-12-02 13:00:00', [], ['attended_at' => '2026-12-02 13:30:00'], false, 'Beri ulasan Beri ulasan'],
     'reviewed while open' => ['2026-12-02 13:00:00', [], ['attended_at' => '2026-12-02 13:30:00'], true, 'Ulasan terkirim'],

@@ -314,10 +314,10 @@ it('lists everyone who is present, latest first', function () {
 
     expect(attendeeRows($response))->toBe([
         ['Fajar Nugroho Tanpa pendaftaran fajar@example.com', 'Umum', 'Dicatat pengelola', $this->organizer->name, '6 Des 2026 09.40 WIB', 'Hapus'],
-        ['Hartono Tanpa pendaftaran Tanpa akun, Fakultas Teknik', 'Dosen/Staf', 'Dicatat pengelola', '–', '6 Des 2026 09.30 WIB', 'Hapus'],
-        ['Andi Pratama '.$emails['Andi Pratama'], 'Umum', 'Kode hadir', '–', '6 Des 2026 09.20 WIB', 'Batalkan kehadiran'],
-        ['Budi Santoso '.$emails['Budi Santoso'], 'Mahasiswa', 'Kode hadir', '–', '6 Des 2026 09.20 WIB', 'Batalkan kehadiran'],
-        ['Rina Wulandari '.$emails['Rina Wulandari'], 'Dosen/Staf', 'Kode hadir', '–', '6 Des 2026 09.10 WIB', 'Batalkan kehadiran'],
+        ['Hartono Tanpa pendaftaran Tanpa akun, Fakultas Teknik', 'Dosen/Staf', 'Dicatat pengelola', '–Tidak ada data', '6 Des 2026 09.30 WIB', 'Hapus'],
+        ['Andi Pratama '.$emails['Andi Pratama'], 'Umum', 'Kode hadir', '–Tidak ada data', '6 Des 2026 09.20 WIB', 'Batalkan kehadiran'],
+        ['Budi Santoso '.$emails['Budi Santoso'], 'Mahasiswa', 'Kode hadir', '–Tidak ada data', '6 Des 2026 09.20 WIB', 'Batalkan kehadiran'],
+        ['Rina Wulandari '.$emails['Rina Wulandari'], 'Dosen/Staf', 'Kode hadir', '–Tidak ada data', '6 Des 2026 09.10 WIB', 'Batalkan kehadiran'],
     ]);
 });
 
@@ -450,10 +450,10 @@ it('shows dashes instead of cancel buttons and omits modals when attendance cann
     $response = $this->actingAs($this->organizer)
         ->get(route('manage.events.attendance', $event))
         ->assertOk()
-        ->assertSee('<span class="eh-table-empty">–</span>', false)
+        ->assertSee('<span class="eh-table-empty"><span aria-hidden="true">–</span><span class="visually-hidden">Tidak ada data</span></span>', false)
         ->assertDontSee('cancel-attendance-');
 
-    expect(last(attendeeRows($response)[0]))->toBe('–');
+    expect(last(attendeeRows($response)[0]))->toBe('–Tidak ada data');
 })->with(['finished', 'cancelled']);
 
 it('returns 404 when cancelling an attendance of another event', function () {

@@ -72,11 +72,11 @@
                             </td>
                             <td data-label="Kehadiran" class="eh-col-fit">
                                 @if ($cancelled)
-                                    –
+                                    <x-optional-value />
                                 @elseif ($event->attended_at !== null)
                                     <x-status-label tone="success">Hadir</x-status-label>
                                 @elseif ($tab !== 'riwayat')
-                                    –
+                                    <x-optional-value />
                                 @elseif ($event->late_status !== null && $event->late_status !== 'approved')
                                     @php($late = \App\Models\LateAttendanceSubmission::statusLabel($event->late_status))
                                     <x-status-label :tone="$late['tone']">{{ $late['text'] }}</x-status-label>
@@ -92,7 +92,7 @@
                                     @elseif (! $cancelled && $event->attended_at === null && $event->lateAttendanceOpen())
                                         <a class="btn btn-sm btn-outline-primary" href="{{ route('events.late-attendance.show', $event) }}">Ajukan kehadiran susulan</a>
                                     @elseif ($cancelled || $event->attended_at === null)
-                                        <span class="eh-table-empty">–</span>
+                                        <x-optional-value class="eh-table-empty" />
                                     @elseif ($event->review_id !== null)
                                         <span class="small text-body-secondary">Ulasan terkirim</span>
                                     @elseif ($event->reviewPeriodEnded())
