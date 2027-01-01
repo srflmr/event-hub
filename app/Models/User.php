@@ -270,13 +270,17 @@ class User extends Authenticatable implements MustVerifyEmail
             ->whereNull('deactivated_at')
             ->when($event->audience === 'campus', fn (Builder $query) => $query->whereIn('participant_type', ['student', 'staff']))
             ->when($event->audience === 'staff', fn (Builder $query) => $query->where('participant_type', 'staff'))
-            ->when($event->audience === 'students', fn (Builder $query) => $query->where('participant_type', 'student'));
+            ->when($event->audience === 'students', fn (Builder $query) => $query
+                ->where('participant_type', 'student')
+                ->when($event->target_faculty_id, fn (Builder $query, int $id) => $query->whereRelation('studyProgram', 'faculty_id', $id))
+                ->when($event->target_study_program_id, fn (Builder $query, int $id) => $query->where('study_program_id', $id))
+                ->when($event->target_batch_year, fn (Builder $query, int $year) => $query->where('batch_year', $year)));
     }
 
     /**
      * Whether this user may register for the event, judged by account and audience only.
      *
-     * Mirrors scopeEligibleFor() without a query. Change both together.
+     * Mirrors scopeEligibleFor() for one user. Change both together.
      */
     public function isEligibleFor(Event $event): bool
     {
@@ -286,7 +290,10 @@ class User extends Authenticatable implements MustVerifyEmail
             && match ($event->audience) {
                 'campus' => in_array($this->participant_type, ['student', 'staff'], true),
                 'staff' => $this->participant_type === 'staff',
-                'students' => $this->participant_type === 'student',
+                'students' => $this->participant_type === 'student'
+                    && ($event->target_faculty_id === null || $this->studyProgram?->faculty_id === $event->target_faculty_id)
+                    && ($event->target_study_program_id === null || $this->study_program_id === $event->target_study_program_id)
+                    && ($event->target_batch_year === null || $this->batch_year === $event->target_batch_year),
                 default => true,
             };
     }
