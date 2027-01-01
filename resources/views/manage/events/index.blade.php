@@ -18,16 +18,15 @@
     </x-page-header>
 
     @if ($teams->count() > 1)
-        {{-- tabs.js opens the picked organizer; without JavaScript the Buka button sends the form. --}}
         <form method="GET" action="{{ route('manage.events.index') }}" class="eh-organizer-picker mb-4">
             <label for="organizer-picker" class="form-label">Penyelenggara</label>
             <div class="eh-search-row">
                 <select id="organizer-picker" name="organizer" class="form-select" autocomplete="off" data-section-picker>
                     @foreach ($teams as $team)
-                        <option value="{{ $team->id }}" data-url="{{ route('manage.events.index', ['organizer' => $team->id]) }}" @selected($team->is($owner))>{{ $team->name }}</option>
+                        <option value="{{ $team->id }}" @selected($team->is($owner))>{{ $team->name }}</option>
                     @endforeach
                 </select>
-                <noscript><button type="submit" class="btn btn-primary">Buka</button></noscript>
+                <button type="submit" class="btn btn-primary">Buka</button>
             </div>
         </form>
     @endif

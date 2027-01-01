@@ -17,15 +17,15 @@
     @endforeach
 </nav>
 
-{{-- Phones: a select in place of the tab row. tabs.js opens the picked section; without JavaScript the Buka button sends the form. --}}
+{{-- Phones: a select in place of the tab row. The Buka button opens the picked section, so the arrow keys can change the select safely. --}}
 <form method="GET" action="{{ route('manage.events.section', $event) }}" class="d-md-none mb-4">
     <label for="section-picker" class="form-label">Bagian</label>
     <div class="eh-search-row">
         <select id="section-picker" name="section" class="form-select" autocomplete="off" data-section-picker>
             @foreach ($sections as $key => [$tab, $label, $url])
-                <option value="{{ $key }}" data-url="{{ $url }}" @selected($active === $tab)>{{ $label }}</option>
+                <option value="{{ $key }}" @selected($active === $tab)>{{ $label }}</option>
             @endforeach
         </select>
-        <noscript><button type="submit" class="btn btn-primary">Buka</button></noscript>
+        <button type="submit" class="btn btn-primary">Buka</button>
     </div>
 </form>

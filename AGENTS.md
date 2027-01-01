@@ -166,9 +166,10 @@ Reuse the existing Blade components and `eh-` classes before adding new ones.
 - **Long text:** show descriptions and review comments with `x-long-text`, which
   cuts descriptions to 6 lines on phones and 10 lines from 768px, and comments
   to 4 lines.
-- **JavaScript:** page content must stay readable without it. Text shows in
-  full, and the Bagian picker falls back to the Buka button. Bootstrap menus and
-  confirmation dialogs still need JavaScript.
+- **JavaScript:** page content must stay readable without it, and text shows in
+  full. Bootstrap menus and confirmation dialogs still need JavaScript.
+- **Selects** never open another page on change. A button next to them does, such
+  as Buka or Terapkan.
 - **Sticky navbar:** link targets rely on `scroll-padding-top` in `style.css`.
   Update it when the navbar height changes.
 - **UI text:** one idea per sentence, without system rules the user does not need

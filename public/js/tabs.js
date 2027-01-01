@@ -12,14 +12,6 @@ document.querySelectorAll('.eh-tabs').forEach((tabs) => {
     tabs.scrollLeft = left - (tabs.clientWidth - active.offsetWidth) / 2;
 });
 
-// On phones a select replaces the tab row, and picking a section opens it.
-// Without JavaScript the Buka button sends the form to the server instead.
-document.querySelectorAll('[data-section-picker]').forEach((select) => {
-    select.addEventListener('change', () => {
-        window.location.assign(select.selectedOptions[0].dataset.url);
-    });
-});
-
 // A page restored from the back-forward cache keeps the section picked before
 // leaving, so show the current section again.
 window.addEventListener('pageshow', (event) => {

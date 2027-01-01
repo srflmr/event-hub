@@ -294,12 +294,13 @@ it('offers the sections in a select on phones, with the current one selected', f
         ->get(route('manage.events.registrations', $event))
         ->assertOk()
         ->assertSee('<form method="GET" action="'.route('manage.events.section', $event).'" class="d-md-none mb-4">', false)
-        ->assertSee('data-url="'.route('manage.events.registrations', $event).'" selected>Pendaftar (2)</option>', false)
-        ->assertSee('<option value="summary" data-url="'.route('manage.events.show', $event).'"', false)
-        ->assertSee('<noscript><button type="submit" class="btn btn-primary">Buka</button></noscript>', false);
+        ->assertSee('<option value="registrations" selected>Pendaftar (2)</option>', false)
+        ->assertSee('<option value="summary" >Ringkasan</option>', false)
+        ->assertSee('<button type="submit" class="btn btn-primary">Buka</button>', false)
+        ->assertDontSee('<noscript>', false);
 });
 
-it('opens the section picked without JavaScript', function (string $section, string $route) {
+it('opens the picked section', function (string $section, string $route) {
     $organizer = User::factory()->organizer()->create();
     $event = showEvent($organizer);
 
