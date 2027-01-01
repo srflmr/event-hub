@@ -189,7 +189,8 @@ Reuse the existing Blade components and `eh-` classes before adding new ones.
 
 - Every action that changes data uses POST, PUT, PATCH or DELETE with `@csrf`,
   never GET. The one exception is the signed email verification link, which
-  Laravel handles with GET.
+  Laravel handles with GET. A download uses GET too, because it only reads. It may
+  add an entry to the audit log.
 - Add rate limiting (`throttle`) to authentication actions, actions that create
   data on the user's initiative, and actions that send email, such as login,
   sign-up, password reset, verification resend, event registration, attendance
