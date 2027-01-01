@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\IndonesianDate;
 use App\Support\PhoneNumber;
+use App\Support\SearchTerm;
 use Closure;
 use Database\Factories\EventFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -657,7 +658,7 @@ class Event extends Model
         $query
             ->withSummary()
             ->with(['organizer:id,name', 'publicationSubmission'])
-            ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->where('title', 'like', "%{$search}%"))
+            ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->where('title', 'like', SearchTerm::contains($search)))
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->status($status))
             ->currentFirst()
             ->orderBy('id');

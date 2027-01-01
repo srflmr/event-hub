@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\EventSubmission;
 use App\Models\User;
 use App\Services\EventSubmissionService;
+use App\Support\SearchTerm;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -34,7 +35,7 @@ class EventSubmissionController extends Controller
         $events = Event::query()
             ->awaitingDecision()
             ->with(['organizer:id,name', 'submissions' => fn ($query) => $query->where('status', 'pending')->oldest('id')])
-            ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where('title', 'like', "%{$search}%"))
+            ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where('title', 'like', SearchTerm::contains($search)))
             ->when($filters['type'] ?? null, fn ($query, string $type) => $query
                 ->whereHas('submissions', fn ($query) => $query->where('status', 'pending')->where('type', $type)))
             ->when($filters['organizer'] ?? null, fn ($query, string $organizer) => $query->where('organizer_id', $organizer))

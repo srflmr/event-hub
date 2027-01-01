@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\SearchTerm;
 use Database\Factories\RegistrationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -104,9 +105,9 @@ class Registration extends Model
             ->when($search, function (Builder $query, string $search): void {
                 // Grouped so the OR never escapes the link between registration and user.
                 $query->whereHas('user', fn (Builder $query) => $query->where(fn (Builder $query) => $query
-                    ->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('nim', 'like', "%{$search}%")));
+                    ->where('name', 'like', SearchTerm::contains($search))
+                    ->orWhere('email', 'like', SearchTerm::contains($search))
+                    ->orWhere('nim', 'like', SearchTerm::contains($search))));
             })
             // The enum lists registered before waitlisted.
             ->orderBy('status')

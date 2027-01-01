@@ -10,6 +10,7 @@ use App\Models\Registration;
 use App\Models\Review;
 use App\Models\User;
 use App\Services\EventSubmissionService;
+use App\Support\SearchTerm;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -69,7 +70,7 @@ class EventController extends Controller
             ->when($all, fn ($query) => $query->with('organizer:id,name'))
             ->withSummary()
             ->with('publicationSubmission')
-            ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where('title', 'like', "%{$search}%"))
+            ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where('title', 'like', SearchTerm::contains($search)))
             ->when($filters['organizer'] ?? null, fn ($query, string $organizer) => $query->where('organizer_id', $organizer))
             ->when($filters['category'] ?? null, fn ($query, string $category) => $query->where('category', $category))
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->status($status))

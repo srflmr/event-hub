@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Notifications\AccountCreated;
 use App\Services\AuditLogService;
+use App\Support\SearchTerm;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -36,8 +37,8 @@ class AccountController extends Controller
             ->when($filters['search'] ?? null, function ($query, string $search) {
                 // Grouped so the OR never escapes the other filters.
                 $query->where(function ($query) use ($search) {
-                    $query->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
+                    $query->where('name', 'like', SearchTerm::contains($search))
+                        ->orWhere('email', 'like', SearchTerm::contains($search));
                 });
             })
             ->when($filters['role'] ?? null, fn ($query, string $role) => $query->where('role', $role))
