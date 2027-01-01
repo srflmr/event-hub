@@ -21,8 +21,7 @@ Additional features:
 
 - Admins can deactivate an account and activate it again, without deleting its data.
 - Events for students can be limited to one faculty or study program, and to one batch year. The data comes from the profile, which students fill in themselves.
-
-Planned next: CSV export of registered participants.
+- Event managers can download the registered participants as CSV, with their attendance. The file opens in Excel with Indonesian settings.
 
 The account menu and the confirmation dialogs use Bootstrap, so logging out, cancelling and deleting need JavaScript in the browser.
 
