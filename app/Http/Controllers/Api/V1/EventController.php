@@ -14,7 +14,7 @@ class EventController extends ApiController
      */
     public function index(EventListRequest $request): AnonymousResourceCollection
     {
-        return EventResource::collection($request->events()->paginate($this->perPage($request))->withQueryString());
+        return EventResource::collection($request->events()->with(Event::AUDIENCE_RELATIONS)->paginate($this->perPage($request))->withQueryString());
     }
 
     /**
@@ -22,6 +22,6 @@ class EventController extends ApiController
      */
     public function show(Event $event): EventResource
     {
-        return new EventResource($event->load('organizer:id,name')->loadCount(Event::seatCounts()));
+        return new EventResource($event->load(['organizer:id,name', ...Event::AUDIENCE_RELATIONS])->loadCount(Event::seatCounts()));
     }
 }

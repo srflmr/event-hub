@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\EventSubmission;
 use App\Models\Registration;
 use App\Models\Review;
+use App\Models\StudyProgram;
 use App\Models\TeamMember;
 use App\Models\User;
 use App\Notifications\EventSubmitted;
@@ -332,4 +333,21 @@ it('lists the reviews without the names of anonymous reviewers', function () {
         ->assertJsonPath('ratings', ['5' => 1, '4' => 0, '3' => 0, '2' => 1, '1' => 0]);
 
     expect($response->content())->not->toContain($anonymous->user->name)->not->toContain('attendance_id');
+});
+
+it('shows the limits of the audience and leaves them to the website', function () {
+    $program = StudyProgram::factory()->create(['name' => 'Informatika']);
+    $this->event->update(['audience' => 'students', 'target_study_program_id' => $program->id, 'target_batch_year' => 2024]);
+    $this->event->forceFill(['approved_at' => null])->save();
+
+    asManager($this->organizer, 'GET', '')->assertJsonPath('data.0.audience_label', 'Mahasiswa Informatika angkatan 2024');
+
+    asManager($this->organizer, 'PUT', "/{$this->event->id}", eventJson(['audience' => 'students', 'target_batch_year' => 2023]))
+        ->assertOk()
+        ->assertJsonPath('data.audience_label', 'Mahasiswa Informatika angkatan 2024');
+    asManager($this->organizer, 'PUT', "/{$this->event->id}", eventJson(['audience' => 'campus']))
+        ->assertOk()
+        ->assertJsonPath('data.audience_label', 'Warga kampus');
+
+    expect($this->event->fresh()->target_study_program_id)->toBeNull();
 });

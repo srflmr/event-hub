@@ -74,7 +74,7 @@ class EventListRequest extends FormRequest
 
         $query = Event::query()
             ->select([
-                'id', 'organizer_id', 'title', 'category', 'poster', 'format', 'location', 'audience',
+                'id', 'organizer_id', 'title', 'category', 'poster', 'format', 'location', ...Event::AUDIENCE_FIELDS,
                 'starts_at', 'ends_at', 'registration_closes_at', 'quota', 'waitlist_status', 'approved_at', 'cancelled_at',
             ])
             ->with('organizer:id,name')
