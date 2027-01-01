@@ -31,7 +31,7 @@ class PasswordResetController extends Controller
     public function sendResetLink(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'email' => ['required', 'email'],
+            'email' => ['bail', 'required', 'string', 'max:255', 'email'],
         ]);
 
         // The broker status is ignored on purpose, so every outcome looks the same.
@@ -58,7 +58,7 @@ class PasswordResetController extends Controller
     {
         $validated = $request->validate([
             'token' => ['required'],
-            'email' => ['required', 'email'],
+            'email' => ['bail', 'required', 'string', 'max:255', 'email'],
             'password' => ['required', 'confirmed', PasswordRule::defaults()],
         ]);
 

@@ -43,7 +43,7 @@ class RegisterRequest extends FormRequest
     {
         $rules = [
             'name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['bail', 'required', 'string', 'max:255', 'email', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
             'captcha' => ['required', 'string', 'max:10'],
         ];

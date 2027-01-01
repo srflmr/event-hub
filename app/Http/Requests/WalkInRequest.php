@@ -33,7 +33,7 @@ class WalkInRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['nullable', 'email', 'max:255'],
+            'email' => ['bail', 'nullable', 'string', 'max:255', 'email'],
             'name' => ['nullable', 'required_without:email', 'string', 'max:255'],
             'participant_type' => ['nullable', 'required_without:email', Rule::in(array_keys(User::PARTICIPANT_TYPES))],
             'institution' => ['nullable', 'string', 'max:150'],

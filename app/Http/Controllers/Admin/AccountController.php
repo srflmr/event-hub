@@ -68,7 +68,7 @@ class AccountController extends Controller
 
         $validated = $request->validateWithBag('createAccount', [
             'name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:255', 'ends_with:@dummyuniversity.ac.id', 'unique:users,email'],
+            'email' => ['bail', 'required', 'string', 'max:255', 'email', 'ends_with:@dummyuniversity.ac.id', 'unique:users,email'],
             'role' => ['required', Rule::in(['organizer', 'admin'])],
         ], ['email.ends_with' => 'Email harus memakai domain @dummyuniversity.ac.id.'], ['name' => 'nama', 'email' => 'email', 'role' => 'peran']);
 

@@ -48,7 +48,7 @@ class TeamController extends Controller
         }
 
         $validated = $request->validate([
-            'email' => ['required', 'email', 'max:255'],
+            'email' => ['bail', 'required', 'string', 'max:255', 'email'],
         ], [], ['email' => 'email peserta']);
 
         $organizer = $request->user();
