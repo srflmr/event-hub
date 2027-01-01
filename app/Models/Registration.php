@@ -116,6 +116,21 @@ class Registration extends Model
     }
 
     /**
+     * Keep only the seats and waitlist places that are withdrawn when the account is deactivated.
+     *
+     * These are the registrations the participant could still cancel, as in
+     * Event::registrationCancellable(), and every waitlist place.
+     */
+    public function scopeWithdrawable(Builder $query): void
+    {
+        $query
+            ->whereRelation('event', 'cancelled_at', null)
+            ->where(fn (Builder $query) => $query
+                ->where('status', 'waitlisted')
+                ->orWhereRelation('event', 'starts_at', '>=', now()->addHour()));
+    }
+
+    /**
      * Keep only the waitlist, first come first served. Rows are added under the
      * event lock, so their ids follow the order in which people joined.
      */

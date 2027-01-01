@@ -148,8 +148,8 @@
                                     default => 'warning',
                                 }">{{ $account->account_status_label }}</x-status-label>
                             </td>
-                            <td>
-                                @canany(['update', 'sendSetupLink'], $account)
+                            <td class="eh-col-actions">
+                                @canany(['update', 'sendSetupLink', 'deactivate', 'reactivate'], $account)
                                     <div class="eh-table-actions">
                                         @can('update', $account)
                                             <a class="btn btn-sm btn-outline-primary"
@@ -159,6 +159,18 @@
                                             <form method="POST" action="{{ route('admin.accounts.setup-link', $account) }}">
                                                 @csrf
                                                 <button type="submit" class="btn btn-sm btn-outline-primary">Kirim ulang tautan</button>
+                                            </form>
+                                        @endcan
+                                        @can('deactivate', $account)
+                                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal"
+                                                data-bs-target="#deactivate-account-{{ $account->id }}"
+                                                aria-label="Nonaktifkan {{ $account->name }}">Nonaktifkan</button>
+                                        @endcan
+                                        @can('reactivate', $account)
+                                            <form method="POST" action="{{ route('admin.accounts.reactivate', $account) }}">
+                                                @csrf
+                                                <button type="submit" class="btn btn-sm btn-outline-primary"
+                                                    aria-label="Aktifkan {{ $account->name }}">Aktifkan</button>
                                             </form>
                                         @endcan
                                     </div>
@@ -171,6 +183,12 @@
                 </tbody>
             </table>
         </div>
+
+        @foreach ($users as $account)
+            @can('deactivate', $account)
+                @include('admin.accounts.partials.deactivate-modal')
+            @endcan
+        @endforeach
 
         <div class="mt-4">
             {{ $users->onEachSide(1)->links() }}

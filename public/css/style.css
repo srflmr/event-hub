@@ -929,6 +929,15 @@ h4, .h4, h5, .h5, h6, .h6 {
     .eh-table-actions {
         flex-wrap: nowrap;
     }
+
+    /* A column with up to three buttons has room for two, so the emails keep their space */
+    .eh-col-actions {
+        width: 16.25rem;
+    }
+
+    .eh-col-actions .eh-table-actions {
+        flex-wrap: wrap;
+    }
 }
 
 /* Short table columns take their content width from 992px; the first column gets the remaining space */

@@ -139,6 +139,8 @@ Route::middleware(['auth', 'verified'])
         Route::post('/{account}/setup-link', 'sendSetupLink')
             ->middleware('throttle:admin-accounts')
             ->name('setup-link');
+        Route::post('/{account}/deactivate', 'deactivate')->middleware('throttle:admin-accounts')->name('deactivate');
+        Route::post('/{account}/reactivate', 'reactivate')->middleware('throttle:admin-accounts')->name('reactivate');
     });
 
 Route::middleware(['auth', 'verified'])
