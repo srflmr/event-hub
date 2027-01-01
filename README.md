@@ -4,7 +4,7 @@ Event Hub is a web app for managing campus events at Dummy University, a fiction
 
 ## Features
 
-Core features, including ones still being built:
+Core features:
 
 - Accounts for three roles: admin, organizer and participant. Participant type (student, staff or public) follows the verified email domain. Organizers can add participants as team members who help run their events.
 - Email verification, CAPTCHA on sign-up, and password reset.
@@ -17,7 +17,9 @@ Core features, including ones still being built:
 - Audit log of changes made by admins and event managers.
 - REST API secured with Laravel Sanctum tokens.
 
-Development features, built after the core features: account deactivation, detailed audience (faculty, study program, intake year) and CSV export of registered participants.
+Planned after the core features: account deactivation, detailed audience (faculty, study program, intake year) and CSV export of registered participants.
+
+The account menu and the confirmation dialogs use Bootstrap, so logging out, cancelling and deleting need JavaScript in the browser.
 
 ## Tech stack
 
