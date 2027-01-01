@@ -168,6 +168,9 @@ Route::middleware(['auth', 'verified'])
         Route::get('/{event}', 'show')->name('show');
         Route::get('/{event}/section', 'section')->name('section');
         Route::get('/{event}/registrations', [ManageRegistrationController::class, 'index'])->name('registrations');
+        Route::get('/{event}/registrations/export', [ManageRegistrationController::class, 'export'])
+            ->middleware('throttle:manage-events')
+            ->name('registrations.export');
         Route::get('/{event}/attendance', [ManageAttendanceController::class, 'index'])->name('attendance');
         Route::post('/{event}/attendance-code', [ManageAttendanceController::class, 'regenerateCode'])
             ->middleware('throttle:manage-events')

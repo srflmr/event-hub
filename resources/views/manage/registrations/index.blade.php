@@ -21,6 +21,15 @@
     {{-- Outside the flex row, so d-block replaces the sibling rule that normally shows it --}}
     <x-form.error name="search" class="d-block text-sm-end mb-3" />
 
+    @if ($event->registered_count > 0)
+        <div class="d-flex flex-wrap align-items-center column-gap-3 row-gap-1 mb-3">
+            <a class="btn btn-outline-primary" href="{{ route('manage.events.registrations.export', $event) }}" aria-describedby="export-help">
+                <i class="bi bi-download" aria-hidden="true"></i> Unduh CSV
+            </a>
+            <span id="export-help" class="small text-body-secondary">Berisi semua peserta terdaftar, tanpa antrean.</span>
+        </div>
+    @endif
+
     @if ($registrations->isEmpty())
         <div class="card">
             <div class="card-body text-center py-5 px-4">
