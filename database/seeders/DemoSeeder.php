@@ -6,6 +6,7 @@ use App\Models\Attendance;
 use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\EventSubmission;
+use App\Models\Faculty;
 use App\Models\LateAttendanceSubmission;
 use App\Models\Registration;
 use App\Models\Review;
@@ -89,33 +90,36 @@ class DemoSeeder extends Seeder
         $budi = User::factory()->student()->create($account([
             'name' => 'Budi Santoso',
             'email' => 'budi.santoso@student.dummyuniversity.ac.id',
+            'nim' => '0706012410001',
             'study_program_id' => $programs['Informatika'],
+            'batch_year' => 2024,
         ]));
         $siti = User::factory()->student()->create($account([
             'name' => 'Siti Rahma',
             'email' => 'siti.rahma@student.dummyuniversity.ac.id',
+            'nim' => '0706022310014',
             'study_program_id' => $programs['Sistem Informasi'],
+            'batch_year' => 2023,
         ]));
         $agus = User::factory()->student()->create($account([
             'name' => 'Agus Wijaya',
             'email' => 'agus.wijaya@student.dummyuniversity.ac.id',
+            'nim' => '0206012510022',
             'study_program_id' => $programs['Manajemen'],
+            'batch_year' => 2025,
         ]));
         $nadia = User::factory()->student()->create($account([
             'name' => 'Nadia Putri',
             'email' => 'nadia.putri@student.dummyuniversity.ac.id',
+            'nim' => '0706032410007',
             'study_program_id' => $programs['Desain Komunikasi Visual'],
+            'batch_year' => 2024,
         ]));
 
         $rina = User::factory()->staff()->create($account([
             'name' => 'Rina Wulandari',
             'email' => 'rina.wulandari@dummyuniversity.ac.id',
             'work_unit' => 'Fakultas Teknologi dan Desain',
-        ]));
-        $hendra = User::factory()->staff()->create($account([
-            'name' => 'Hendra Gunawan',
-            'email' => 'hendra.gunawan@dummyuniversity.ac.id',
-            'work_unit' => 'Biro Akademik',
         ]));
 
         $andi = User::factory()->publicParticipant()->create($account([
@@ -127,6 +131,7 @@ class DemoSeeder extends Seeder
             'name' => 'Maya Kusuma',
             'email' => 'maya.kusuma@example.net',
             'institution' => null,
+            'deactivated_at' => now()->subHours(2),
         ]));
 
         User::factory()->publicParticipant()->create($account([
@@ -166,7 +171,18 @@ class DemoSeeder extends Seeder
             'quota' => 100,
             'audience' => 'public',
         ]);
-        $this->register($careerSeminar, [$budi, $rina, $andi, $maya]);
+        $this->register($careerSeminar, [$budi, $rina, $andi]);
+
+        // Maya was registered too, until the admin deactivated the account.
+        $this->log($this->admin, 'user.deactivated', $maya, $maya->deactivated_at, [
+            'cancelled_event_ids' => [$careerSeminar->id],
+            'left_waitlist_event_ids' => [],
+        ]);
+
+        // Pusat Karier took this change back before the admin answered.
+        $this->submit($careerSeminar, $career, 'update', now()->subDays(5), 'withdrawn', now()->subDays(4), [
+            'quota' => ['old' => $careerSeminar->quota, 'new' => 150],
+        ]);
 
         // Overlaps the seminar above, so its participants see the schedule
         // conflict. Nobody is registered, because the app would refuse that.
@@ -210,7 +226,7 @@ class DemoSeeder extends Seeder
             'quota' => 50,
             'audience' => 'campus',
         ]);
-        $this->register($photoContest, [$siti, $nadia, $hendra]);
+        $this->register($photoContest, [$siti, $nadia]);
 
         $webinar = $this->event($bem, 5, 19, 2, [
             'title' => 'Webinar Kewirausahaan Mahasiswa',
@@ -225,17 +241,6 @@ class DemoSeeder extends Seeder
         $this->register($webinar, [$budi, $agus, $andi]);
 
         // More upcoming events, so Beranda has a second page.
-        $this->event($career, 2, 9, 4, [
-            'title' => 'Seminar Nasional Kewirausahaan Digital',
-            'description' => "Seminar bersama pelaku usaha rintisan tentang membangun bisnis digital dari nol.\nSesi tanya jawab dibuka di akhir acara.",
-            'category' => 'seminar',
-            'format' => 'hybrid',
-            'location' => 'Auditorium Utama',
-            'online_url' => 'https://meet.example.com/kewirausahaan-digital',
-            'quota' => 150,
-            'audience' => 'public',
-        ]);
-
         // Five or fewer seats left.
         $mentalHealth = $this->event($bem, 4, 13, 3, [
             'title' => 'Seminar Kesehatan Mental Mahasiswa',
@@ -250,11 +255,11 @@ class DemoSeeder extends Seeder
 
         // Registration has closed, but the event has not started.
         $motherDayPoster = $this->event($bem, 6, 9, 6, [
-            'title' => 'Lomba Desain Poster Hari Ibu',
-            'description' => 'Lomba desain poster digital untuk memperingati Hari Ibu. Karya dikirim dan dinilai secara daring.',
+            'title' => 'Lomba Desain Poster Kampus Hijau',
+            'description' => 'Lomba desain poster digital bertema kampus ramah lingkungan. Karya dikirim dan dinilai secara daring.',
             'category' => 'competition',
             'format' => 'online',
-            'online_url' => 'https://meet.example.com/lomba-poster-hari-ibu',
+            'online_url' => 'https://meet.example.com/lomba-poster-kampus-hijau',
             'quota' => 40,
             'audience' => 'campus',
             'registration_closes_at' => now()->subDay(),
@@ -271,16 +276,18 @@ class DemoSeeder extends Seeder
             'audience' => 'students',
         ]);
 
-        $this->event($hmif, 12, 9, 4, [
+        // Full without a waitlist.
+        $uiWorkshop = $this->event($hmif, 12, 9, 4, [
             'title' => 'Workshop UI/UX dengan Figma',
             'description' => 'Praktik merancang tampilan aplikasi seluler, dari wireframe sampai prototipe interaktif di Figma.',
             'category' => 'workshop',
             'format' => 'offline',
             'location' => 'Laboratorium Komputer 2',
-            'quota' => 25,
+            'quota' => 4,
             'audience' => 'campus',
             'requirements' => "Membawa laptop.\nSudah membuat akun Figma.",
         ]);
+        $this->register($uiWorkshop, [$budi, $siti, $agus, $rina]);
 
         $bloodDrive = $this->event($bem, 16, 8, 6, [
             'title' => 'Donor Darah Kampus',
@@ -293,6 +300,7 @@ class DemoSeeder extends Seeder
             'requirements' => 'Berusia 17 sampai 60 tahun dan dalam kondisi sehat.',
         ]);
 
+        // Only for one faculty. Of the demo students, only Agus can register.
         $this->event($career, 18, 8, 9, [
             'title' => 'Lomba Karya Tulis Ilmiah',
             'description' => 'Lomba karya tulis ilmiah bertema inovasi untuk pembangunan berkelanjutan. Presentasi final dilakukan secara daring.',
@@ -301,6 +309,7 @@ class DemoSeeder extends Seeder
             'online_url' => 'https://meet.example.com/lomba-karya-tulis',
             'quota' => 60,
             'audience' => 'students',
+            'target_faculty_id' => Faculty::where('name', 'Fakultas Ekonomi dan Bisnis')->value('id'),
             'requirements' => 'Tim terdiri dari dua sampai tiga mahasiswa aktif.',
         ]);
 
@@ -314,36 +323,18 @@ class DemoSeeder extends Seeder
             'audience' => 'public',
         ]);
 
-        $this->event($career, 24, 13, 3, [
-            'title' => 'Talkshow Wirausaha Muda',
-            'description' => 'Alumni yang sudah merintis usaha berbagi pengalaman jatuh bangun membangun bisnis.',
-            'category' => 'other',
-            'format' => 'hybrid',
-            'location' => 'Aula Fakultas Ekonomi dan Bisnis',
-            'online_url' => 'https://meet.example.com/talkshow-wirausaha',
-            'quota' => 80,
-            'audience' => 'public',
-        ]);
-
-        $this->event($career, 27, 10, 2, [
-            'title' => 'Seminar Karier: Menjadi Data Analyst',
-            'description' => 'Mengenal pekerjaan data analyst, keterampilan yang dibutuhkan, dan cara menyusun portofolio.',
-            'category' => 'seminar',
-            'format' => 'online',
-            'online_url' => 'https://meet.example.com/karier-data-analyst',
-            'quota' => 200,
-            'audience' => 'public',
-        ]);
-
+        // Only for one study program and one batch year. Of the demo students, only Budi can register.
         $this->event($hmif, 30, 8, 8, [
-            'title' => 'Kompetisi Pemrograman Antarmahasiswa',
+            'title' => 'Kompetisi Pemrograman Angkatan 2024',
             'description' => 'Kompetisi menyelesaikan soal algoritma secara beregu dalam lima jam.',
             'category' => 'competition',
             'format' => 'offline',
             'location' => 'Laboratorium Komputer 1',
             'quota' => 45,
             'audience' => 'students',
-            'requirements' => 'Tim terdiri dari tiga mahasiswa dari program studi yang sama.',
+            'target_study_program_id' => $programs['Informatika'],
+            'target_batch_year' => 2024,
+            'requirements' => 'Tim terdiri dari tiga mahasiswa.',
         ]);
 
         $this->event($bem, 35, 13, 4, [
@@ -356,6 +347,10 @@ class DemoSeeder extends Seeder
             'audience' => 'staff',
         ]);
 
+        // The newer title of Rina replaced this one.
+        $this->submit($gitClass, $hmif, 'update', now()->subDays(4), 'superseded', now()->subDay(), [
+            'title' => ['old' => $gitClass->title, 'new' => 'Kelas Git Dasar'],
+        ]);
         // Submissions that wait for the admin: two changes of one event, a cancellation and a new event.
         $this->submit($gitClass, $hmif, 'update', now()->subDays(3), changes: [
             'quota' => ['old' => $gitClass->quota, 'new' => 80],
@@ -401,7 +396,12 @@ class DemoSeeder extends Seeder
             'audience' => 'public',
             'attendance_code' => Event::generateAttendanceCode(),
         ]);
-        $this->register($securitySeminar, [$budi, $siti, $rina, $andi, $maya], attended: [$budi, $siti, $rina, $andi], reviewed: [$budi, $rina, $andi], anonymous: [$rina]);
+        $this->register($securitySeminar, [$budi, $siti, $agus, $rina, $andi, $maya], attended: [$budi, $siti, $rina, $andi], reviewed: [$budi, $rina, $andi], anonymous: [$rina]);
+
+        // Nobody answered this change before the event started.
+        $this->submit($securitySeminar, $hmif, 'update', $securitySeminar->starts_at->copy()->subDay(), 'expired', $securitySeminar->starts_at, [
+            'location' => ['old' => $securitySeminar->location, 'new' => 'Gedung Inovasi'],
+        ]);
 
         $publicSpeaking = $this->event($bem, -10, 13, 3, [
             'title' => 'Workshop Public Speaking',
@@ -414,7 +414,7 @@ class DemoSeeder extends Seeder
             'audience' => 'campus',
             'attendance_code' => Event::generateAttendanceCode(),
         ]);
-        $this->register($publicSpeaking, [$budi, $agus, $nadia, $rina, $hendra], attended: [$agus, $rina, $hendra], reviewed: [$agus, $hendra], anonymous: [$agus]);
+        $this->register($publicSpeaking, [$budi, $siti, $agus, $nadia, $rina], attended: [$siti, $agus, $rina], reviewed: [$siti, $agus], anonymous: [$agus]);
 
         $posterContest = $this->event($hmif, -5, 13, 3, [
             'title' => 'Kompetisi Desain Poster',
@@ -429,8 +429,9 @@ class DemoSeeder extends Seeder
         $this->register($posterContest, [$budi, $siti, $nadia], attended: [$budi, $nadia], reviewed: [$budi]);
         $this->walkIn($posterContest, $rina, ['user_id' => $agus->id]);
 
-        // Siti waits for an answer on her late attendance. Nadia was rejected.
+        // Siti waits for an answer on her late attendance. Agus was approved and Nadia was rejected.
         $this->submitLate($posterContest, $siti);
+        $this->submitLate($securitySeminar, $agus, approved: true);
         $this->submitLate($publicSpeaking, $nadia, 'Foto tidak menunjukkan lokasi kegiatan.');
 
         // Finished yesterday, so Budi can submit late attendance until the end of the day of seeding.
@@ -444,7 +445,7 @@ class DemoSeeder extends Seeder
             'audience' => 'public',
             'attendance_code' => Event::generateAttendanceCode(),
         ]);
-        $this->register($careerTalk, [$budi, $hendra, $maya], attended: [$hendra, $maya]);
+        $this->register($careerTalk, [$budi, $agus, $maya], attended: [$agus, $maya]);
 
         // In progress from one hour before seeding until three hours after it, so the attendance code can be tried by hand.
         $startsAt = now()->subHour()->startOfMinute();
@@ -534,13 +535,15 @@ class DemoSeeder extends Seeder
     }
 
     /**
-     * Add a submission of an event, with the answer of the admin unless it waits.
+     * Add a submission of an event, with its answer or end unless it waits.
      *
+     * @param  string  $status  pending, approved, rejected, withdrawn, expired or superseded
      * @param  array<string, array{old: mixed, new: mixed}>|null  $changes
      */
     private function submit(Event $event, User $submitter, string $type, Carbon $at, string $status = 'pending', ?Carbon $answeredAt = null, ?array $changes = null): void
     {
-        $answered = $status !== 'pending';
+        $answered = in_array($status, ['approved', 'rejected'], true);
+        $answeredAt = $status === 'pending' ? null : $answeredAt;
         $submission = EventSubmission::factory()->create([
             'event_id' => $event->id,
             'type' => $type,
@@ -549,16 +552,17 @@ class DemoSeeder extends Seeder
             'admin_note' => $status === 'rejected' ? 'Auditorium Utama sudah dipakai pada tanggal ini. Pilih tempat atau tanggal lain.' : null,
             'submitted_by' => $submitter->id,
             'decided_by' => $answered ? $this->admin->id : null,
-            'decided_at' => $answered ? $answeredAt : null,
+            'decided_at' => $answeredAt,
             'created_at' => $at,
-            'updated_at' => $answered ? $answeredAt : $at,
+            'updated_at' => $answeredAt ?? $at,
         ]);
 
         $details = ['event_id' => $event->id, 'type' => $type];
         $this->log($submitter, 'event_submission.created', $submission, $at, array_filter([...$details, 'changes' => $changes]));
 
-        if ($answered) {
-            $this->log($this->admin, 'event_submission.'.$status, $submission, $answeredAt, $details);
+        // Nobody ends an expired or superseded submission, so it has no entry of its own.
+        if ($answered || $status === 'withdrawn') {
+            $this->log($answered ? $this->admin : $submitter, 'event_submission.'.$status, $submission, $answeredAt, $details);
         }
     }
 
@@ -567,7 +571,7 @@ class DemoSeeder extends Seeder
      *
      * @param  array<string, mixed>  $details
      */
-    private function log(User $actor, string $action, Event|EventSubmission|Attendance|LateAttendanceSubmission $subject, Carbon $at, array $details): void
+    private function log(User $actor, string $action, Event|EventSubmission|Attendance|LateAttendanceSubmission|User $subject, Carbon $at, array $details): void
     {
         AuditLog::factory()->create([
             'actor_id' => $actor->id,
@@ -660,28 +664,45 @@ class DemoSeeder extends Seeder
     }
 
     /**
-     * Add a late attendance submission that waits, or that the organizer rejected with a note.
+     * Add a late attendance submission that waits, or that the organizer approved, or rejected with a note.
      */
-    private function submitLate(Event $event, User $participant, ?string $rejection = null): void
+    private function submitLate(Event $event, User $participant, ?string $rejection = null, bool $approved = false): void
     {
+        $status = match (true) {
+            $approved => 'approved',
+            $rejection !== null => 'rejected',
+            default => 'pending',
+        };
         $submittedAt = $this->between($event->ends_at, $event->late_attendance_closes_at);
-        $answeredAt = $rejection === null ? null : $this->between($submittedAt, $submittedAt->copy()->addDay());
+        $answeredAt = $status === 'pending' ? null : $this->between($submittedAt, $submittedAt->copy()->addDay());
 
         $submission = LateAttendanceSubmission::factory()->create([
             'registration_id' => $event->registrations()->whereBelongsTo($participant)->sole()->id,
             'proof_path' => $this->proof($event),
-            'status' => $rejection === null ? 'pending' : 'rejected',
+            'status' => $status,
             'decision_note' => $rejection,
-            'decided_by' => $rejection === null ? null : $event->organizer_id,
+            'decided_by' => $status === 'pending' ? null : $event->organizer_id,
             'decided_at' => $answeredAt,
             'created_at' => $submittedAt,
             'updated_at' => $answeredAt ?? $submittedAt,
         ]);
 
         if ($answeredAt !== null) {
-            $this->log($event->organizer, 'late_attendance_submission.rejected', $submission, $answeredAt, [
+            $this->log($event->organizer, 'late_attendance_submission.'.$status, $submission, $answeredAt, [
                 'event_id' => $event->id,
                 'user_id' => $participant->id,
+            ]);
+        }
+
+        if ($approved) {
+            Attendance::factory()->create([
+                'event_id' => $event->id,
+                'user_id' => $participant->id,
+                'source' => 'late_submission',
+                'recorded_by' => $event->organizer_id,
+                'attended_at' => $answeredAt,
+                'created_at' => $answeredAt,
+                'updated_at' => $answeredAt,
             ]);
         }
     }

@@ -30,7 +30,7 @@ it('seeds the expected accounts, faculties and events', function () {
     $fullEvents = Event::withSummary()->get()
         ->filter(fn (Event $event) => $event->registered_count === $event->quota);
 
-    expect($fullEvents)->toHaveCount(1);
+    expect($fullEvents->pluck('waitlist_status', 'title')->sortKeys()->all())->toBe(['Workshop Laravel untuk Pemula' => 'open', 'Workshop UI/UX dengan Figma' => 'off']);
 });
 
 it('seeds the submission each event was created with', function () {
@@ -50,6 +50,37 @@ it('seeds submissions of every kind that wait for the admin', function () {
         ->and(EventSubmission::where('status', 'rejected')->sole()->admin_note)->not->toBeNull()
         ->and(Event::awaitingDecision()->count())->toBe(3);
 });
+
+it('seeds a submission with every other end', function (string $status, string $label, ?string $explanation) {
+    $submission = EventSubmission::with('event')->where('status', $status)->sole();
+
+    expect(EventSubmission::statusLabel($status)['text'])->toBe($label)
+        ->and($submission->explanation())->toBe($explanation)
+        ->and($submission->decided_by)->toBeNull();
+})->with([
+    ['withdrawn', 'Ditarik', null],
+    ['expired', 'Tidak diproses', 'Kegiatan sudah dimulai.'],
+    ['superseded', 'Tidak diproses', 'Semua isian diubah oleh pengajuan yang lebih baru.'],
+]);
+
+it('seeds a deactivated participant without upcoming registrations', function () {
+    $maya = User::where('email', 'maya.kusuma@example.net')->sole();
+
+    expect($maya->account_status)->toBe('inactive')
+        ->and($maya->registrations()->withdrawable()->count())->toBe(0)
+        ->and($maya->registrations()->count())->toBe(2)
+        ->and(AuditLog::where('action', 'user.deactivated')->sole()->subject_id)->toBe($maya->id);
+});
+
+it('seeds events for one faculty and for one study program and batch year', function (string $title, string $label, string $eligible) {
+    $event = Event::where('title', $title)->sole();
+
+    expect($event->audience_label)->toBe($label)
+        ->and(User::eligibleFor($event)->pluck('name')->all())->toBe([$eligible]);
+})->with([
+    ['Lomba Karya Tulis Ilmiah', 'Mahasiswa Fakultas Ekonomi dan Bisnis', 'Agus Wijaya'],
+    ['Kompetisi Pemrograman Angkatan 2024', 'Mahasiswa Informatika angkatan 2024', 'Budi Santoso'],
+]);
 
 it('seeds submissions the admin can approve', function () {
     Notification::fake();
@@ -135,7 +166,7 @@ it('seeds enough upcoming events for a second page on Beranda', function () {
         ->withCount(['registrations as registered_count' => fn ($query) => $query->where('status', 'registered')])
         ->get();
 
-    expect($upcoming)->toHaveCount(16)
+    expect($upcoming)->toHaveCount(13)
         ->and($upcoming->filter(fn (Event $event) => ! $event->registrationOpen()))->toHaveCount(1)
         ->and($upcoming->filter(fn (Event $event) => $event->seatSummary()['tone'] === 'low'))->toHaveCount(1);
 });
@@ -192,16 +223,17 @@ it('seeds people who came without registering, with and without an account', fun
         ->assertSeeInOrder(['Hartono', 'Tanpa akun, Fakultas Teknik', 'Rina Wulandari']);
 });
 
-it('seeds late attendance that waits, was rejected and can still be submitted', function () {
+it('seeds late attendance that waits, was approved, was rejected and can still be submitted', function () {
     $submissions = LateAttendanceSubmission::with('registration.user', 'registration.event')->get()->keyBy('status');
 
-    expect($submissions)->toHaveCount(2)
+    expect($submissions)->toHaveCount(3)
+        ->and($submissions['approved']->registration->user->name)->toBe('Agus Wijaya')
         ->and($submissions['pending']->registration->user->name)->toBe('Siti Rahma')
         ->and($submissions['pending']->registration->event->attendanceEditable())->toBeTrue()
         ->and($submissions['rejected']->registration->user->name)->toBe('Nadia Putri');
 
     foreach ($submissions as $submission) {
-        expect($submission->registration->findAttendance())->toBeNull()
+        expect($submission->registration->findAttendance()?->source)->toBe($submission->status === 'approved' ? 'late_submission' : null)
             ->and($submission->created_at->lte(now()))->toBeTrue();
         Storage::disk('local')->assertExists($submission->proof_path);
     }
@@ -221,7 +253,7 @@ it('seeds a review Budi can still change and reviews an admin can delete', funct
     $this->actingAs($budi)->get(route('events.show', $open))->assertSee('Ubah ulasan');
     $this->actingAs($admin)->get(route('manage.events.reviews', $open))->assertSee('Budi Santoso, <time', false)->assertDontSee('delete-review-');
     $this->actingAs($admin)->get(route('manage.events.reviews', $ended))
-        ->assertSee('Hendra Gunawan, <time', false)
+        ->assertSee('Siti Rahma, <time', false)
         ->assertSee('Anonim, <time', false)
         ->assertDontSee('Agus Wijaya')
         ->assertSee('delete-review-');
@@ -276,7 +308,8 @@ it('gives no attendance code to upcoming events', function () {
 
 it('keeps every attended timestamp within the event schedule and not in the future', function () {
     $now = now();
-    $attended = Attendance::with('event')->get();
+    // Approved late attendance has the time of the approval.
+    $attended = Attendance::with('event')->where('source', '!=', 'late_submission')->get();
 
     expect($attended)->not->toBeEmpty();
 
