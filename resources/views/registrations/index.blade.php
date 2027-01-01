@@ -61,7 +61,7 @@
                             </td>
                             <td data-label="Status" class="eh-col-fit">
                                 @if ($cancelled)
-                                    <x-status-label tone="warning">Kegiatan dibatalkan</x-status-label>
+                                    <x-status-label tone="error">Kegiatan dibatalkan</x-status-label>
                                 @elseif ($tab === 'antrean')
                                     <x-status-label tone="warning">Antrean nomor {{ $event->waitlist_number }}</x-status-label>
                                 @elseif ($event->registration_status !== 'registered')
