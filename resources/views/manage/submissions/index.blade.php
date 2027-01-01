@@ -41,22 +41,22 @@
                                     @forelse (\App\Support\EventChange::lines($submission->changes ?? []) as $line)
                                         <div>{{ $line }}</div>
                                     @empty
-                                        –
+                                        <x-optional-value />
                                     @endforelse
                                 </div>
                             </td>
-                            <td data-label="Diajukan oleh">{{ $submission->submitter?->name ?? '–' }}</td>
+                            <td data-label="Diajukan oleh"><x-optional-value :value="$submission->submitter?->name" /></td>
                             <td data-label="Diajukan pada" class="eh-col-fit">
                                 <time datetime="{{ $submission->created_at->toAtomString() }}"><span class="eh-date">{{ \App\Support\IndonesianDate::short($submission->created_at) }}</span> <span class="eh-time">{{ \App\Support\IndonesianDate::time($submission->created_at) }}</span></time>
                             </td>
                             <td data-label="Status" class="eh-col-fit"><x-status-label :tone="$status['tone']">{{ $status['text'] }}</x-status-label></td>
-                            <td data-label="Keterangan" class="small text-body-secondary">{{ $submission->explanation() ?? '–' }}</td>
+                            <td data-label="Keterangan" class="small text-body-secondary"><x-optional-value :value="$submission->explanation()" /></td>
                             <td data-label="Aksi" class="eh-col-fit">
                                 @can('withdraw', $submission)
                                     <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal"
                                         data-bs-target="#withdraw-submission-{{ $submission->id }}">Tarik pengajuan</button>
                                 @else
-                                    –
+                                    <x-optional-value />
                                 @endcan
                             </td>
                         </tr>

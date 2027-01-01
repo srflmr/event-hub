@@ -9,6 +9,7 @@ use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Services\AttendanceService;
+use App\Support\SearchTerm;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -144,8 +145,8 @@ class AttendanceController extends Controller
             ->withAttendedAt()
             ->where('registrations.status', 'registered')
             ->whereHas('user', fn (Builder $query) => $query->where(fn (Builder $query) => $query
-                ->where('name', 'like', "%{$search}%")
-                ->orWhere('email', 'like', "%{$search}%")))
+                ->where('name', 'like', SearchTerm::contains($search))
+                ->orWhere('email', 'like', SearchTerm::contains($search))))
             ->with('user:id,name,email')
             ->join('users', 'users.id', '=', 'registrations.user_id')
             ->orderBy('users.name')

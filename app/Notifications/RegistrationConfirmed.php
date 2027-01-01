@@ -8,10 +8,12 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Notifications\Notification;
+use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 
 /**
  * Tells the participant that the registration succeeded.
  */
+#[DeleteWhenMissingModels]
 class RegistrationConfirmed extends Notification implements ShouldQueue
 {
     use Queueable;

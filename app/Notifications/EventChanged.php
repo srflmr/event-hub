@@ -10,10 +10,12 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 
 /**
  * Tells registered and waitlisted participants that an event changed or was cancelled.
  */
+#[DeleteWhenMissingModels]
 class EventChanged extends Notification implements ShouldQueue
 {
     use Queueable;

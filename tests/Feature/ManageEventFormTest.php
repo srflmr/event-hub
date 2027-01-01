@@ -145,7 +145,7 @@ it('shows the edit page with the saved values to the owner and an admin', functi
         ->assertSee('value="'.$event->ends_at->format('Y-m-d\TH:i').'"', false)
         ->assertSee('value="'.$event->registration_closes_at->format('Y-m-d\TH:i').'"', false)
         ->assertSee('value="0812-3456-7890"', false)
-        ->assertSee('Tidak boleh kurang dari jumlah pendaftar (1).');
+        ->assertDontSee('jumlah pendaftar');
 })->with(['owner', 'admin']);
 
 it('names the button and its effect on the edit page', function (string $actor, string $approval, string $label, string $note) {
@@ -541,6 +541,15 @@ it('says which fields of an event changed', function (array $fields, ?string $su
     'two, in the order of the form' => [['ends_at', 'starts_at'], 'waktu mulai dan waktu selesai berubah'],
     'more' => [['title', 'quota', 'poster', 'updated_at'], '3 isian berubah'],
 ]);
+
+it('does not mention registrants in the quota message when there are none', function () {
+    $organizer = User::factory()->organizer()->create();
+    $event = formEvent($organizer);
+
+    $this->actingAs($organizer)
+        ->put(route('manage.events.update', $event), ['quota' => 0])
+        ->assertSessionHasErrors(['quota' => 'Kolom kuota minimal bernilai 1.']);
+});
 
 it('keeps the quota at or above the registered count', function () {
     $organizer = User::factory()->organizer()->create();

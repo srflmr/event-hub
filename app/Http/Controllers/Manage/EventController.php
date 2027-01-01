@@ -10,6 +10,7 @@ use App\Models\Registration;
 use App\Models\Review;
 use App\Models\User;
 use App\Services\EventSubmissionService;
+use App\Support\SearchTerm;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -69,7 +70,7 @@ class EventController extends Controller
             ->when($all, fn ($query) => $query->with('organizer:id,name'))
             ->withSummary()
             ->with('publicationSubmission')
-            ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where('title', 'like', "%{$search}%"))
+            ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where('title', 'like', SearchTerm::contains($search)))
             ->when($filters['organizer'] ?? null, fn ($query, string $organizer) => $query->where('organizer_id', $organizer))
             ->when($filters['category'] ?? null, fn ($query, string $category) => $query->where('category', $category))
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->status($status))
@@ -100,7 +101,7 @@ class EventController extends Controller
         return view('manage.events.form', [
             'event' => new Event(['format' => 'offline', 'audience' => 'public', 'review_period_days' => 7, 'waitlist_status' => 'off']),
             'owner' => $this->organizerFor($request),
-            'minQuota' => 1,
+            'registeredCount' => 0,
             'audiences' => array_keys(Event::AUDIENCES),
             'waitingChanges' => 0,
         ]);
@@ -181,7 +182,7 @@ class EventController extends Controller
         return view('manage.events.form', [
             'event' => $event,
             'audiences' => $event->registrations()->exists() ? $event->widerAudiences() : array_keys(Event::AUDIENCES),
-            'minQuota' => max(1, $event->registrations()->where('status', 'registered')->count()),
+            'registeredCount' => $event->registrations()->where('status', 'registered')->count(),
             // Only a direct change of an admin needs the warning. Organizers see their submissions in the Pengajuan tab.
             'waitingChanges' => $request->user()->role === 'admin'
                 ? $event->submissions()->where('type', 'update')->where('status', 'pending')->count()

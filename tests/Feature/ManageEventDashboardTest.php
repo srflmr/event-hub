@@ -17,7 +17,7 @@ function dashboardSummary(TestResponse $response): array
 {
     preg_match_all('/eh-summary-label">(.*?)<\/div>\s*<div class="eh-summary-value">(.*?)<\/div>/s', $response->getContent(), $matches);
 
-    return array_combine($matches[1], array_map('trim', $matches[2]));
+    return array_combine($matches[1], array_map(fn (string $value): string => trim(strip_tags($value)), $matches[2]));
 }
 
 /**
@@ -114,7 +114,7 @@ it('shows a dash for the rating when there are no reviews', function () {
 
     $response = $this->actingAs($organizer)->get(route('manage.events.index'))->assertOk();
 
-    expect(dashboardSummary($response)['Rata-rata rating'])->toBe('–');
+    expect(dashboardSummary($response)['Rata-rata rating'])->toBe('–Tidak ada data');
 });
 
 it('shows the figures of a finished event', function () {
@@ -155,9 +155,9 @@ it('shows dashes for figures of an event that has not started', function (string
         'Status' => $label,
         'Pendaftar' => '2 / 30',
         'Antrean' => '1',
-        'Hadir' => '–',
-        'Tanpa pendaftaran' => '–',
-        'Rating' => '–',
+        'Hadir' => '–Tidak ada data',
+        'Tanpa pendaftaran' => '–Tidak ada data',
+        'Rating' => '–Tidak ada data',
     ]);
 })->with([
     'upcoming' => ['upcoming', 'Akan datang'],
@@ -474,7 +474,7 @@ it('shows a dash for Hadir before an event starts for admins', function () {
 
     $response = $this->actingAs(User::factory()->admin()->create())->get(route('manage.events.index'))->assertOk();
 
-    expect(dashboardFirstRow($response)['Hadir'])->toBe('–');
+    expect(dashboardFirstRow($response)['Hadir'])->toBe('–Tidak ada data');
 });
 
 it('shows the admin empty state when there are no events', function () {

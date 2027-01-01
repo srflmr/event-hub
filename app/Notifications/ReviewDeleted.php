@@ -8,10 +8,12 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 
 /**
  * Tells a participant that their review is gone, because an admin cancelled their attendance.
  */
+#[DeleteWhenMissingModels]
 class ReviewDeleted extends Notification implements ShouldQueue
 {
     use Queueable;

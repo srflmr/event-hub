@@ -9,10 +9,12 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 
 /**
  * Reminds the organizer and its team to decide on late attendance before the review period ends.
  */
+#[DeleteWhenMissingModels]
 class LateAttendanceReminder extends Notification implements ShouldQueue
 {
     use Queueable;

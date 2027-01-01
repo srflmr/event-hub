@@ -97,15 +97,15 @@
                                     @endif
                                 </div>
                             </td>
-                            <td data-label="Jenis" class="eh-col-fit">{{ $attendance->attendee_type_label ?? '–' }}</td>
+                            <td data-label="Jenis" class="eh-col-fit"><x-optional-value :value="$attendance->attendee_type_label" /></td>
                             <td data-label="Cara tercatat" class="eh-col-fit">{{ $attendance->source_label }}</td>
-                            <td data-label="Dicatat oleh" class="eh-col-fit">{{ $attendance->recorder?->name ?? '–' }}</td>
+                            <td data-label="Dicatat oleh" class="eh-col-fit"><x-optional-value :value="$attendance->recorder?->name" /></td>
                             <td data-label="Waktu" class="eh-col-fit">
                                 <time datetime="{{ $attendance->attended_at->toAtomString() }}"><span class="eh-date">{{ \App\Support\IndonesianDate::short($attendance->attended_at) }}</span> <span class="eh-time">{{ \App\Support\IndonesianDate::time($attendance->attended_at) }}</span></time>
                             </td>
                             <td data-label="Aksi" class="eh-col-fit">
                                 @cannot('changeAttendance', $event)
-                                    <span class="eh-table-empty">–</span>
+                                    <x-optional-value class="eh-table-empty" />
                                 @else
                                     <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal"
                                         data-bs-target="#cancel-attendance-{{ $attendance->id }}">{{ $attendance->is_registered ? 'Batalkan kehadiran' : 'Hapus' }}</button>

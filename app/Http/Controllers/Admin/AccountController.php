@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Notifications\AccountCreated;
 use App\Services\AuditLogService;
+use App\Support\SearchTerm;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -36,8 +37,8 @@ class AccountController extends Controller
             ->when($filters['search'] ?? null, function ($query, string $search) {
                 // Grouped so the OR never escapes the other filters.
                 $query->where(function ($query) use ($search) {
-                    $query->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
+                    $query->where('name', 'like', SearchTerm::contains($search))
+                        ->orWhere('email', 'like', SearchTerm::contains($search));
                 });
             })
             ->when($filters['role'] ?? null, fn ($query, string $role) => $query->where('role', $role))
@@ -67,7 +68,7 @@ class AccountController extends Controller
 
         $validated = $request->validateWithBag('createAccount', [
             'name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:255', 'ends_with:@dummyuniversity.ac.id', 'unique:users,email'],
+            'email' => ['bail', 'required', 'string', 'max:255', 'email', 'ends_with:@dummyuniversity.ac.id', 'unique:users,email'],
             'role' => ['required', Rule::in(['organizer', 'admin'])],
         ], ['email.ends_with' => 'Email harus memakai domain @dummyuniversity.ac.id.'], ['name' => 'nama', 'email' => 'email', 'role' => 'peran']);
 

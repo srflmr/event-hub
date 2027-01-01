@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Event;
+use App\Support\SearchTerm;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Http\FormRequest;
@@ -82,9 +83,9 @@ class EventListRequest extends FormRequest
             // One closure keeps the OR conditions from bypassing the other filters.
             ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->where(
                 fn (Builder $query) => $query
-                    ->where('title', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%")
-                    ->orWhereHas('organizer', fn (Builder $query) => $query->where('name', 'like', "%{$search}%"))
+                    ->where('title', 'like', SearchTerm::contains($search))
+                    ->orWhere('description', 'like', SearchTerm::contains($search))
+                    ->orWhereHas('organizer', fn (Builder $query) => $query->where('name', 'like', SearchTerm::contains($search)))
             ))
             ->when($filters['category'] ?? null, fn (Builder $query, string $category) => $query->where('category', $category))
             ->when($filters['format'] ?? null, fn (Builder $query, string $format) => $query->where('format', $format))

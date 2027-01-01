@@ -18,16 +18,15 @@
     </x-page-header>
 
     @if ($teams->count() > 1)
-        {{-- tabs.js opens the picked organizer; without JavaScript the Buka button sends the form. --}}
         <form method="GET" action="{{ route('manage.events.index') }}" class="eh-organizer-picker mb-4">
             <label for="organizer-picker" class="form-label">Penyelenggara</label>
             <div class="eh-search-row">
                 <select id="organizer-picker" name="organizer" class="form-select" autocomplete="off" data-section-picker>
                     @foreach ($teams as $team)
-                        <option value="{{ $team->id }}" data-url="{{ route('manage.events.index', ['organizer' => $team->id]) }}" @selected($team->is($owner))>{{ $team->name }}</option>
+                        <option value="{{ $team->id }}" @selected($team->is($owner))>{{ $team->name }}</option>
                     @endforeach
                 </select>
-                <noscript><button type="submit" class="btn btn-primary">Buka</button></noscript>
+                <button type="submit" class="btn btn-primary">Buka</button>
             </div>
         </form>
     @endif
@@ -53,7 +52,7 @@
         </div>
         <div class="eh-summary-item">
             <div class="eh-summary-label">Rata-rata rating</div>
-            <div class="eh-summary-value">{{ $summary['rating'] ? $summary['rating'].' / 5' : '–' }}</div>
+            <div class="eh-summary-value"><x-optional-value :value="$summary['rating'] ? $summary['rating'].' / 5' : null" /></div>
         </div>
     </section>
 
@@ -190,12 +189,12 @@
                             <td data-label="Antrean" class="eh-num eh-col-fit">{{ $event->waitlisted_count }}</td>
                             @if ($all)
                                 {{-- Admins see one attendance total: registered plus walk-in --}}
-                                <td data-label="Hadir" class="eh-num eh-col-fit">{{ $attendanceOpened ? $event->attended_count + $event->walk_in_count : '–' }}</td>
+                                <td data-label="Hadir" class="eh-num eh-col-fit"><x-optional-value :value="$attendanceOpened ? $event->attended_count + $event->walk_in_count : null" /></td>
                             @else
-                                <td data-label="Hadir" class="eh-num eh-col-fit">{{ $attendanceOpened ? $event->attended_count : '–' }}</td>
-                                <td data-label="Tanpa pendaftaran" class="eh-num eh-col-fit">{{ $attendanceOpened ? $event->walk_in_count : '–' }}</td>
+                                <td data-label="Hadir" class="eh-num eh-col-fit"><x-optional-value :value="$attendanceOpened ? $event->attended_count : null" /></td>
+                                <td data-label="Tanpa pendaftaran" class="eh-num eh-col-fit"><x-optional-value :value="$attendanceOpened ? $event->walk_in_count : null" /></td>
                             @endif
-                            <td data-label="Rating" class="eh-num eh-col-fit">{{ $rating ?? '–' }}</td>
+                            <td data-label="Rating" class="eh-num eh-col-fit"><x-optional-value :value="$rating" /></td>
                             <td class="eh-col-fit">
                                 <div class="eh-table-actions">
                                     <a class="btn btn-sm btn-outline-primary" href="{{ route('manage.events.show', $event) }}">Kelola</a>

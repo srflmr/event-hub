@@ -23,15 +23,15 @@
         </div>
         <div class="eh-summary-item">
             <div class="eh-summary-label">Hadir (terdaftar)</div>
-            <div class="eh-summary-value">{{ $attendanceOpened ? $event->attended_count : '–' }}</div>
+            <div class="eh-summary-value"><x-optional-value :value="$attendanceOpened ? $event->attended_count : null" /></div>
         </div>
         <div class="eh-summary-item">
             <div class="eh-summary-label">Hadir (tanpa pendaftaran)</div>
-            <div class="eh-summary-value">{{ $attendanceOpened ? $event->walk_in_count : '–' }}</div>
+            <div class="eh-summary-value"><x-optional-value :value="$attendanceOpened ? $event->walk_in_count : null" /></div>
         </div>
         <div class="eh-summary-item">
             <div class="eh-summary-label">Rata-rata rating</div>
-            <div class="eh-summary-value">{{ $rating ? $rating.' / 5' : '–' }}</div>
+            <div class="eh-summary-value"><x-optional-value :value="$rating ? $rating.' / 5' : null" /></div>
         </div>
     </section>
 

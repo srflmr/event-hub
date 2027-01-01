@@ -70,7 +70,7 @@
                             </td>
                             <td data-label="Terdaftar pada" class="eh-col-fit">
                                 @if ($registration->status === 'waitlisted')
-                                    –
+                                    <x-optional-value />
                                 @else
                                     <time datetime="{{ $registration->created_at->toAtomString() }}"><span class="eh-date">{{ \App\Support\IndonesianDate::short($registration->created_at) }}</span> <span class="eh-time">{{ \App\Support\IndonesianDate::time($registration->created_at) }}</span></time>
                                 @endif

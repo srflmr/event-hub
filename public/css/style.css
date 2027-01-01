@@ -1030,14 +1030,6 @@ h4, .h4, h5, .h5, h6, .h6 {
     .eh-table .eh-status {
         white-space: normal;
     }
-
-    .eh-table-actions {
-        flex-direction: column;
-    }
-
-    .eh-table-actions .btn {
-        width: 100%;
-    }
 }
 
 /* Tablets: two cards per row, each as tall as its own content */

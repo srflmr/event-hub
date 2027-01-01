@@ -230,7 +230,7 @@ it('shows the status label only once an event has started, without seat text', f
 
     $this->get(route('home'))->assertDontSee('eh-status ', false);
     $this->get(route('home', ['time' => 'ongoing']))
-        ->assertSee('<span class="eh-status eh-status-warning">Berlangsung</span>', false)
+        ->assertSee('<span class="eh-status eh-status-success">Berlangsung</span>', false)
         ->assertDontSee('eh-seats', false);
     $this->get(route('home', ['time' => 'finished']))
         ->assertSee('<span class="eh-status eh-status-neutral">Selesai</span>', false)

@@ -7,6 +7,7 @@ use App\Http\Resources\EventSubmissionResource;
 use App\Models\Event;
 use App\Models\EventSubmission;
 use App\Services\EventSubmissionService;
+use App\Support\SearchTerm;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,7 +35,7 @@ class EventSubmissionController extends ApiController
             ->when($filters['type'] ?? null, fn (Builder $query, string $type) => $query->where('type', $type))
             ->whereHas('event', fn (Builder $query) => $query
                 ->where('starts_at', '>', now())
-                ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->where('title', 'like', "%{$search}%"))
+                ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->where('title', 'like', SearchTerm::contains($search)))
                 ->when($filters['organizer_id'] ?? null, fn (Builder $query, string $organizer) => $query->where('organizer_id', $organizer)))
             ->orderBy(Event::select('starts_at')->whereColumn('events.id', 'event_submissions.event_id'))
             ->orderBy('event_id')
