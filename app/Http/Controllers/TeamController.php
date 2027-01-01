@@ -27,7 +27,7 @@ class TeamController extends Controller
         Gate::authorize('viewAny', TeamMember::class);
 
         $members = $request->user()->teamMembers()
-            ->with('member:id,name,email,role,participant_type')
+            ->with('member:id,name,email,role,participant_type,deactivated_at')
             ->orderByRaw('accepted_at IS NULL')
             ->latest()
             ->orderByDesc('id')

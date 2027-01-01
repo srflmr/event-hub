@@ -154,3 +154,11 @@ it('limits invitations to ten requests a minute', function () {
 
     $this->actingAs($this->organizer)->post(route('team.store'), ['email' => $this->participant->email])->assertTooManyRequests();
 });
+
+it('shows members whose account is deactivated', function () {
+    $organizer = User::factory()->organizer()->create();
+    $member = User::factory()->student()->create(['deactivated_at' => now()]);
+    TeamMember::factory()->accepted()->create(['organizer_id' => $organizer->id, 'member_id' => $member->id]);
+
+    $this->actingAs($organizer)->get(route('team.index'))->assertSee('Akun nonaktif')->assertDontSee('>Aktif<', false);
+});

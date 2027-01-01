@@ -162,3 +162,20 @@ it('lets a team member register for an event of the own organizer', function () 
 
     expect(Registration::sole()->user_id)->toBe($this->member->id);
 });
+
+it('lets team members manage and submit events while the organizer is deactivated', function () {
+    $this->organizer->forceFill(['deactivated_at' => now()])->save();
+    $this->actingAs($this->member);
+
+    $this->get(route('manage.events.show', $this->event))->assertOk();
+    $this->post(route('manage.events.store'), teamEventForm(['organizer' => $this->organizer->id]))->assertSessionHasNoErrors();
+
+    $event = Event::where('title', 'Workshop Tim')->sole();
+    expect($event->organizer_id)->toBe($this->organizer->id);
+
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin)->get(route('admin.event-submissions.show', $event))->assertSee('Himpunan Mahasiswa Informatika <span class="eh-status eh-status-neutral">Akun nonaktif</span>', false);
+
+    $this->organizer->forceFill(['deactivated_at' => null])->save();
+    $this->get(route('admin.event-submissions.show', $event))->assertDontSee('Himpunan Mahasiswa Informatika <span class="eh-status eh-status-neutral">Akun nonaktif</span>', false);
+});
