@@ -10,10 +10,12 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 
 /**
  * Reminds a registered participant that an event starts soon.
  */
+#[DeleteWhenMissingModels]
 class EventReminder extends Notification implements ShouldQueue
 {
     use Queueable;

@@ -86,7 +86,8 @@ features over new packages.
   `toArray()` gives `message`, which equals the email subject, and `event_id` when
   the notification is about an event. When a notification opens another page than
   the event page, add it to `NotificationLink`. Escape user text in emails with
-  `MarkdownText::escape()`.
+  `MarkdownText::escape()`. A class that holds an `Event` has
+  `#[DeleteWhenMissingModels]`, so a deleted event does not end in `failed_jobs`.
 - **Reminders** live in `ReminderService`, which the scheduler runs every minute.
   Each reminder is marked in its own column in the same transaction, so it is sent
   once. A new start time clears the marks on the registrations. `shouldSend()`

@@ -9,10 +9,12 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 
 /**
  * Tells the organizer and its active team members that a participant registered.
  */
+#[DeleteWhenMissingModels]
 class RegistrationReceived extends Notification implements ShouldQueue
 {
     use Queueable;

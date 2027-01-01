@@ -9,10 +9,12 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 
 /**
  * Tells eligible participants about a new event.
  */
+#[DeleteWhenMissingModels]
 class EventPublished extends Notification implements ShouldQueue
 {
     use Queueable;

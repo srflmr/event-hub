@@ -10,10 +10,12 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 
 /**
  * Tells a participant in the waitlist that a seat became free and is now theirs.
  */
+#[DeleteWhenMissingModels]
 class SeatReceived extends Notification implements ShouldQueue
 {
     use Queueable;

@@ -8,11 +8,13 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 
 /**
  * Tells the organizer and its team about a new review, without its rating or text, because the reviewer can still
  * change or delete it.
  */
+#[DeleteWhenMissingModels]
 class ReviewReceived extends Notification implements ShouldQueue
 {
     use Queueable;

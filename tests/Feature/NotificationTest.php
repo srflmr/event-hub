@@ -24,7 +24,10 @@ use App\Notifications\TeamInvitationReceived;
 use App\Notifications\WaitlistEmptied;
 use Illuminate\Mail\Markdown;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
 beforeEach(function () {
@@ -220,4 +223,28 @@ it('sends the plain text version of an email without backslashes', function () {
         ->toContain('UKM Foto-Video')
         ->toContain(route('events.show', $event))
         ->not->toContain('\(');
+});
+
+it('drops a waiting notification about an event that was deleted', function () {
+    config(['queue.default' => 'database']);
+    $user = User::factory()->student()->create();
+    $event = Event::factory()->create();
+    $user->notify(new EventPublished($event));
+    expect(DB::table('jobs')->count())->toBe(2);
+
+    $event->delete();
+    $this->artisan('queue:work', ['--stop-when-empty' => true, '--tries' => 1])->assertSuccessful();
+
+    expect(DB::table('jobs')->count())->toBe(0)
+        ->and(DB::table('failed_jobs')->count())->toBe(0)
+        ->and($user->notifications()->count())->toBe(0);
+});
+
+it('marks every notification that holds an event', function () {
+    foreach (File::files(app_path('Notifications')) as $file) {
+        $class = new ReflectionClass('App\\Notifications\\'.$file->getFilenameWithoutExtension());
+        $holdsEvent = collect($class->getConstructor()?->getParameters())->contains(fn (ReflectionParameter $parameter): bool => (string) $parameter->getType() === Event::class);
+
+        expect($class->getAttributes(DeleteWhenMissingModels::class) !== [])->toBe($holdsEvent, $class->getName());
+    }
 });

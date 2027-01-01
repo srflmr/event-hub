@@ -9,10 +9,12 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 
 /**
  * Tells a participant how their late attendance submission ended.
  */
+#[DeleteWhenMissingModels]
 class LateAttendanceDecided extends Notification implements ShouldQueue
 {
     use Queueable;
