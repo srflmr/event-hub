@@ -82,25 +82,30 @@ To try it in Postman, import `postman/API-postman-collection.json` and set the c
 | `hmif@dummyuniversity.ac.id` | Organizer (Himpunan Mahasiswa Informatika) |
 | `bem@dummyuniversity.ac.id` | Organizer (Badan Eksekutif Mahasiswa) |
 | `karier@dummyuniversity.ac.id` | Organizer (Pusat Karier) |
-| `budi.santoso@student.dummyuniversity.ac.id` | Participant, student |
-| `siti.rahma@student.dummyuniversity.ac.id` | Participant, student, invited to a team |
-| `agus.wijaya@student.dummyuniversity.ac.id` | Participant, student |
-| `nadia.putri@student.dummyuniversity.ac.id` | Participant, student |
+| `budi.santoso@student.dummyuniversity.ac.id` | Participant, student, Informatika 2024 |
+| `siti.rahma@student.dummyuniversity.ac.id` | Participant, student, Sistem Informasi 2023, invited to a team |
+| `agus.wijaya@student.dummyuniversity.ac.id` | Participant, student, Manajemen 2025 |
+| `nadia.putri@student.dummyuniversity.ac.id` | Participant, student, Desain Komunikasi Visual 2024 |
 | `rina.wulandari@dummyuniversity.ac.id` | Participant, staff, team member of two organizers |
-| `hendra.gunawan@dummyuniversity.ac.id` | Participant, staff |
 | `andi.pratama@example.com` | Participant, public |
-| `maya.kusuma@example.net` | Participant, public |
+| `maya.kusuma@example.net` | Participant, public, deactivated |
 | `dewi.anggraini@example.com` | Participant, public, email not verified |
+
+The account of UKM Fotografi (`ukm.fotografi@dummyuniversity.ac.id`) has no password yet, so Kelola akun shows "Belum membuat kata sandi".
+
+All dates count from the moment of seeding. Seed again shortly before a demo.
 
 The demo data has one event in progress, Workshop Docker untuk Pemula by Himpunan Mahasiswa Informatika, from one hour before seeding until three hours after it. Budi Santoso is registered but not yet recorded as present, so he can enter the attendance code shown to the organizer in the Kehadiran tab. Agus Wijaya is registered too, so the organizer can record him under Catat kehadiran. Hartono came without registering and has no account. Run `php artisan migrate:fresh --seed` again to reset it.
 
 Agus Wijaya also came to Kompetisi Desain Poster by the same organizer without registering. He sees it in the Riwayat tab and can review it. Budi Santoso already reviewed this event and can still change or delete his review. The review period of Workshop Public Speaking has ended, so Admin Kemahasiswaan can delete its reviews. One of them is anonymous.
 
-Budi Santoso was not recorded at Bincang Alumni: Karier di Bidang Teknologi by Pusat Karier, which finished the day before seeding. He can submit late attendance until the end of the day of seeding. Siti Rahma did so for Kompetisi Desain Poster, and Himpunan Mahasiswa Informatika can decide in the Kehadiran susulan tab. Badan Eksekutif Mahasiswa rejected the late attendance of Nadia Putri for Workshop Public Speaking.
+Budi Santoso was not recorded at Bincang Alumni: Karier di Bidang Teknologi by Pusat Karier, which finished the day before seeding. He can submit late attendance until the end of the day of seeding. Siti Rahma did so for Kompetisi Desain Poster, and Himpunan Mahasiswa Informatika can decide in the Kehadiran susulan tab. Himpunan Mahasiswa Informatika approved the late attendance of Agus Wijaya for Seminar Keamanan Siber, and Badan Eksekutif Mahasiswa rejected that of Nadia Putri for Workshop Public Speaking.
 
-Four submissions wait for Admin Kemahasiswaan on the Pengajuan kegiatan page: a new event, two changes to Kelas Git untuk Pemula and a cancellation. Pentas Seni Mahasiswa by Badan Eksekutif Mahasiswa was rejected and can be submitted again.
+Four submissions wait for Admin Kemahasiswaan on the Pengajuan kegiatan page: a new event, two changes to Kelas Git untuk Pemula and a cancellation. Pentas Seni Mahasiswa by Badan Eksekutif Mahasiswa was rejected and can be submitted again. The tab Pengajuan shows a withdrawn submission for Seminar Karier: Siap Kerja di Era Digital, one that a newer one replaced for Kelas Git untuk Pemula, and one that ended without an answer for Seminar Keamanan Siber.
 
-Workshop Laravel untuk Pemula by Himpunan Mahasiswa Informatika is full and has an open waitlist with Nadia Putri in it. When Budi Santoso, Siti Rahma or Agus Wijaya cancels, she gets the seat.
+Workshop Laravel untuk Pemula by Himpunan Mahasiswa Informatika is full and has an open waitlist with Nadia Putri in it. When Budi Santoso, Siti Rahma or Agus Wijaya cancels, or Admin Kemahasiswaan deactivates one of them, she gets the seat. Workshop UI/UX dengan Figma is full and has no waitlist.
+
+Lomba Karya Tulis Ilmiah is only for students of Fakultas Ekonomi dan Bisnis, so only Agus Wijaya can register. Kompetisi Pemrograman Angkatan 2024 is only for students of Informatika from 2024, so only Budi Santoso can register.
 
 Budi Santoso, Siti Rahma, Himpunan Mahasiswa Informatika and Admin Kemahasiswaan have unread notifications. New notifications arrive in the app and by email only while the queue worker runs.
 
