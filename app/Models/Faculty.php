@@ -15,7 +15,7 @@ class Faculty extends Model
     /** @use HasFactory<FacultyFactory> */
     use HasFactory;
 
-    public const STUDY_PROGRAM_OPTIONS_CACHE_KEY = 'study-program-options';
+    public const STUDY_PROGRAM_OPTIONS_CACHE_KEY = 'faculties-with-study-programs';
 
     /**
      * Get the study programs of the faculty.
@@ -34,7 +34,7 @@ class Faculty extends Model
      * clears it. Plain arrays are cached because the cache store unserializes
      * no objects (cache.serializable_classes is false).
      *
-     * @return list<array{name: string, study_programs: list<array{id: int, name: string}>}>
+     * @return list<array{id: int, name: string, study_programs: list<array{id: int, name: string}>}>
      */
     public static function studyProgramOptions(): array
     {
@@ -43,6 +43,7 @@ class Faculty extends Model
                 ->orderBy('name')
                 ->get()
                 ->map(fn (Faculty $faculty) => [
+                    'id' => $faculty->id,
                     'name' => $faculty->name,
                     'study_programs' => $faculty->studyPrograms
                         ->map(fn (StudyProgram $studyProgram) => [

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Event;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -48,7 +49,7 @@ final class EventChange
     private const DATES = ['starts_at', 'ends_at', 'registration_closes_at'];
 
     /**
-     * Get the changes for the API: times as ISO 8601 and a poster as its address.
+     * Get the changes for the API: times as ISO 8601, a poster as its address and the audience also as its label.
      *
      * @param  array<string, array{old: mixed, new: mixed}>  $changes
      * @return array<string, array{old: mixed, new: mixed}>
@@ -69,6 +70,10 @@ final class EventChange
             }
         }
 
+        if (isset($values['audience'])) {
+            $values['audience_label'] = ['old' => self::audience($changes, 'old'), 'new' => self::audience($changes, 'new')];
+        }
+
         return $values;
     }
 
@@ -81,7 +86,7 @@ final class EventChange
     public static function lines(array $changes): array
     {
         return array_values(array_map(
-            fn (string $field): string => self::LABELS[$field].': '.self::line($field, $changes[$field]['old'], $changes[$field]['new']),
+            fn (string $field): string => self::LABELS[$field].': '.self::line($changes, $field),
             self::fields($changes),
         ));
     }
@@ -97,20 +102,37 @@ final class EventChange
         return array_values(array_map(fn (string $field): array => [
             'field' => $field,
             'label' => self::LABELS[$field],
-            'old' => self::value($field, $changes[$field]['old']),
-            'new' => self::value($field, $changes[$field]['new']),
+            'old' => self::value($changes, $field, 'old'),
+            'new' => self::value($changes, $field, 'new'),
         ], self::fields($changes)));
     }
 
     /**
-     * Get the changed fields in the order of the form.
+     * Get the changed fields in the order of the form. The limits for students are part of "Terbuka untuk".
      *
      * @param  array<string, mixed>  $changes
      * @return list<string>
      */
     public static function fields(array $changes): array
     {
+        if (Arr::hasAny($changes, Event::AUDIENCE_FIELDS)) {
+            $changes['audience'] ??= null;
+        }
+
         return array_values(array_intersect(array_keys(self::LABELS), array_keys($changes)));
+    }
+
+    /**
+     * Add the other columns of "Terbuka untuk" when one of them is in the list, so they always change together.
+     *
+     * @param  list<string>  $fields
+     * @return list<string>
+     */
+    public static function withWholeAudience(array $fields): array
+    {
+        return array_intersect($fields, Event::AUDIENCE_FIELDS) === []
+            ? $fields
+            : array_values(array_unique([...$fields, ...Event::AUDIENCE_FIELDS]));
     }
 
     /**
@@ -131,8 +153,13 @@ final class EventChange
         };
     }
 
-    private static function line(string $field, mixed $old, mixed $new): string
+    /**
+     * @param  array<string, array{old: mixed, new: mixed}>  $changes
+     */
+    private static function line(array $changes, string $field): string
     {
+        ['old' => $old, 'new' => $new] = $changes[$field];
+
         if ($field === 'poster') {
             return match (true) {
                 $old === null => 'ditambahkan',
@@ -149,11 +176,17 @@ final class EventChange
                 : IndonesianDate::shortWithTime($from).' → '.IndonesianDate::shortWithTime($to);
         }
 
-        return Str::limit(self::value($field, $old), 60).' → '.Str::limit(self::value($field, $new), 60);
+        return Str::limit(self::value($changes, $field, 'old'), 60).' → '.Str::limit(self::value($changes, $field, 'new'), 60);
     }
 
-    private static function value(string $field, mixed $value): string
+    /**
+     * @param  array<string, array{old: mixed, new: mixed}>  $changes
+     * @param  string  $side  old or new
+     */
+    private static function value(array $changes, string $field, string $side): string
     {
+        $value = $changes[$field][$side];
+
         if ($value === null || $value === '') {
             return '–';
         }
@@ -165,10 +198,21 @@ final class EventChange
         return match ($field) {
             'category' => (new Event(['category' => $value]))->category_label ?? $value,
             'format' => (new Event(['format' => $value]))->format_label ?? $value,
-            'audience' => (new Event(['audience' => $value]))->audience_label ?? $value,
+            'audience' => self::audience($changes, $side),
             'contact_phone' => PhoneNumber::display($value),
             'review_period_days' => $value.' hari',
             default => (string) $value,
         };
+    }
+
+    /**
+     * @param  array<string, array{old: mixed, new: mixed}>  $changes
+     * @param  string  $side  old or new
+     */
+    private static function audience(array $changes, string $side): string
+    {
+        $event = new Event(Arr::map(Arr::only($changes, Event::AUDIENCE_FIELDS), fn (array $change): mixed => $change[$side]));
+
+        return $event->audience_label ?? (string) $event->audience;
     }
 }

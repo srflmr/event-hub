@@ -255,12 +255,12 @@ class EventSubmissionService
         $changes = $submissions->reduce(fn (array $all, EventSubmission $submission): array => [...$all, ...$submission->changes], []);
 
         $changedSince = array_filter(
-            EventChange::fields($changes),
+            array_keys($changes),
             fn (string $field): bool => (string) $changes[$field]['old'] !== (string) $event->getRawOriginal($field),
         );
 
         if ($changedSince !== []) {
-            $this->fail('outdated', 'Isian ini sudah berubah sejak diajukan: '.implode(', ', array_map(fn (string $field): string => EventChange::LABELS[$field], $changedSince)).'.');
+            $this->fail('outdated', 'Isian ini sudah berubah sejak diajukan: '.implode(', ', array_map(fn (string $field): string => EventChange::LABELS[$field], EventChange::fields(array_flip($changedSince)))).'.');
         }
 
         $data = array_map(fn (array $change): mixed => $change['new'], $changes);
@@ -377,7 +377,7 @@ class EventSubmissionService
     {
         Validator::make(
             $data,
-            Arr::only(EventRequest::rulesFor($event, closesChanged: false), ['quota', 'audience']),
+            Arr::only(EventRequest::rulesFor($event, closesChanged: false), ['quota', ...Event::AUDIENCE_FIELDS]),
             EventRequest::messagesFor($event),
             (new EventRequest)->attributes(),
         )->validate();
@@ -434,6 +434,7 @@ class EventSubmissionService
      */
     private function overtake(User $actor, Event $event, array $fields): void
     {
+        $fields = EventChange::withWholeAudience($fields);
         $removed = [];
 
         foreach ($event->submissions()->where('type', 'update')->where('status', 'pending')->get() as $submission) {
@@ -490,14 +491,16 @@ class EventSubmissionService
     private function changesFor(Event $event, array $data): array
     {
         $draft = (clone $event)->fill($data);
+        $changes = [];
 
-        return collect($draft->getDirty())
-            ->map(fn (mixed $new, string $field): array => [
-                'old' => $old = $event->getRawOriginal($field),
-                // Numbers from the form are still text here.
-                'new' => is_int($old) && $new !== null ? (int) $new : $new,
-            ])
-            ->all();
+        foreach (EventChange::withWholeAudience(array_keys($draft->getDirty())) as $field) {
+            $old = $event->getRawOriginal($field);
+            $new = $draft->getAttributes()[$field];
+            // Numbers from the form are still text here.
+            $changes[$field] = ['old' => $old, 'new' => is_int($old) && $new !== null ? (int) $new : $new];
+        }
+
+        return $changes;
     }
 
     /**
