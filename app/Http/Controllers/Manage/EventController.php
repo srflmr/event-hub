@@ -101,7 +101,7 @@ class EventController extends Controller
         return view('manage.events.form', [
             'event' => new Event(['format' => 'offline', 'audience' => 'public', 'review_period_days' => 7, 'waitlist_status' => 'off']),
             'owner' => $this->organizerFor($request),
-            'minQuota' => 1,
+            'registeredCount' => 0,
             'audiences' => array_keys(Event::AUDIENCES),
             'waitingChanges' => 0,
         ]);
@@ -182,7 +182,7 @@ class EventController extends Controller
         return view('manage.events.form', [
             'event' => $event,
             'audiences' => $event->registrations()->exists() ? $event->widerAudiences() : array_keys(Event::AUDIENCES),
-            'minQuota' => max(1, $event->registrations()->where('status', 'registered')->count()),
+            'registeredCount' => $event->registrations()->where('status', 'registered')->count(),
             // Only a direct change of an admin needs the warning. Organizers see their submissions in the Pengajuan tab.
             'waitingChanges' => $request->user()->role === 'admin'
                 ? $event->submissions()->where('type', 'update')->where('status', 'pending')->count()

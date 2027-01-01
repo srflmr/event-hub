@@ -183,10 +183,10 @@
                             <x-form.group class="d-flex flex-wrap flex-sm-nowrap column-gap-4 row-gap-2">
                                 <div class="eh-field-narrow w-100">
                                     <x-form.label for="quota">Kuota <span aria-hidden="true">*</span></x-form.label>
-                                    <x-form.input name="quota" type="number" :value="$event->quota" :min="$minQuota" max="1000" required
-                                        :aria-describedby="$isEdit ? 'quota-help' : null" />
-                                    @if ($isEdit)
-                                        <div id="quota-help" class="form-text">Tidak boleh kurang dari jumlah pendaftar ({{ $minQuota }}).</div>
+                                    <x-form.input name="quota" type="number" :value="$event->quota" :min="max(1, $registeredCount)" max="1000" required
+                                        :aria-describedby="$registeredCount > 0 ? 'quota-help' : null" />
+                                    @if ($registeredCount > 0)
+                                        <div id="quota-help" class="form-text">Tidak boleh kurang dari jumlah pendaftar ({{ $registeredCount }}).</div>
                                     @endif
                                     <x-form.error name="quota" />
                                 </div>

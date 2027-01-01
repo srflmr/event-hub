@@ -117,7 +117,9 @@ class EventRequest extends FormRequest
                 $messages['audience.in'] = 'Terbuka untuk hanya bisa diperluas, karena sudah ada pendaftar atau antrean.';
             }
 
-            $messages['quota.min'] = 'Kuota tidak boleh kurang dari jumlah pendaftar (:min).';
+            if ($event->registrations()->where('status', 'registered')->exists()) {
+                $messages['quota.min'] = 'Kuota tidak boleh kurang dari jumlah pendaftar (:min).';
+            }
         }
 
         return $messages;
