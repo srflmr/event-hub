@@ -4,6 +4,7 @@ use App\Models\Event;
 use App\Models\Registration;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
 beforeEach(function () {
@@ -14,12 +15,14 @@ beforeEach(function () {
 
 /**
  * Register a participant with the given name for the event.
+ *
+ * The email follows the name, because a random one could match a search for someone else.
  */
 function registrant(Event $event, string $name, array $userAttributes = [], array $attributes = [], string $type = 'student'): Registration
 {
     return Registration::factory()
         ->for($event)
-        ->for(User::factory()->{$type}()->create(['name' => $name, ...$userAttributes]))
+        ->for(User::factory()->{$type}()->create(['name' => $name, 'email' => Str::slug($name, '.').'@example.com', ...$userAttributes]))
         ->create($attributes);
 }
 
