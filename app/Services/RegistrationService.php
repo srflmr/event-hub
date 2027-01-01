@@ -80,12 +80,7 @@ class RegistrationService
                 throw new RegistrationRefused('too_late', 'Batas pembatalan sudah lewat.');
             }
 
-            // Older events were moved to a later date after attendance was recorded, and
-            // that attendance must not count for someone who is no longer registered.
-            $registration->findAttendance()?->delete();
-            $registration->delete();
-
-            $this->fillSeats($event);
+            $this->giveUpSeat($event, $registration);
         });
     }
 
@@ -105,6 +100,37 @@ class RegistrationService
             if ($left === 0) {
                 throw new RegistrationRefused('not_waitlisted', 'Anda tidak berada di antrean kegiatan ini.');
             }
+        });
+    }
+
+    /**
+     * Cancel every registration the user could still cancel and leave every waitlist.
+     *
+     * Call this with the user locked, so no registration is added meanwhile.
+     *
+     * @return array{cancelled_event_ids: list<int>, left_waitlist_event_ids: list<int>}
+     */
+    public function withdraw(User $user): array
+    {
+        return DB::transaction(function () use ($user): array {
+            $withdrawn = ['cancelled_event_ids' => [], 'left_waitlist_event_ids' => []];
+
+            // Always in the same order, so two deactivations cannot wait for each other.
+            foreach ($user->registrations()->withdrawable()->orderBy('event_id')->pluck('event_id') as $eventId) {
+                $event = Event::whereKey($eventId)->lockForUpdate()->firstOrFail();
+                // The user may have got a seat or cancelled before this lock.
+                $registration = $event->registrations()->whereBelongsTo($user)->lockForUpdate()->first();
+
+                if ($registration?->status === 'waitlisted') {
+                    $registration->delete();
+                    $withdrawn['left_waitlist_event_ids'][] = $eventId;
+                } elseif ($registration !== null && $event->registrationCancellable()) {
+                    $this->giveUpSeat($event, $registration);
+                    $withdrawn['cancelled_event_ids'][] = $eventId;
+                }
+            }
+
+            return $withdrawn;
         });
     }
 
@@ -193,13 +219,14 @@ class RegistrationService
             return;
         }
 
-        $free = $event->quota - $event->registrations()->where('status', 'registered')->count();
+        // Locking reads also see the seats taken while a longer transaction waited for this event.
+        $free = $event->quota - $event->registrations()->where('status', 'registered')->lockForUpdate()->count();
 
         if ($free <= 0) {
             return;
         }
 
-        foreach ($event->registrations()->waitlisted()->with('user')->limit($free)->get() as $registration) {
+        foreach ($event->registrations()->waitlisted()->with('user')->limit($free)->lockForUpdate()->get() as $registration) {
             // Lists show and sort by the time someone was registered, not by the time they joined the waitlist.
             $registration->forceFill(['status' => 'registered', 'created_at' => now()])->save();
 
@@ -211,6 +238,19 @@ class RegistrationService
                 Notification::send($event->organizerAccounts(), new RegistrationReceived($event, $user));
             });
         }
+    }
+
+    /**
+     * Delete a registration of a locked event and give the seat to the waitlist.
+     */
+    private function giveUpSeat(Event $event, Registration $registration): void
+    {
+        // Older events were moved to a later date after attendance was recorded, and
+        // that attendance must not count for someone who is no longer registered.
+        $registration->findAttendance()?->delete();
+        $registration->delete();
+
+        $this->fillSeats($event);
     }
 
     /**
@@ -239,12 +279,16 @@ class RegistrationService
             // the same time without a warning, because an event lock only covers one event. The
             // event lock stops two requests from taking the same last seat.
             // Always lock the user first, so requests cannot deadlock.
-            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
             $lockedEvent = Event::whereKey($event->id)->lockForUpdate()->firstOrFail();
 
-            // The event or the user's registration may have changed while this
-            // request waited for the locks, so the first checks may be outdated.
+            // The event, the account or the user's registration may have changed while
+            // this request waited for the locks, so the first checks may be outdated.
             $this->ensureOpenFor($user, $lockedEvent);
+
+            if (! $lockedUser->isEligibleFor($lockedEvent)) {
+                throw new RegistrationRefused('not_eligible', $lockedEvent->audience_refusal);
+            }
 
             $full = $lockedEvent->registrations()->where('status', 'registered')->count() >= $lockedEvent->quota;
 

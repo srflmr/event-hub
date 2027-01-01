@@ -14,6 +14,7 @@ return [
     */
 
     'failed' => 'Email atau kata sandi salah.',
+    'inactive' => 'Akun Anda dinonaktifkan. Hubungi Bagian Kemahasiswaan untuk mengaktifkannya lagi.',
     'password' => 'Kata sandi salah.',
     'throttle' => 'Terlalu banyak percobaan masuk. Coba lagi dalam :seconds detik.',
 

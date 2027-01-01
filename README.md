@@ -17,7 +17,11 @@ Core features:
 - Audit log of changes made by admins and event managers.
 - REST API secured with Laravel Sanctum tokens.
 
-Planned after the core features: account deactivation, detailed audience (faculty, study program, intake year) and CSV export of registered participants.
+Additional features:
+
+- Admins can deactivate an account and activate it again, without deleting its data.
+
+Planned next: detailed audience (faculty, study program, intake year) and CSV export of registered participants.
 
 The account menu and the confirmation dialogs use Bootstrap, so logging out, cancelling and deleting need JavaScript in the browser.
 

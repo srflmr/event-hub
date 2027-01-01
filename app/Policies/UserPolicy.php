@@ -37,6 +37,26 @@ class UserPolicy
     {
         return $user->role === 'admin'
             && in_array($model->role, ['admin', 'organizer'], true)
+            && $model->deactivated_at === null
             && ! $model->hasVerifiedEmail();
+    }
+
+    /**
+     * Admins deactivate every account except their own, so at least one admin stays active.
+     */
+    public function deactivate(User $user, User $model): bool
+    {
+        return $user->role === 'admin'
+            && $user->deactivated_at === null
+            && ! $user->is($model)
+            && $model->deactivated_at === null;
+    }
+
+    /**
+     * Admins activate a deactivated account again.
+     */
+    public function reactivate(User $user, User $model): bool
+    {
+        return $user->role === 'admin' && $model->deactivated_at !== null;
     }
 }

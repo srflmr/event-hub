@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Notifications\AccountCreated;
+use App\Services\AccountService;
 use App\Services\AuditLogService;
 use App\Support\SearchTerm;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +19,10 @@ use Illuminate\View\View;
 
 class AccountController extends Controller
 {
-    public function __construct(private readonly AuditLogService $audit) {}
+    public function __construct(
+        private readonly AuditLogService $audit,
+        private readonly AccountService $accounts,
+    ) {}
 
     /**
      * Show every account with search, filters and the form that creates one.
@@ -43,6 +47,11 @@ class AccountController extends Controller
             })
             ->when($filters['role'] ?? null, fn ($query, string $role) => $query->where('role', $role))
             ->when($filters['participant_type'] ?? null, fn ($query, string $type) => $query->where('participant_type', $type))
+            // The dialog tells the admin what the deactivation cancels.
+            ->withCount([
+                'registrations as cancellable_registrations_count' => fn ($query) => $query->withdrawable()->where('status', 'registered'),
+                'registrations as waitlist_places_count' => fn ($query) => $query->withdrawable()->where('status', 'waitlisted'),
+            ])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(15)
@@ -142,5 +151,29 @@ class AccountController extends Controller
         }
 
         return back()->with('success', "Tautan baru untuk membuat kata sandi dikirim ke {$account->email}.");
+    }
+
+    /**
+     * Deactivate an account. Its data stays.
+     */
+    public function deactivate(Request $request, User $account): RedirectResponse
+    {
+        Gate::authorize('deactivate', $account);
+
+        $this->accounts->deactivate($request->user(), $account);
+
+        return back()->with('success', "Akun {$account->name} dinonaktifkan.");
+    }
+
+    /**
+     * Activate a deactivated account again.
+     */
+    public function reactivate(Request $request, User $account): RedirectResponse
+    {
+        Gate::authorize('reactivate', $account);
+
+        $this->accounts->reactivate($request->user(), $account);
+
+        return back()->with('success', "Akun {$account->name} diaktifkan.");
     }
 }

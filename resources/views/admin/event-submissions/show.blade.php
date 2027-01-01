@@ -25,7 +25,7 @@
             <ul class="eh-meta">
                 <li><i class="bi bi-calendar3" aria-hidden="true"></i><time datetime="{{ $event->starts_at->toAtomString() }}">{{ $event->schedule_label }}</time></li>
                 <li><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ $event->format === 'online' ? 'Online' : $event->location }}</li>
-                <li><i class="bi bi-people" aria-hidden="true"></i>{{ $event->organizer->name }}</li>
+                <li><i class="bi bi-people" aria-hidden="true"></i>{{ $event->organizer->name }}@if ($event->organizer->deactivated_at !== null) <x-status-label>Akun nonaktif</x-status-label>@endif</li>
             </ul>
             @if ($creation)
                 <p class="small text-body-secondary mt-2 mb-0">Diajukan oleh {{ $creation->submitter?->name ?? 'akun yang sudah dihapus' }}, {{ \App\Support\IndonesianDate::shortWithTime($creation->created_at) }}</p>

@@ -58,7 +58,9 @@
                             </td>
                             <td data-label="Jenis" class="eh-col-fit">{{ $teamMember->member->participant_type_label }}</td>
                             <td data-label="Status" class="eh-col-fit">
-                                @if ($teamMember->accepted_at !== null)
+                                @if ($teamMember->member->deactivated_at !== null)
+                                    <x-status-label>Akun nonaktif</x-status-label>
+                                @elseif ($teamMember->accepted_at !== null)
                                     <x-status-label tone="success">Aktif</x-status-label>
                                 @else
                                     <x-status-label tone="warning">Diundang</x-status-label>

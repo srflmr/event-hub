@@ -216,7 +216,6 @@ it('explains why a participant is not eligible', function (string $actor, array 
 })->with([
     'students only' => ['staff', [], 'students', 'Kegiatan ini khusus mahasiswa.'],
     'campus only' => ['publicParticipant', [], 'campus', 'Kegiatan ini khusus warga kampus.'],
-    'deactivated' => ['student', ['deactivated_at' => '2026-12-05 10:00:00'], 'public', 'Akun Anda tidak bisa mendaftar kegiatan ini.'],
 ]);
 
 it('says that all seats are taken', function () {

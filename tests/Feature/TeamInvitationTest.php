@@ -95,3 +95,15 @@ it('shows a not found page for a cancelled invitation', function () {
 it('redirects guests to the login page', function () {
     $this->post(route('team-invitations.accept', $this->invitation))->assertRedirect(route('login'));
 });
+
+it('hides and refuses an invitation while the organizer is deactivated', function () {
+    $this->organizer->forceFill(['deactivated_at' => now()])->save();
+    $this->actingAs($this->participant);
+
+    $this->get(route('profile.edit'))->assertOk()->assertDontSee('Tim penyelenggara');
+    $this->post(route('team-invitations.accept', $this->invitation))->assertForbidden();
+    $this->delete(route('team-invitations.decline', $this->invitation))->assertForbidden();
+
+    $this->organizer->forceFill(['deactivated_at' => null])->save();
+    $this->get(route('profile.edit'))->assertSee('Undangan (1)');
+});

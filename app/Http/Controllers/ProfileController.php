@@ -28,12 +28,13 @@ class ProfileController extends Controller
             ? Faculty::studyProgramOptions()
             : [];
 
-        $teams = $user->teamMemberships()->with('organizer:id,name')->latest()->orderByDesc('id')->get();
+        $teams = $user->teamMemberships()->with('organizer:id,name,deactivated_at')->latest()->orderByDesc('id')->get();
 
         return view('profile.edit', [
             'user' => $user,
             'faculties' => $faculties,
-            'invitations' => $teams->whereNull('accepted_at'),
+            // An invitation of a deactivated organizer cannot be answered until the account is active again.
+            'invitations' => $teams->whereNull('accepted_at')->whereNull('organizer.deactivated_at'),
             'memberships' => $teams->whereNotNull('accepted_at'),
         ]);
     }

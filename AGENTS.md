@@ -96,6 +96,10 @@ features over new packages.
   and `User::tokenLifetimes()` list what an account may choose. A scope only
   limits a token, so every request still needs a policy check. A new password
   revokes all tokens.
+- **Deactivated accounts** have `deactivated_at`. Only `AccountService` sets it. It
+  withdraws registrations with `RegistrationService::withdraw()`.
+  `EnsureAccountIsActive` ends their sessions, and `SkipInactiveAccounts` stops
+  every notification to them, so classes that notify users need no check.
 - **REST API** (`routes/api.php`, `Api\V1` controllers): thin controllers that use
   the same services, policies and FormRequests as the website. `ApiError` turns
   exceptions into `message` and `code`, so controllers do not catch refusals. A

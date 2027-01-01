@@ -32,9 +32,18 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        $inactive = false;
+
+        // Runs only when the password is correct, so nobody else learns that the account is deactivated.
+        $mayLogIn = function (User $user) use (&$inactive): bool {
+            $inactive = $user->deactivated_at !== null;
+
+            return ! $inactive;
+        };
+
+        if (! Auth::attemptWhen($credentials, $mayLogIn, $request->boolean('remember'))) {
             return back()
-                ->withErrors(['email' => __('auth.failed')])
+                ->withErrors(['email' => __($inactive ? 'auth.inactive' : 'auth.failed')])
                 ->onlyInput('email');
         }
 
